@@ -1,0 +1,102 @@
+import numpy as np
+
+from minigpt.autograd.xp import get_xp
+
+xp = get_xp()
+
+
+class InstructionDataset:
+    def __init__(self, rows, tokenizer, context_length: int):
+        if context_length < 4:
+            raise ValueError("context_length must be at least 4")
+
+        self.context_length = context_length
+        self.samples = []
+        self.dropped_prompts = 0
+        self.dropped_answers = 0
+        max_prompt_length = context_length // 2
+
+        for row in rows:
+            prompt = str(row.get("prompt", "")).strip()
+            answer = str(row.get("answer", "")).strip()
+            if not prompt or not answer:
+                continue
+
+            prompt_tokens = tokenizer.encode(
+                f"Użytkownik: {prompt}\nAsystent:"
+            )
+            answer_tokens = tokenizer.encode(f" {answer}\n")
+
+            if len(prompt_tokens) > max_prompt_length:
+                self.dropped_prompts += 1
+                continue
+
+            answer_limit = context_length - len(prompt_tokens)
+            if len(answer_tokens) > answer_limit:
+                self.dropped_answers += 1
+                continue
+
+            if not prompt_tokens or not answer_tokens:
+                continue
+
+            tokens = prompt_tokens + answer_tokens
+            inputs = tokens[:-1]
+            targets = tokens[1:]
+            loss_mask = np.zeros(len(targets), dtype=np.float32)
+            loss_mask[len(prompt_tokens) - 1:] = 1.0
+
+            padding = context_length - len(inputs)
+            inputs = inputs + [0] * padding
+            targets = targets + [0] * padding
+            loss_mask = np.pad(loss_mask, (0, padding))
+
+            self.samples.append((
+                np.asarray(inputs, dtype=np.int64),
+                np.asarray(targets, dtype=np.int64),
+                loss_mask,
+            ))
+
+    def __len__(self):
+        return len(self.samples)
+
+    def __getitem__(self, index):
+        return self.samples[index]
+
+
+class InstructionDataLoader:
+    def __init__(
+        self,
+        dataset: InstructionDataset,
+        batch_size: int,
+        shuffle: bool = True,
+        use_gpu: bool = False,
+    ):
+        if batch_size <= 0:
+            raise ValueError("batch_size must be greater than 0")
+        self.dataset = dataset
+        self.batch_size = batch_size
+        self.shuffle = shuffle
+        self.use_gpu = use_gpu
+
+    def __len__(self):
+        return (len(self.dataset) + self.batch_size - 1) // self.batch_size
+
+    def __iter__(self):
+        indices = np.arange(len(self.dataset))
+        if self.shuffle:
+            np.random.shuffle(indices)
+
+        for start in range(0, len(indices), self.batch_size):
+            batch_indices = indices[start : start + self.batch_size]
+            batch = [self.dataset[int(index)] for index in batch_indices]
+            inputs, targets, masks = zip(*batch)
+            arrays = (
+                np.stack(inputs),
+                np.stack(targets),
+                np.stack(masks),
+            )
+
+            if self.use_gpu:
+                yield tuple(xp.asarray(array) for array in arrays)
+            else:
+                yield arrays
