@@ -1,0 +1,5 @@
+Source: https://huggingface.co/datasets/SlayerLab/gollem-corpus-16b-pl
+Configuration: default
+Training reads a shuffled streaming sample from this dataset only.
+Current caps: 5,000,000 train characters and 500,000 validation characters.
+Train/validation split is assigned per document using document_id and seed 42.

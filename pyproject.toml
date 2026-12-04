@@ -16,6 +16,15 @@ dev = [
     "pytest",
     "ruff"
 ]
+corpus = [
+    "datasets>=3.0"
+]
+sft = [
+    "datasets>=3.0"
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"

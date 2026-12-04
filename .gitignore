@@ -18,6 +18,24 @@ dist/
 data/
 checkpoints/
 runs/
+archive/
+/datasets/*
+!/datasets/gollem-corpus-16b-pl_source.txt
+*.npy
+*.npz
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.log
 
 # Environment variables
 .env
+.env.*
+!.env.example
+kaggle.json
+
+# Notebook and operating system files
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
