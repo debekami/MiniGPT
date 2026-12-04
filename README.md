@@ -121,7 +121,6 @@ Kaggle nie pobiera checkpointów ani cache z GitHuba, ponieważ są ignorowane p
 src/minigpt/       model, autograd, tokenizer, trening, generowanie i CLI
 tests/             testy jednostkowe
 experiments/       małe eksperymenty edukacyjne
-scripts/           pomocnicze skrypty przygotowania danych
 datasets/          lokalne dane i cache; nie są publikowane w repo
 checkpoints/       lokalne checkpointy; nie są publikowane w repo
 train_model.py     punkt wejścia do pretrainingu i SFT

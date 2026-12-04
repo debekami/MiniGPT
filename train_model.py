@@ -30,32 +30,32 @@ MODE = args.mode
 PROFILE_BATCHES = args.profile_batches
 GOLLEM_DATASET_ID = "SlayerLab/gollem-corpus-16b-pl"
 GOLLEM_CONFIG = "default"
-GOLLEM_MAX_TRAIN_CHARACTERS = 20_000_000
-GOLLEM_MAX_VALIDATION_CHARACTERS = 2_000_000
+GOLLEM_MAX_TRAIN_CHARACTERS = 5_000_000
+GOLLEM_MAX_VALIDATION_CHARACTERS = 500_000
 GOLLEM_MAX_DOCUMENT_CHARACTERS = 50_000
 GOLLEM_SHUFFLE_BUFFER = 1_000
 GOLLEM_SPLIT_SEED = 42
-CHECKPOINT_PATH = "checkpoints/gollem-corpus-16b-pl"
-FINETUNE_CHECKPOINT_PATH = "checkpoints/gollem-corpus-16b-pl_sft"
+CHECKPOINT_PATH = "/kaggle/working/checkpoints/gollem"
+FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/gollem_sft"
 FINETUNE_DATASET_ID = "JohnTdi/polish-llm-sft-pl"
-FINETUNE_MAX_EXAMPLES = 10_000
+FINETUNE_MAX_EXAMPLES = 10000
 FINETUNE_MAX_TEXT_CHARACTERS = 1_500
-FINETUNE_CONTEXT_LENGTH = 256
-FINETUNE_BATCH_SIZE = 16
+FINETUNE_CONTEXT_LENGTH = 512
+FINETUNE_BATCH_SIZE = 32
 FINETUNE_EPOCHS = 15
-FINETUNE_LEARNING_RATE = 0.00001
+FINETUNE_LEARNING_RATE = 1e-5
 FINETUNE_PATIENCE = 2
 
-VOCAB_SIZE = 2048
+VOCAB_SIZE = 1024
 CONTEXT_LENGTH = 256
 DATASET_STRIDE = 128
-BATCH_SIZE = 16
-EPOCHS = 5
+BATCH_SIZE = 32
+EPOCHS = 15
 LEARNING_RATE = 0.001
 
-EMBEDDING_DIM = 64
-NUM_HEADS = 4
-NUM_LAYERS = 2
+EMBEDDING_DIM = 512
+NUM_HEADS = 8
+NUM_LAYERS = 8
 
 DROPOUT = 0.1
 
@@ -482,10 +482,17 @@ def main():
             print(f"UWAGA: Checkpoint {CHECKPOINT_PATH} już istnieje. Zostanie nadpisany.")
         clear_resume_checkpoint(resume_checkpoint_path)
         
-        print("Trenowanie tokenizera BPE...")
-        tokenizer = BPETokenizer()
-        with measure_time("trenowanie tokenizera BPE"):
-            train_tokens = tokenizer.fit(train_text, vocab_size=VOCAB_SIZE)
+        print("Wczytywanie istniejącego tokenizera...")
+        tokenizer_path = Path("/kaggle/working/checkpoints/gollem/tokenizer.json")
+        if tokenizer_path.exists():
+            with open(tokenizer_path, "r", encoding="utf-8") as f:
+                tokenizer = BPETokenizer.load(json.load(f))
+        else:
+            print("Brak tokenizera, trenuję nowy...")
+            tokenizer = BPETokenizer()
+            tokenizer.fit(train_text, vocab_size=VOCAB_SIZE)
+        with measure_time("kodowanie korpusu tokenizerem"):
+            train_tokens = tokenizer.encode(train_text)
 
         with measure_time("kodowanie części walidacyjnej"):
             val_tokens = tokenizer.encode(val_text)

@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 
 
-DEFAULT_CHECKPOINT = "checkpoints/gollem-corpus-16b-pl_sft"
+DEFAULT_CHECKPOINT = "checkpoints/gollem"
 
 
 def build_parser():
