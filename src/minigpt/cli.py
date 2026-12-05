@@ -2,7 +2,16 @@ import argparse
 from pathlib import Path
 
 
-DEFAULT_CHECKPOINT = "checkpoints/gollem"
+DEFAULT_CHECKPOINT = "checkpoints/MiniGPTv1"
+
+
+def format_history(history):
+    parts = []
+    for user_message, assistant_message in history:
+        parts.append(f"<|user|>: {user_message}\n<|assistant|>:")
+        if assistant_message is not None:
+            parts.append(f" {assistant_message}\n")
+    return "".join(parts)
 
 
 def build_parser():
@@ -92,8 +101,9 @@ def main():
     print(f"Urządzenie: {'GPU (CuPy)' if args.device == 'gpu' else 'CPU (NumPy)'}")
     print(f"Parametry: {parameter_count:,}")
     print(f"Kontekst: {model.context_length} tokenów | Słownik: {tokenizer.vocab_size}")
-    print("Wpisz /help, aby zobaczyć polecenia. Każda wiadomość jest osobnym promptem.")
+    print("Wpisz /help, aby zobaczyć polecenia. Historia działa do końca sesji.")
 
+    history = []
     while True:
         try:
             message = input("\nTy > ").strip()
@@ -110,7 +120,25 @@ def main():
             print("Wpisz wiadomość, /help lub /exit.")
             continue
 
-        prompt = f"Użytkownik: {message}\nAsystent:"
+        history.append([message, None])
+        prompt = format_history(history)
+        prompt_token_count = len(tokenizer.encode(prompt))
+
+        while prompt_token_count > model.context_length:
+            if len(history) <= 1 or history[0][1] is None:
+                break
+            history.pop(0)
+            prompt = format_history(history)
+            prompt_token_count = len(tokenizer.encode(prompt))
+
+        if prompt_token_count > model.context_length:
+            history.pop()
+            print(
+                "Wiadomość jest za długa i nie mieści się w kontekście modelu. "
+                "Skróć ją i spróbuj ponownie."
+            )
+            continue
+
         try:
             generated = generate(
                 model,
@@ -121,13 +149,15 @@ def main():
                 top_k=top_k,
             )
         except (KeyError, ValueError) as error:
+            history.pop()
             print(f"Nie udało się wygenerować odpowiedzi: {error}")
             continue
 
         answer = generated[len(prompt):]
-        for marker in ("\nUżytkownik:", "\nTy >"):
+        for marker in ("\n<|user|>:", "\nUżytkownik:", "\nTy >"):
             answer = answer.split(marker, 1)[0]
         answer = answer.strip()
+        history[-1][1] = answer
         print(f"Asystent > {answer or '(brak odpowiedzi)'}")
 
 

@@ -14,7 +14,7 @@ class InstructionDataset:
         self.samples = []
         self.dropped_prompts = 0
         self.dropped_answers = 0
-        max_prompt_length = context_length // 2
+        max_prompt_length = context_length - 32
 
         for row in rows:
             prompt = str(row.get("prompt", "")).strip()
@@ -23,7 +23,7 @@ class InstructionDataset:
                 continue
 
             prompt_tokens = tokenizer.encode(
-                f"Użytkownik: {prompt}\nAsystent:"
+                f"<|user|>: {prompt}\n<|assistant|>:"
             )
             answer_tokens = tokenizer.encode(f" {answer}\n")
 
