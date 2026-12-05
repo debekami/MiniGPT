@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 
 
-DEFAULT_CHECKPOINT = "checkpoints/MiniGPTv1"
+DEFAULT_CHECKPOINT = "checkpoints/MiniGPTv1_SFT"
 
 
 def format_history(history):
