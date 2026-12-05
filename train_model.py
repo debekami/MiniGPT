@@ -483,7 +483,7 @@ def main():
         clear_resume_checkpoint(resume_checkpoint_path)
         
         print("Wczytywanie istniejącego tokenizera...")
-        tokenizer_path = Path("/kaggle/working/checkpoints/gollem/tokenizer.json")
+        tokenizer_path = Path(CHECKPOINT_PATH, "tokenizer.json")
         if tokenizer_path.exists():
             with open(tokenizer_path, "r", encoding="utf-8") as f:
                 tokenizer = BPETokenizer.load(json.load(f))

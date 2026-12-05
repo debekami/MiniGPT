@@ -22,7 +22,6 @@ archive/
 /datasets/*
 !/datasets/gollem-corpus-16b-pl_source.txt
 *.npy
-*.npz
 *.ckpt
 *.pt
 *.pth
