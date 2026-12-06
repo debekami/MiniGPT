@@ -37,7 +37,8 @@ GOLLEM_SHUFFLE_BUFFER = 1_000
 GOLLEM_SPLIT_SEED = 42
 CHECKPOINT_PATH = "/kaggle/working/checkpoints/minigptv1/MiniGPTv1"
 FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv1_SFT"
-FINETUNE_DATASET_ID = "shefowl/polish-sft-synthetic"
+# FINETUNE_DATASET_ID = "shefowl/polish-sft-synthetic"
+FINETUNE_DATASET_ID = "/kaggle/working/my_sft.jsonl"
 FINETUNE_MAX_EXAMPLES = 5500
 FINETUNE_MAX_TEXT_CHARACTERS = 1_500
 FINETUNE_CONTEXT_LENGTH = 256
@@ -295,7 +296,12 @@ def run_finetune():
 
     print(f"Pobieranie zbioru {FINETUNE_DATASET_ID}...")
     with measure_time("pobranie lub odczyt zbioru SFT z cache"):
-        dataset = load_dataset(FINETUNE_DATASET_ID, split="train")
+        # dataset = load_dataset(FINETUNE_DATASET_ID, split="train")
+        dataset = load_dataset(
+            "json",
+            data_files=FINETUNE_DATASET_ID,
+            split="train"
+        )
     with measure_time("odczyt i wstępne filtrowanie przykładów SFT"):
         rows = []
         rejected_format = 0
