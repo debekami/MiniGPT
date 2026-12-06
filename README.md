@@ -101,7 +101,7 @@ Każda wiadomość w CLI jest osobnym promptem; historia rozmowy nie jest przeka
 3. Sklonuj repozytorium i zainstaluj zależności:
 
 ```python
-!git clone https://github.com/TWOJ_LOGIN/MiniGPT.git
+!git clone https://github.com/debekami/MiniGPT.git
 %cd /kaggle/working/MiniGPT
 !pip install -e ".[corpus]"
 ```

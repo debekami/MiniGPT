@@ -438,7 +438,7 @@ def run_finetune():
 
     with measure_time("wczytanie najlepszego checkpointu SFT"):
         model, tokenizer = load_checkpoint(FINETUNE_CHECKPOINT_PATH)
-    prompt = "Użytkownik: Cześć. Przedstaw się krótko.\nAsystent:"
+    prompt = "<|user|>: Cześć. Przedstaw się krótko.\n<|assistant|>:"
     print("\nPrzykładowa odpowiedź:\n")
     with measure_time("przykładowa generacja", sync_gpu=True):
         result = generate(
