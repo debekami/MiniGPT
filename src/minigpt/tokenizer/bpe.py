@@ -1,7 +1,18 @@
 from __future__ import annotations
 
+import heapq
+import re
 from array import array
 from collections import Counter
+
+# GPT-2 style chunks: a word, number or punctuation run with its leading
+# space. Every character belongs to exactly one chunk, so joining the chunks
+# gives the text back. Merges never cross a chunk boundary.
+_CHUNK_PATTERN = re.compile(
+    r" ?[^\W\d_]+| ?\d+| ?[^\s\w]+| ?_+|\s+(?!\S)|\s+"
+)
+_MAX_CACHED_CHUNKS = 1_000_000
+_MAX_SIMPLE_CHUNK_BYTES = 64
 
 
 def get_pair_stats(tokens: list[int]) -> dict[tuple[int, int], int]:
@@ -46,6 +57,10 @@ class BPETokenizer:
         self.merges: dict[int, tuple[int, int]] = {}
         self.ranks: dict[tuple[int, int], int] = {}
         self._merge_pairs: list[tuple[int, int] | None] = []
+        # Set by fit_chunks(); tokenizers saved before that keep both off.
+        self.split_chunks = False
+        self.eos_id: int | None = None
+        self._chunk_cache: dict[str, tuple[int, ...]] = {}
 
     @property
     def vocab_size(self) -> int:
@@ -92,6 +107,90 @@ class BPETokenizer:
             tokens = merge_pair(tokens, best_pair, new_id)
 
         return tokens
+
+    def fit_chunks(self, texts, vocab_size: int) -> None:
+        """Train on chunk counts and reserve the last id for end-of-text.
+
+        Counting each distinct chunk once and updating only the chunks touched
+        by a merge is what makes a vocabulary of thousands practical.
+        ``texts`` is a string or an iterable of documents.
+        """
+        if vocab_size < 257:
+            raise ValueError("vocab_size must be >= 257 (256 bytes + EOS)")
+        if len(self.vocab) > 256:
+            raise RuntimeError(
+                "This tokenizer is already trained. "
+                "Create a new BPETokenizer() to train again."
+            )
+
+        chunk_counts: Counter[str] = Counter()
+        for text in [texts] if isinstance(texts, str) else texts:
+            chunk_counts.update(_CHUNK_PATTERN.findall(text))
+
+        words: list[list[int]] = []
+        counts: list[int] = []
+        pair_counts: Counter[tuple[int, int]] = Counter()
+        pair_words: dict[tuple[int, int], set[int]] = {}
+        for chunk, count in chunk_counts.items():
+            word = list(chunk.encode("utf-8"))
+            # Very long runs (rulers, padding) are not worth learning from.
+            if not 2 <= len(word) <= 256:
+                continue
+            index = len(words)
+            words.append(word)
+            counts.append(count)
+            for pair in zip(word, word[1:]):
+                pair_counts[pair] += count
+                pair_words.setdefault(pair, set()).add(index)
+
+        # Entries can be outdated; they are checked when popped.
+        heap = [(-count, pair) for pair, count in pair_counts.items()]
+        heapq.heapify(heap)
+
+        while len(self.vocab) < vocab_size - 1 and heap:
+            negative_count, pair = heapq.heappop(heap)
+            current = pair_counts.get(pair, 0)
+            if current != -negative_count:
+                if current > 0:
+                    heapq.heappush(heap, (-current, pair))
+                continue
+            if current < 2:
+                break
+
+            new_id = len(self.vocab)
+            self.merges[new_id] = pair
+            self.ranks[pair] = new_id
+            self.vocab[new_id] = self.vocab[pair[0]] + self.vocab[pair[1]]
+
+            increased = set()
+            for index in pair_words.pop(pair):
+                old = words[index]
+                new = merge_pair(old, pair, new_id)
+                if len(new) == len(old):
+                    continue
+                count = counts[index]
+                for item in zip(old, old[1:]):
+                    pair_counts[item] -= count
+                for item in zip(new, new[1:]):
+                    pair_counts[item] += count
+                    if new_id in item:
+                        pair_words.setdefault(item, set()).add(index)
+                        increased.add(item)
+                words[index] = new
+            pair_counts.pop(pair, None)
+            for item in increased:
+                heapq.heappush(heap, (-pair_counts[item], item))
+
+        self._merge_pairs = [None] * 256 + list(self.merges.values())
+        self.split_chunks = True
+        self._set_eos(len(self.vocab))
+
+    def _set_eos(self, eos_id: int) -> None:
+        if eos_id != len(self.vocab):
+            raise ValueError("EOS must be the last id in the vocabulary")
+        self.eos_id = eos_id
+        # Decodes to nothing and, having no merge, is never made by encode().
+        self.vocab[eos_id] = b""
 
     # ---------- kodowanie / dekodowanie ----------
 
@@ -177,8 +276,35 @@ class BPETokenizer:
             node = nxt[node]
         return result
 
+    def _encode_chunk(self, chunk: str) -> tuple[int, ...]:
+        tokens = list(chunk.encode("utf-8"))
+        if len(tokens) > _MAX_SIMPLE_CHUNK_BYTES:
+            return tuple(self.encode_word(tokens))
+        ranks = self.ranks
+        while len(tokens) > 1:
+            best = min(
+                (ranks[pair] for pair in zip(tokens, tokens[1:]) if pair in ranks),
+                default=None,
+            )
+            if best is None:
+                break
+            tokens = merge_pair(tokens, self.merges[best], best)
+        return tuple(tokens)
+
     def encode(self, text: str) -> list[int]:
-        return self.encode_word(list(text.encode("utf-8")))
+        if not self.split_chunks:
+            return self.encode_word(list(text.encode("utf-8")))
+
+        cache = self._chunk_cache
+        result: list[int] = []
+        for chunk in _CHUNK_PATTERN.findall(text):
+            tokens = cache.get(chunk)
+            if tokens is None:
+                tokens = self._encode_chunk(chunk)
+                if len(cache) < _MAX_CACHED_CHUNKS:
+                    cache[chunk] = tokens
+            result.extend(tokens)
+        return result
 
     def decode(self, tokens: list[int]) -> str:
         data = b"".join(self.vocab[t] for t in tokens)
@@ -187,13 +313,18 @@ class BPETokenizer:
     # ---------- serializacja ----------
 
     def save(self) -> dict:
-        return {
+        data = {
             "type": "bpe",
             "merges": [
                 [new_id, a, b]
                 for new_id, (a, b) in self.merges.items()
             ],
         }
+        if self.split_chunks:
+            data["split"] = "chunks"
+        if self.eos_id is not None:
+            data["eos_id"] = self.eos_id
+        return data
 
     @classmethod
     def load(cls, data: dict) -> "BPETokenizer":
@@ -209,4 +340,10 @@ class BPETokenizer:
         tokenizer._merge_pairs = [None] * (max(tokenizer.merges, default=255) + 1)
         for new_id, pair in tokenizer.merges.items():
             tokenizer._merge_pairs[new_id] = pair
+        split = data.get("split")
+        if split not in (None, "chunks"):
+            raise ValueError(f"Unsupported BPE split: {split!r}")
+        tokenizer.split_chunks = split == "chunks"
+        if data.get("eos_id") is not None:
+            tokenizer._set_eos(data["eos_id"])
         return tokenizer

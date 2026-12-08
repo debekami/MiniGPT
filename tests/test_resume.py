@@ -16,6 +16,7 @@ import numpy as np
 import train_model
 from minigpt.autograd.tensor_optim import AdamW
 from minigpt.autograd import xp as backend
+from minigpt.data.corpus import Corpus
 from minigpt.data.dataloader import DataLoader
 from minigpt.data.dataset import TextDataset
 from minigpt.models.gpt import GPT
@@ -112,6 +113,25 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(output.count("zapisano checkpoint"), 3)
         self.assertIn("loss 1.5000", output)
 
+    def test_mid_epoch_validation_saves_the_best_model(self):
+        model = make_model()
+        trainer = StubTrainer(model, AdamW(model.parameters()))
+        losses = iter([3.0, 4.0, 2.0])
+        best = Path(self.path) / "best"
+        saved = []
+        original = checkpoint.save_checkpoint
+        with (
+            mock.patch.object(trainer, "evaluate", lambda _: {
+                "loss": next(losses), "accuracy": 0.5, "perplexity": 7.0}),
+            mock.patch("minigpt.training.gpt_trainer.save_checkpoint",
+                       lambda *a: (saved.append(a[2]), original(*a))),
+        ):
+            output = self.fit(trainer, epochs=1, eval_every=4,
+                              checkpoint_path=str(best))
+        # Steps 4 and 8, then the end of the epoch; step 8 is worse.
+        self.assertEqual(output.count("WALIDACJA"), 2)
+        self.assertEqual(len(saved), 2)
+
     def test_failed_save_keeps_the_previous_checkpoint(self):
         model = make_model()
         optimizer = AdamW(model.parameters())
@@ -174,7 +194,7 @@ class ResumeTests(unittest.TestCase):
         tokenizer.save.return_value = {
             "type": "char", "char_to_id": {chr(65 + i): i for i in range(64)},
         }
-        digest = train_model.get_corpus_digest("A" * 40, "B" * 40)
+        digest = "abc"
         checkpoint.save_checkpoint(model, tokenizer, base)
         checkpoint.save_training_checkpoint(
             model, tokenizer, optimizer, 1, base / "resume", best_val_loss=2.0,
@@ -192,8 +212,9 @@ class ResumeTests(unittest.TestCase):
             mock.patch.multiple(
                 train_model, USE_GPU=False, CHECKPOINT_PATH=str(base),
                 CONTEXT_LENGTH=4, DATASET_STRIDE=2, LEARNING_RATE=0.01,
-                prepare_data=lambda: ("A" * 40, "B" * 40),
-                load_or_encode_tokens=lambda *a: (tokens, tokens),
+                prepare_data=lambda tokenizer: Corpus(
+                    tokenizer, tokens, tokens, digest
+                ),
             ),
             mock.patch.object(GPTTrainer, "fit", fake_fit),
             contextlib.redirect_stdout(io.StringIO()),

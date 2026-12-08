@@ -104,6 +104,7 @@ class GPTTrainer:
         shuffle_seed: int | None = None,
         checkpoint_metadata: dict | None = None,
         lr_schedule=None,
+        eval_every: int = 0,
     ):
         if epochs <= 0:
             raise ValueError("epochs must be greater than zero")
@@ -111,8 +112,10 @@ class GPTTrainer:
             raise ValueError("profile_batches must be >= 0")
         if start_epoch < 0:
             raise ValueError("start_epoch must be >= 0")
-        if log_every < 0 or save_every < 0 or start_batch < 0:
-            raise ValueError("log_every, save_every and start_batch must be >= 0")
+        if min(log_every, save_every, eval_every, start_batch) < 0:
+            raise ValueError(
+                "log_every, save_every, eval_every and start_batch must be >= 0"
+            )
         if start_batch and shuffle_seed is None:
             raise ValueError("Resuming inside an epoch requires shuffle_seed")
         if start_batch and start_batch >= len(dataloader):
@@ -273,6 +276,36 @@ class GPTTrainer:
                         window_norm = 0.0
                         window_steps = 0
                         window_start = time.perf_counter()
+
+                if (
+                    eval_every
+                    and validation_loader is not None
+                    and step % eval_every == 0
+                    and step < batches_per_epoch
+                ):
+                    # Never save NaN weights as the best model.
+                    self._require_finite(total_loss, total_norm)
+                    eval_start = time.perf_counter()
+                    mid_metrics = self.evaluate(validation_loader)
+                    improved = mid_metrics["loss"] < best_val_loss
+                    if improved:
+                        best_val_loss = mid_metrics["loss"]
+                        best_epoch = epoch + 1
+                        if checkpoint_path is not None:
+                            save_checkpoint(self.model, tokenizer, checkpoint_path)
+                    eval_time = time.perf_counter() - eval_start
+                    window_start += eval_time
+                    profile_boundary += eval_time
+                    if verbose:
+                        print(
+                            f"[epoka {epoch + 1} | krok {step}/{batches_per_epoch}] "
+                            f"WALIDACJA loss {mid_metrics['loss']:.4f} | "
+                            f"acc {mid_metrics['accuracy']:.2%} | "
+                            f"PPL {mid_metrics['perplexity']:.2f} | "
+                            f"{eval_time:.1f} s"
+                            + (" | nowy najlepszy" if improved else ""),
+                            flush=True,
+                        )
 
                 if (
                     save_every

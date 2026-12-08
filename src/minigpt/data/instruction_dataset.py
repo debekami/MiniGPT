@@ -14,6 +14,7 @@ class InstructionDataset:
         self.dropped_prompts = 0
         self.dropped_answers = 0
         max_prompt_length = context_length - 32
+        eos_id = getattr(tokenizer, "eos_id", None)
 
         for row in rows:
             prompt = str(row.get("prompt", "")).strip()
@@ -24,7 +25,11 @@ class InstructionDataset:
             prompt_tokens = tokenizer.encode(
                 f"<|user|>: {prompt}\n<|assistant|>:"
             )
-            answer_tokens = tokenizer.encode(f" {answer}\n")
+            if eos_id is None:
+                # Older tokenizers have no EOS; a newline ends the answer.
+                answer_tokens = tokenizer.encode(f" {answer}\n")
+            else:
+                answer_tokens = tokenizer.encode(f" {answer}") + [eos_id]
 
             if len(prompt_tokens) > max_prompt_length:
                 self.dropped_prompts += 1

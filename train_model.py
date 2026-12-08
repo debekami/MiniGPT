@@ -1,10 +1,6 @@
 import argparse
-import hashlib
 import json
-import os
-import struct
 import sys
-import tempfile
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -20,13 +16,16 @@ MODE = "new"
 PROFILE_BATCHES = 0
 GOLLEM_DATASET_ID = "SlayerLab/gollem-corpus-16b-pl"
 GOLLEM_CONFIG = "default"
-GOLLEM_MAX_TRAIN_CHARACTERS = 50_000_000
-GOLLEM_MAX_VALIDATION_CHARACTERS = 5_000_000
+TRAIN_TOKENS = 100_000_000
+VALIDATION_TOKENS = 500_000
+TOKENIZER_CHARACTERS = 20_000_000  # na tylu znakach uczy się tokenizer
 GOLLEM_MAX_DOCUMENT_CHARACTERS = 50_000
 GOLLEM_SHUFFLE_BUFFER = 1_000
 GOLLEM_SPLIT_SEED = 42
-CHECKPOINT_PATH = "/kaggle/working/checkpoints/minigptv1/MiniGPTv1"
-FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv1_SFT"
+# Gotowe tokeny i tokenizer. W kolejnej sesji może wskazywać na /kaggle/input/...
+DATA_PATH = "/kaggle/working/corpus"
+CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2"
+FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT"
 # FINETUNE_DATASET_ID = "shefowl/polish-sft-synthetic"
 FINETUNE_DATASET_ID = "/kaggle/working/my_sft.jsonl"
 FINETUNE_MAX_EXAMPLES = 5500
@@ -37,15 +36,16 @@ FINETUNE_EPOCHS = 5
 FINETUNE_LEARNING_RATE = 1e-5
 FINETUNE_PATIENCE = 2
 
-VOCAB_SIZE = 1024
+VOCAB_SIZE = 4096  # razem z EOS
 CONTEXT_LENGTH = 256
-DATASET_STRIDE = 128
+DATASET_STRIDE = 256  # równy kontekstowi: każdy token raz na epokę
 BATCH_SIZE = 16
-EPOCHS = 3
+EPOCHS = 1
 EARLY_STOPPING_PATIENCE = 3
 LEARNING_RATE = 0.001
 LOG_EVERY = 100  # co ile kroków wypisać loss i szybkość
 SAVE_EVERY = 1_000  # co ile kroków zapisać checkpoint do wznowienia
+EVAL_EVERY = 2_000  # co ile kroków walidacja i zapis najlepszego modelu
 SHUFFLE_SEED = 42
 MAX_GRAD_NORM = 1.0
 WARMUP_STEPS = 500  # nie więcej niż 5% planu
@@ -60,12 +60,17 @@ DROPOUT = 0.1
 import numpy as np
 
 from minigpt.autograd.tensor_optim import AdamW, warmup_cosine
+from minigpt.data.corpus import (
+    load_token_cache,  # noqa: F401 - re-exported
+    prepare_corpus,
+    save_token_cache,  # noqa: F401 - re-exported
+    split_documents,
+)
 from minigpt.data.dataloader import DataLoader
 from minigpt.data.dataset import TextDataset
 from minigpt.generation.generator import generate
 from minigpt.models.gpt import GPT
 from minigpt.serialization.checkpoint import load_checkpoint, load_training_checkpoint
-from minigpt.tokenizer.bpe import BPETokenizer
 from minigpt.training.early_stopping import EarlyStopping
 from minigpt.training.gpt_trainer import GPTTrainer
 
@@ -97,85 +102,45 @@ def measure_time(label, sync_gpu=False):
             synchronize_device()
         print(f"Czas — {label}: {format_time(time.perf_counter() - started)}")
 
-def prepare_data():
+def open_gollem_documents():
     try:
         from datasets import load_dataset
     except ImportError as error:
         raise RuntimeError(
             "Brakuje pakietu datasets. Zainstaluj go poleceniem: "
-            ".venv\\Scripts\\python.exe -m pip install -e \".[corpus]\""
+            "python -m pip install -e \".[corpus]\""
         ) from error
 
     print(
         f"Pobieranie strumieniowe korpusu {GOLLEM_DATASET_ID} "
         f"(konfiguracja: {GOLLEM_CONFIG})..."
     )
-    with measure_time("pobranie lub odczyt GoLLeM z cache"):
-        dataset = load_dataset(
-            GOLLEM_DATASET_ID,
-            GOLLEM_CONFIG,
-            split="train",
-            streaming=True,
-        ).shuffle(seed=GOLLEM_SPLIT_SEED, buffer_size=GOLLEM_SHUFFLE_BUFFER)
+    rows = load_dataset(
+        GOLLEM_DATASET_ID,
+        GOLLEM_CONFIG,
+        split="train",
+        streaming=True,
+    ).shuffle(seed=GOLLEM_SPLIT_SEED, buffer_size=GOLLEM_SHUFFLE_BUFFER)
+    return split_documents(rows, GOLLEM_SPLIT_SEED, GOLLEM_MAX_DOCUMENT_CHARACTERS)
 
-    train_parts = []
-    val_parts = []
-    train_characters = 0
-    val_characters = 0
-    train_documents = 0
-    val_documents = 0
-
-    with measure_time("odczyt próbki i podział dokumentów GoLLeM"):
-        for index, row in enumerate(dataset):
-            text = str(row.get("text") or "").strip()
-            if not text:
-                continue
-            text = text[:GOLLEM_MAX_DOCUMENT_CHARACTERS]
-            document_id = str(row.get("document_id") or index)
-            digest = hashlib.sha256(
-                f"{GOLLEM_SPLIT_SEED}:{document_id}".encode("utf-8")
-            ).digest()
-            is_validation = int.from_bytes(digest[:8], "big") % 10 == 0
-
-            if is_validation:
-                remaining = GOLLEM_MAX_VALIDATION_CHARACTERS - val_characters
-                if remaining <= 0:
-                    continue
-                text = text[:remaining]
-                val_parts.append(text)
-                val_characters += len(text)
-                val_documents += 1
-            else:
-                remaining = GOLLEM_MAX_TRAIN_CHARACTERS - train_characters
-                if remaining <= 0:
-                    continue
-                text = text[:remaining]
-                train_parts.append(text)
-                train_characters += len(text)
-                train_documents += 1
-
-            if (
-                train_characters >= GOLLEM_MAX_TRAIN_CHARACTERS
-                and val_characters >= GOLLEM_MAX_VALIDATION_CHARACTERS
-            ):
-                break
-
-    if not train_parts or not val_parts:
-        raise ValueError(
-            "Nie udało się zebrać tekstu GoLLeM dla train i validation."
-        )
-
-    print(
-        f"GoLLeM ({GOLLEM_CONFIG}) train/val: "
-        f"{train_documents:,} / {val_documents:,} dokumentów, "
-        f"{train_characters:,} / {val_characters:,} znaków"
+def prepare_data(tokenizer=None):
+    """Load or build the tokenized corpus, optionally for a given tokenizer."""
+    return prepare_corpus(
+        DATA_PATH,
+        open_gollem_documents,
+        settings={
+            "dataset": GOLLEM_DATASET_ID,
+            "config": GOLLEM_CONFIG,
+            "split_seed": GOLLEM_SPLIT_SEED,
+            "shuffle_buffer": GOLLEM_SHUFFLE_BUFFER,
+            "max_document_characters": GOLLEM_MAX_DOCUMENT_CHARACTERS,
+        },
+        vocab_size=VOCAB_SIZE,
+        train_tokens=TRAIN_TOKENS,
+        val_tokens=VALIDATION_TOKENS,
+        tokenizer_characters=TOKENIZER_CHARACTERS,
+        tokenizer=tokenizer,
     )
-    return "\n\n".join(train_parts), "\n\n".join(val_parts)
-
-def get_corpus_digest(train_text, val_text):
-    return hashlib.sha256(
-        (train_text + "\0" + val_text).encode("utf-8")
-    ).hexdigest()
 
 def read_corpus_digest(path):
     metadata_path = Path(path) / "corpus.json"
@@ -258,103 +223,6 @@ def make_lr_schedule(plan):
         )
 
     return schedule
-
-def get_token_cache_path(train_text, val_text, tokenizer):
-    corpus_digest = get_corpus_digest(train_text, val_text)
-    tokenizer_data = json.dumps(
-        tokenizer.save(),
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    tokenizer_digest = hashlib.sha256(tokenizer_data).hexdigest()
-    cache_dir = Path("datasets/.token_cache_gollem")
-    return cache_dir / f"tokens_{corpus_digest}_{tokenizer_digest}.bin"
-
-_TOKEN_CACHE_HEADER = struct.Struct("<8sQQ")
-_TOKEN_CACHE_MAGIC = b"MGPTTOK1"
-
-def _validated_uint16_tokens(tokens, vocab_size):
-    values = np.asarray(tokens)
-    if values.ndim == 1 and values.size == 0:
-        return np.empty(0, dtype=np.uint16)
-    if values.ndim != 1 or values.dtype.kind not in "ui":
-        raise ValueError("Token cache input must be a one-dimensional integer array")
-    if values.size and (int(values.min()) < 0 or int(values.max()) >= vocab_size):
-        raise ValueError("Token id is outside the tokenizer vocabulary")
-    if values.size and int(values.max()) > np.iinfo(np.uint16).max:
-        raise ValueError("Token id does not fit in uint16")
-    return values.astype(np.uint16, copy=False)
-
-def save_token_cache(path, train_tokens, val_tokens, vocab_size=65536):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    train = _validated_uint16_tokens(train_tokens, vocab_size)
-    validation = _validated_uint16_tokens(val_tokens, vocab_size)
-    fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
-    try:
-        with os.fdopen(fd, "wb") as cache_file:
-            cache_file.write(_TOKEN_CACHE_HEADER.pack(
-                _TOKEN_CACHE_MAGIC, len(train), len(validation)
-            ))
-            train.tofile(cache_file)
-            validation.tofile(cache_file)
-            cache_file.flush()
-            os.fsync(cache_file.fileno())
-        os.replace(temporary_name, path)
-    except BaseException:
-        Path(temporary_name).unlink(missing_ok=True)
-        raise
-
-def load_token_cache(path, vocab_size):
-    path = Path(path)
-    with path.open("rb") as cache_file:
-        header = cache_file.read(_TOKEN_CACHE_HEADER.size)
-    if len(header) != _TOKEN_CACHE_HEADER.size:
-        raise ValueError("Truncated token cache header")
-    magic, train_length, validation_length = _TOKEN_CACHE_HEADER.unpack(header)
-    if magic != _TOKEN_CACHE_MAGIC:
-        raise ValueError("Unknown token cache format")
-    total = train_length + validation_length
-    expected_size = _TOKEN_CACHE_HEADER.size + total * np.dtype(np.uint16).itemsize
-    if path.stat().st_size != expected_size:
-        raise ValueError("Token cache length does not match its header")
-    if total == 0:
-        tokens = np.empty(0, dtype=np.uint16)
-    else:
-        tokens = np.memmap(
-            path, dtype=np.uint16, mode="r", offset=_TOKEN_CACHE_HEADER.size,
-            shape=(total,),
-        )
-        if int(tokens.max()) >= vocab_size:
-            tokens._mmap.close()
-            raise ValueError("Cached token id is outside the tokenizer vocabulary")
-    split = int(train_length)
-    return tokens[:split], tokens[split:]
-
-def load_or_encode_tokens(train_text, val_text, tokenizer):
-    with measure_time("obliczenie identyfikatora cache"):
-        cache_path = get_token_cache_path(train_text, val_text, tokenizer)
-    if cache_path.exists():
-        try:
-            with measure_time("odczyt tokenów z cache"):
-                train_tokens, val_tokens = load_token_cache(
-                    cache_path, tokenizer.vocab_size
-                )
-            print(f"Wczytano zakodowany korpus z cache: {cache_path}")
-            return train_tokens, val_tokens
-        except (OSError, ValueError, IndexError, struct.error):
-            cache_path.unlink(missing_ok=True)
-
-    print("Kodowanie korpusu tokenizerem...")
-    with measure_time("kodowanie części treningowej tokenizerem"):
-        train_tokens = tokenizer.encode(train_text)
-    with measure_time("kodowanie części walidacyjnej tokenizerem"):
-        val_tokens = tokenizer.encode(val_text)
-    with measure_time("zapis tokenów do cache"):
-        save_token_cache(cache_path, train_tokens, val_tokens, tokenizer.vocab_size)
-    with measure_time("odczyt tokenów z nowego cache"):
-        train_tokens, val_tokens = load_token_cache(cache_path, tokenizer.vocab_size)
-    return train_tokens, val_tokens
 
 def clear_resume_checkpoint(path):
     path.mkdir(parents=True, exist_ok=True)
@@ -578,7 +446,7 @@ def build_parser():
     parser.add_argument(
         "mode",
         nargs="?",
-        choices=("new", "continue", "finetune"),
+        choices=("prepare", "new", "continue", "finetune"),
         default="new"
     )
     parser.add_argument(
@@ -596,12 +464,16 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     MODE = args.mode
     PROFILE_BATCHES = args.profile_batches
+
+    if MODE == "prepare":
+        # Data only: needs no GPU, so it can run in a CPU session.
+        with measure_time("przygotowanie korpusu"):
+            prepare_data()
+        return
+
     set_gpu(USE_GPU)
 
     run_started = time.perf_counter()
-    if MODE not in ("new", "continue", "finetune"):
-        print("Użycie: python train_model.py [new|continue|finetune]")
-        sys.exit(1)
     if PROFILE_BATCHES < 0:
         print("--profile-batches musi być >= 0")
         sys.exit(1)
@@ -614,10 +486,6 @@ def main(argv=None):
     print(f"Urządzenie: {'GPU' if USE_GPU else 'CPU'} ({get_xp().__name__})")
     print(f"Checkpoint: {CHECKPOINT_PATH}")
 
-    with measure_time("całkowite przygotowanie korpusu"):
-        train_text, val_text = prepare_data()
-    with measure_time("obliczenie skrótu korpusu"):
-        corpus_digest = get_corpus_digest(train_text, val_text)
     resume_checkpoint_path = Path(CHECKPOINT_PATH) / "resume"
     best_val_loss = None
     early_stopping_state = None
@@ -625,34 +493,14 @@ def main(argv=None):
     context_extended = False
 
     if MODE == "new":
+        # Before touching any checkpoint, so a failure here loses nothing.
+        with measure_time("przygotowanie korpusu"):
+            corpus = prepare_data()
+        tokenizer = corpus.tokenizer
         if Path(CHECKPOINT_PATH).exists():
             print(f"UWAGA: Checkpoint {CHECKPOINT_PATH} już istnieje. Zostanie nadpisany.")
         clear_resume_checkpoint(resume_checkpoint_path)
         
-        print("Wczytywanie istniejącego tokenizera...")
-        tokenizer_path = Path(CHECKPOINT_PATH, "tokenizer.json")
-        if tokenizer_path.exists():
-            with open(tokenizer_path, "r", encoding="utf-8") as f:
-                tokenizer = BPETokenizer.load(json.load(f))
-        else:
-            print("Brak tokenizera, trenuję nowy...")
-            tokenizer = BPETokenizer()
-            tokenizer.fit(train_text, vocab_size=VOCAB_SIZE)
-        with measure_time("kodowanie korpusu tokenizerem"):
-            train_tokens = tokenizer.encode(train_text)
-
-        with measure_time("kodowanie części walidacyjnej"):
-            val_tokens = tokenizer.encode(val_text)
-        with measure_time("zapis tokenów do cache"):
-            token_cache_path = get_token_cache_path(
-                train_text,
-                val_text,
-                tokenizer,
-            )
-            save_token_cache(
-                token_cache_path, train_tokens, val_tokens, tokenizer.vocab_size
-            )
-
         with measure_time("inicjalizacja modelu i optymalizatora"):
             model = GPT(
                 vocab_size=tokenizer.vocab_size,
@@ -690,6 +538,8 @@ def main(argv=None):
                     return_metadata=True,
                 )
             )
+        with measure_time("przygotowanie korpusu"):
+            corpus = prepare_data(tokenizer)
         # The checkpoint stores the scheduled value; the config sets the peak.
         optimizer.learning_rate = LEARNING_RATE
         if training_state["optimizer_restored"]:
@@ -720,11 +570,11 @@ def main(argv=None):
         best_val_loss, early_stopping_state, progress = restore_training_progress(
             training_state,
             previous_corpus_digest,
-            corpus_digest,
+            corpus.digest,
             context_extended,
         )
-        if previous_corpus_digest != corpus_digest or context_extended:
-            if previous_corpus_digest != corpus_digest:
+        if previous_corpus_digest != corpus.digest or context_extended:
+            if previous_corpus_digest != corpus.digest:
                 print(
                     "Wykryto inny korpus niż w poprzednim treningu. "
                     "Zachowuję wagi i stan optymalizatora, ale zaczynam "
@@ -735,12 +585,8 @@ def main(argv=None):
                     "Kontekst modelu się zmienił; porównywanie walidacji "
                     "zacznie się od nowa."
                 )
-        train_tokens, val_tokens = load_or_encode_tokens(
-            train_text,
-            val_text,
-            tokenizer,
-        )
 
+    train_tokens, val_tokens = corpus.train_tokens, corpus.val_tokens
     if DATASET_STRIDE > model.context_length:
         raise ValueError(
             f"DATASET_STRIDE ({DATASET_STRIDE}) nie może być większy od "
@@ -811,16 +657,17 @@ def main(argv=None):
             early_stopping_state=early_stopping_state,
             log_every=LOG_EVERY,
             save_every=SAVE_EVERY,
+            eval_every=EVAL_EVERY,
             start_batch=start_batch,
             shuffle_seed=SHUFFLE_SEED,
             checkpoint_metadata={
-                "corpus_digest": corpus_digest,
+                "corpus_digest": corpus.digest,
                 "lr_plan": lr_plan,
             },
             lr_schedule=make_lr_schedule(lr_plan),
         )
-    save_corpus_digest(CHECKPOINT_PATH, corpus_digest)
-    save_corpus_digest(resume_checkpoint_path, corpus_digest)
+    save_corpus_digest(CHECKPOINT_PATH, corpus.digest)
+    save_corpus_digest(resume_checkpoint_path, corpus.digest)
 
     print()
     print(f"Najlepsza epoka: {history.get('best_epoch')}")
@@ -831,7 +678,7 @@ def main(argv=None):
         model, tokenizer = load_checkpoint(CHECKPOINT_PATH)
     
     print("\nGeneracja tekstu:\n")
-    prompt = train_text[:20]
+    prompt = tokenizer.decode(train_tokens[:8].tolist())
     for temp in [0.5, 1.0]:
         with measure_time(f"generacja, temperatura {temp}", sync_gpu=True):
             result = generate(

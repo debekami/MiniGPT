@@ -12,7 +12,11 @@ class TextDataset:
             raise ValueError("context_length must be greater than 0")
         if stride <= 0:
             raise ValueError("stride must be greater than 0")
-        self.tokens = np.array(tokens, dtype=np.int64)
+        # Arrays (e.g. a uint16 memmap) stay as they are, so a large corpus is
+        # read from disk window by window instead of being copied to RAM.
+        if not isinstance(tokens, np.ndarray):
+            tokens = np.array(tokens, dtype=np.int64)
+        self.tokens = tokens
         self.context_length = context_length
         self.stride = stride
 
@@ -25,8 +29,11 @@ class TextDataset:
             raise IndexError("Index out of range")
         
         start = index * self.stride
-        x = self.tokens[start : start + self.context_length]
-        
-        y = self.tokens[start + 1 : start + self.context_length + 1]
+        window = np.asarray(
+            self.tokens[start : start + self.context_length + 1],
+            dtype=np.int64,
+        )
+        x = window[:-1]
+        y = window[1:]
         
         return (x, y)

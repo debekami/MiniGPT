@@ -35,6 +35,7 @@ def generate(
     if not generated:
         raise ValueError("Prompt cannot be empty")
     
+    eos_id = getattr(tokenizer, "eos_id", None)
     context_length = model.context_length
     if isinstance(context_length, bool) or not isinstance(context_length, numbers.Integral) or context_length <= 0:
         raise ValueError("Model context_length must be a positive integer")
@@ -60,6 +61,8 @@ def generate(
                 if hasattr(backend, "asnumpy"):
                     next_logits = backend.asnumpy(next_logits)
                 next_token = sample_token(next_logits, temperature=temperature, top_k=top_k)
+                if eos_id is not None and next_token == eos_id:
+                    break
                 generated.append(next_token)
     finally:
         for block, training in zip(blocks, training_states):
