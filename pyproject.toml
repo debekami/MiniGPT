@@ -8,13 +8,16 @@ version = "0.1.0"
 description = "A language model built from scratch"
 requires-python = ">=3.12"
 dependencies = [
-    "numpy"
+    "numpy",
+    "fastapi",
+    "uvicorn"
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest",
-    "ruff"
+    "ruff",
+    "httpx"
 ]
 corpus = [
     "datasets>=3.0"

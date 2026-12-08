@@ -4,7 +4,6 @@ from minigpt.autograd.xp import get_xp
 from minigpt.autograd.tensor import Tensor
 from minigpt.autograd.tensor_layers import Linear
 
-xp = get_xp()
 _CAUSAL_MASKS = {}
 
 
@@ -23,17 +22,19 @@ def scaled_dot_product_attention(
     sequence_length = query.data.shape[-2]
     
     if causal:
-        mask = _CAUSAL_MASKS.get(sequence_length)
+        backend = get_xp()
+        cache_key = (backend, sequence_length)
+        mask = _CAUSAL_MASKS.get(cache_key)
         if mask is None:
-            mask = xp.triu(
-                xp.full(
+            mask = backend.triu(
+                backend.full(
                     (sequence_length, sequence_length),
-                    -xp.inf,
-                    dtype=xp.float32,
+                    -backend.inf,
+                    dtype=backend.float32,
                 ),
                 k=1,
             )
-            _CAUSAL_MASKS[sequence_length] = mask
+            _CAUSAL_MASKS[cache_key] = mask
         
         scores += mask
         

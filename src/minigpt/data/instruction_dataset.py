@@ -2,7 +2,6 @@ import numpy as np
 
 from minigpt.autograd.xp import get_xp
 
-xp = get_xp()
 
 
 class InstructionDataset:
@@ -97,6 +96,6 @@ class InstructionDataLoader:
             )
 
             if self.use_gpu:
-                yield tuple(xp.asarray(array) for array in arrays)
+                yield tuple(get_xp().asarray(array) for array in arrays)
             else:
                 yield arrays

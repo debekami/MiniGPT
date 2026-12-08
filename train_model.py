@@ -12,22 +12,9 @@ from minigpt.autograd.xp import get_xp, set_gpu
 # KONFIGURACJA
 # ==========================================
 USE_GPU = True
-parser = argparse.ArgumentParser()
-parser.add_argument(
-    "mode",
-    nargs="?",
-    choices=("new", "continue", "finetune"),
-    default="new"
-)
-parser.add_argument(
-    "--profile-batches",
-    type=int,
-    default=0,
-    help="Profile batch preparation and train_step for the first N batches"
-)
-args = parser.parse_args()
-MODE = args.mode
-PROFILE_BATCHES = args.profile_batches
+# Defaults keep the helper functions usable after importing this module.
+MODE = "new"
+PROFILE_BATCHES = 0
 GOLLEM_DATASET_ID = "SlayerLab/gollem-corpus-16b-pl"
 GOLLEM_CONFIG = "default"
 GOLLEM_MAX_TRAIN_CHARACTERS = 50_000_000
@@ -59,8 +46,6 @@ NUM_HEADS = 8
 NUM_LAYERS = 8
 
 DROPOUT = 0.1
-
-set_gpu(USE_GPU)
 
 import numpy as np
 
@@ -458,7 +443,31 @@ def run_finetune():
     print(result)
     print(f"Czas całego fine-tuningu: {format_time(time.perf_counter() - run_started)}")
 
-def main():
+def build_parser():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "mode",
+        nargs="?",
+        choices=("new", "continue", "finetune"),
+        default="new"
+    )
+    parser.add_argument(
+        "--profile-batches",
+        type=int,
+        default=0,
+        help="Profile batch preparation and train_step for the first N batches"
+    )
+    return parser
+
+
+def main(argv=None):
+    global MODE, PROFILE_BATCHES
+
+    args = build_parser().parse_args(argv)
+    MODE = args.mode
+    PROFILE_BATCHES = args.profile_batches
+    set_gpu(USE_GPU)
+
     run_started = time.perf_counter()
     if MODE not in ("new", "continue", "finetune"):
         print("Użycie: python train_model.py [new|continue|finetune]")

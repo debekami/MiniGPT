@@ -1,8 +1,5 @@
 import numpy as np
 
-from minigpt.autograd.xp import get_xp
-xp = get_xp()
-
 from minigpt.autograd.tensor import Tensor
 
 

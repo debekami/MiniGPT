@@ -2,7 +2,6 @@ import json
 import numpy as np
 
 from minigpt.autograd.xp import get_xp
-xp = get_xp()
 
 from pathlib import Path
 
@@ -109,7 +108,7 @@ def load_checkpoint(path: str):
             )
 
     for parameter, saved_data in zip(parameters, saved):
-        parameter.data[...] = xp.asarray(saved_data)
+        parameter.data[...] = get_xp().asarray(saved_data)
 
     return model, tokenizer
 
@@ -121,7 +120,14 @@ def save_training_checkpoint(
     epoch: int,
     path: str,
     best_val_loss: float | None = None,
+    early_stopping=None,
 ):
+    if isinstance(epoch, bool) or not isinstance(epoch, int) or epoch < 0:
+        raise ValueError("Training checkpoint epoch must be a non-negative integer")
+    if best_val_loss is not None and (
+        not isinstance(best_val_loss, (int, float)) or np.isnan(best_val_loss)
+    ):
+        raise ValueError("Invalid best validation loss")
     save_checkpoint(model, tokenizer, path)
 
     path = Path(path)
@@ -149,6 +155,11 @@ def save_training_checkpoint(
             {
                 "epoch": epoch,
                 "best_val_loss": best_val_loss,
+                "early_stopping": (
+                    early_stopping.state_dict()
+                    if early_stopping is not None
+                    else None
+                ),
             },
             f,
             indent=4,
@@ -169,24 +180,56 @@ def load_training_checkpoint(
     if training_file.exists():
         with open(training_file, "r", encoding="utf-8") as f:
             training_data = json.load(f)
+    if not isinstance(training_data, dict):
+        raise ValueError("Training checkpoint metadata must be an object")
 
     optimizer = AdamW(model.parameters(), learning_rate=learning_rate)
     optimizer_files = (path / "optimizer.json", path / "optimizer.npz")
+    if optimizer_files[0].exists() != optimizer_files[1].exists():
+        raise ValueError("Training checkpoint has incomplete optimizer files")
     optimizer_restored = all(file.exists() for file in optimizer_files)
+    if training_file.exists() and not optimizer_restored:
+        raise ValueError("Training checkpoint is missing optimizer state")
 
     if optimizer_restored:
         with open(optimizer_files[0], "r", encoding="utf-8") as f:
             state = json.load(f)
 
         count = len(model.parameters())
-        with np.load(optimizer_files[1], allow_pickle=False) as data:
-            state["m"] = [data[f"m_{i}"] for i in range(count)]
-            state["v"] = [data[f"v_{i}"] for i in range(count)]
+        try:
+            with np.load(optimizer_files[1], allow_pickle=False) as data:
+                expected_arrays = {
+                    name
+                    for index in range(count)
+                    for name in (f"m_{index}", f"v_{index}")
+                }
+                if set(data.files) != expected_arrays:
+                    raise ValueError("Unexpected optimizer array names")
+                state["m"] = [data[f"m_{i}"] for i in range(count)]
+                state["v"] = [data[f"v_{i}"] for i in range(count)]
+        except (KeyError, OSError, ValueError) as error:
+            raise ValueError("Training checkpoint has invalid optimizer arrays") from error
 
         optimizer.load_state_dict(state)
 
-    epoch = int(training_data.get("epoch", 0))
+    saved_epoch = training_data.get("epoch", 0)
+    if isinstance(saved_epoch, bool) or not isinstance(saved_epoch, int) or saved_epoch < 0:
+        raise ValueError("Training checkpoint has invalid epoch")
+    epoch = saved_epoch
+    best_val_loss = training_data.get("best_val_loss")
+    if best_val_loss is not None and (
+        not isinstance(best_val_loss, (int, float)) or np.isnan(best_val_loss)
+    ):
+        raise ValueError("Training checkpoint has invalid best validation loss")
+    early_stopping_state = training_data.get("early_stopping")
+    if early_stopping_state is not None:
+        from minigpt.training.early_stopping import EarlyStopping
+
+        early_stopping = EarlyStopping()
+        early_stopping.load_state_dict(early_stopping_state)
+        early_stopping_state = early_stopping.state_dict()
     training_data["optimizer_restored"] = optimizer_restored
+    training_data["early_stopping"] = early_stopping_state
     result = (model, tokenizer, optimizer, epoch)
     if return_metadata:
         return (*result, training_data)

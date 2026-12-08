@@ -1,0 +1,363 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ApiError, createConversation, deleteConversation, getConversation,
+  getConversations, sendConversationMessage, updateConversation,
+} from '../api/client.js';
+import {
+  classifyPersistedTurn, executeConversationTurn, PERSISTED_TURN_STATE,
+  reconcileUnexpectedResponse,
+} from './conversationFlow.js';
+import {
+  appendPendingMessage, makePendingMessage, rejectPendingMessage,
+  resolvePendingMessage,
+} from './pendingMessage.js';
+import { createKeyedOperationGate, createSingleFlightGate } from './singleFlight.js';
+import { userFacingError } from '../errorMessages.js';
+
+export function useChat() {
+  const [conversations, setConversations] = useState([]);
+  const [activeConversation, setActiveConversation] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [loadingConversations, setLoadingConversations] = useState(true);
+  const [conversationListError, setConversationListError] = useState('');
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [creatingConversation, setCreatingConversation] = useState(false);
+  const [conversationOperations, setConversationOperations] = useState({});
+  const [isSending, setIsSending] = useState(false);
+  const [sendNeedsReconciliation, setSendNeedsReconciliation] = useState(false);
+  const [composerResetKey, setComposerResetKey] = useState(0);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const messagesRef = useRef(messages);
+  const uncertainSendRef = useRef(null);
+  const sendingGateRef = useRef(createSingleFlightGate());
+  const createGateRef = useRef(createSingleFlightGate());
+  const conversationOperationLocksRef = useRef(createKeyedOperationGate());
+  const pendingSequenceRef = useRef(0);
+  const selectionRef = useRef(0);
+  const conversationListRequestRef = useRef(0);
+  const activeIdRef = useRef(null);
+
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
+
+  const beginConversationOperation = useCallback((id, operation) => {
+    if (!conversationOperationLocksRef.current.tryEnter(id)) return false;
+    setConversationOperations((current) => ({ ...current, [id]: operation }));
+    return true;
+  }, []);
+
+  const finishConversationOperation = useCallback((id) => {
+    conversationOperationLocksRef.current.leave(id);
+    setConversationOperations((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  }, []);
+
+  const refreshConversations = useCallback(async () => {
+    const requestId = ++conversationListRequestRef.current;
+    setLoadingConversations(true);
+    try {
+      const result = await getConversations();
+      const data = result?.data || [];
+      if (requestId === conversationListRequestRef.current) {
+        setConversations(data);
+        setConversationListError('');
+        return { status: 'refreshed', conversations: data };
+      }
+      return { status: 'stale' };
+    } catch (e) {
+      if (requestId !== conversationListRequestRef.current) return { status: 'stale' };
+      setConversationListError(userFacingError(e, 'list'));
+      return { status: 'error', error: e };
+    } finally {
+      if (requestId === conversationListRequestRef.current) setLoadingConversations(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshConversations();
+  }, [refreshConversations]);
+
+  const openConversation = useCallback(async (id) => {
+    const requestId = ++selectionRef.current;
+    activeIdRef.current = id;
+    setActiveConversation(conversations.find((item) => item.id === id) || { id });
+    setMessages([]);
+    setError('');
+    setNotice('');
+    setLoadingHistory(true);
+    try {
+      const result = await getConversation(id);
+      if (requestId === selectionRef.current) {
+        setActiveConversation(result);
+        messagesRef.current = result.messages || [];
+        setMessages(result.messages || []);
+        return { status: 'opened', conversation: result };
+      }
+      return { status: 'stale' };
+    } catch (e) {
+      if (requestId !== selectionRef.current) return { status: 'stale' };
+      if (e instanceof ApiError && e.status === 404) {
+        activeIdRef.current = null;
+        setActiveConversation(null);
+        setMessages([]);
+        void refreshConversations();
+        setError('Ta rozmowa została usunięta. Wybierz inną albo utwórz nową.');
+      } else setError(userFacingError(e, 'history'));
+      return { status: 'error', error: e };
+    } finally {
+      if (requestId === selectionRef.current) setLoadingHistory(false);
+    }
+  }, [conversations, refreshConversations]);
+
+  const refreshCurrentHistory = useCallback(async (id) => {
+    const outcome = await openConversation(id);
+    return outcome.status === 'opened' ? outcome.conversation : null;
+  }, [openConversation]);
+
+  const createNewConversation = useCallback(async () => {
+    if (!createGateRef.current.tryEnter()) return false;
+    setCreatingConversation(true);
+    setError('');
+    setNotice('');
+    try {
+      const created = await createConversation();
+      setConversations((items) => [created, ...items.filter((item) => item.id !== created.id)]);
+      void refreshConversations();
+      const opened = await openConversation(created.id);
+      return opened.status === 'opened';
+    } catch (e) {
+      setError(userFacingError(e, 'create'));
+      return false;
+    } finally {
+      createGateRef.current.leave();
+      setCreatingConversation(false);
+    }
+  }, [openConversation, refreshConversations]);
+
+  const renameConversation = useCallback(async (id, title) => {
+    const cleanTitle = title.trim();
+    if (!cleanTitle || !beginConversationOperation(id, 'renaming')) return false;
+    setError('');
+    setNotice('');
+    try {
+      const updated = await updateConversation(id, cleanTitle);
+      setConversations((items) => items.map((item) => item.id === id ? updated : item));
+      setActiveConversation((item) => item?.id === id ? { ...item, ...updated } : item);
+      void refreshConversations();
+      setNotice('Tytuł rozmowy został zmieniony.');
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) void refreshConversations();
+      setError(userFacingError(e, 'rename'));
+      return false;
+    } finally {
+      finishConversationOperation(id);
+    }
+  }, [beginConversationOperation, finishConversationOperation, refreshConversations]);
+
+  const removeConversation = useCallback(async (id) => {
+    if (!beginConversationOperation(id, 'deleting')) return false;
+    setError('');
+    setNotice('');
+    try {
+      await deleteConversation(id);
+      setConversations((items) => items.filter((item) => item.id !== id));
+      if (activeIdRef.current === id) {
+        ++selectionRef.current;
+        activeIdRef.current = null;
+        setActiveConversation(null);
+        setMessages([]);
+        setLoadingHistory(false);
+      }
+      void refreshConversations();
+      setNotice('Rozmowa została usunięta.');
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) {
+        const latest = await refreshConversations();
+        if (latest?.status === 'refreshed') {
+          if (!latest.conversations.some((item) => item.id === id)) {
+            if (activeIdRef.current === id) {
+              ++selectionRef.current;
+              activeIdRef.current = null;
+              setActiveConversation(null);
+              setMessages([]);
+            }
+            setNotice('Ta rozmowa była już usunięta. Lista została odświeżona.');
+            return true;
+          }
+        } else if (latest?.status === 'stale') {
+          setError('Nie można jeszcze potwierdzić aktualnej listy rozmów. Poczekaj na trwające odświeżenie.');
+          return false;
+        }
+      }
+      setError(userFacingError(e, 'delete'));
+      return false;
+    } finally {
+      finishConversationOperation(id);
+    }
+  }, [beginConversationOperation, finishConversationOperation, refreshConversations]);
+
+  const sendMessage = useCallback(async (rawText, generation) => {
+    const content = rawText.trim();
+    const conversationId = activeIdRef.current;
+    if (!content || !conversationId || !sendingGateRef.current.tryEnter()) return false;
+    const baselineMessageCount = messagesRef.current.filter((item) => !item.pending).length;
+    const pendingId = `pending-${Date.now()}-${++pendingSequenceRef.current}`;
+    const pendingMessage = makePendingMessage(pendingId, content);
+    setMessages((items) => appendPendingMessage(items, pendingMessage));
+    setIsSending(true);
+    setError('');
+    setNotice('');
+    try {
+      const outcome = await executeConversationTurn({
+        send: () => sendConversationMessage(conversationId, content, generation),
+        refreshList: refreshConversations,
+        refreshHistory: () => refreshCurrentHistory(conversationId),
+        message: content,
+        baselineMessageCount,
+      });
+      if (outcome.kind === 'success') {
+        const result = outcome.result;
+        if (result?.user_message?.role !== 'user' || result?.assistant_message?.role !== 'assistant') {
+          const reconciliation = await reconcileUnexpectedResponse({
+            refreshHistory: () => refreshCurrentHistory(conversationId),
+            message: content,
+            baselineMessageCount,
+          });
+          if (reconciliation.kind === 'confirmed') {
+            if (activeIdRef.current === conversationId) {
+              messagesRef.current = reconciliation.history.messages || [];
+              setMessages(reconciliation.history.messages || []);
+            }
+            setNotice('Odpowiedź API miała nieoczekiwany format, ale wiadomość i odpowiedź zostały potwierdzone w historii.');
+            outcome.listRefresh.then((failed) => {
+              if (failed) setNotice('Wiadomość została potwierdzona w historii, ale lista rozmów nie mogła zostać odświeżona.');
+            });
+            return true;
+          }
+          if (reconciliation.kind === 'absent') {
+            setMessages((items) => rejectPendingMessage(items, pendingId));
+            setError('API zwróciło odpowiedź w nieoczekiwanym formacie, a wiadomości nie ma w historii. Tekst pozostał w polu; możesz spróbować ponownie.');
+            return false;
+          }
+
+          uncertainSendRef.current = { conversationId, content, baselineMessageCount };
+          setSendNeedsReconciliation(true);
+          setError(reconciliation.kind === 'partial'
+            ? 'Wiadomość jest w historii, ale odpowiedź asystenta nie została potwierdzona. Nie wysyłaj jej ponownie; odśwież historię.'
+            : 'API zwróciło odpowiedź w nieoczekiwanym formacie i nie udało się potwierdzić zapisu. Tekst zachowano; odśwież historię przed ponowieniem.');
+          setMessages((items) => rejectPendingMessage(items, pendingId));
+          return false;
+        }
+        if (activeIdRef.current === conversationId) {
+          setMessages((items) => resolvePendingMessage(
+            items,
+            pendingId,
+            result.user_message,
+            result.assistant_message,
+          ));
+        }
+        outcome.listRefresh.then((failed) => {
+          if (failed) setNotice('Wiadomość została zapisana, ale lista rozmów nie mogła zostać odświeżona.');
+        });
+        return true;
+      }
+      if (outcome.kind === 'reconciled') {
+        if (activeIdRef.current === conversationId) setMessages(outcome.history.messages || []);
+        outcome.listRefresh.then((failed) => {
+          setNotice(failed
+            ? 'Wiadomość została zapisana. Historia została odświeżona, ale lista rozmów nie mogła zostać zaktualizowana.'
+            : 'Wiadomość została zapisana. Historia została odświeżona; nie wysłano jej ponownie.');
+        });
+        return true;
+      }
+      if (outcome.kind === 'uncertain') {
+        uncertainSendRef.current = { conversationId, content, baselineMessageCount };
+        setSendNeedsReconciliation(true);
+        setError('Nie udało się potwierdzić zapisu. Odśwież historię przed ponowieniem wiadomości.');
+        setMessages((items) => rejectPendingMessage(items, pendingId));
+        return false;
+      }
+      if (outcome.kind === 'conflict') {
+        if (outcome.historyRefreshed) {
+          setNotice('Historia została odświeżona. Wiadomość nie została wysłana ponownie.');
+        } else {
+          setError('Wykryto zmianę historii, ale nie udało się jej odświeżyć. Wiadomość nie została ponowiona. Spróbuj ponownie otworzyć rozmowę.');
+        }
+      } else if (outcome.kind === 'context-limit') {
+        setMessages((items) => rejectPendingMessage(items, pendingId));
+        setError('Ta wiadomość nie mieści się w limicie kontekstu. Skróć ją lub rozpocznij nową rozmowę.');
+      } else if (outcome.kind === 'missing') {
+        setError('Ta rozmowa została usunięta. Wybierz inną albo utwórz nową.');
+        if (activeIdRef.current === conversationId) {
+          activeIdRef.current = null;
+          setActiveConversation(null);
+          setMessages([]);
+        }
+      } else {
+        setMessages((items) => rejectPendingMessage(items, pendingId));
+        setError(userFacingError(outcome.error, 'send'));
+      }
+      return false;
+    } catch (e) {
+      setMessages((items) => rejectPendingMessage(items, pendingId));
+      setError(userFacingError(e, 'send'));
+      return false;
+    } finally {
+      sendingGateRef.current.leave();
+      setIsSending(false);
+    }
+  }, [openConversation, refreshConversations, refreshCurrentHistory]);
+
+  const reconcileUncertainSend = useCallback(async () => {
+    const pending = uncertainSendRef.current;
+    if (!pending) return false;
+    const outcome = await openConversation(pending.conversationId);
+    if (outcome.status === 'stale') return false;
+    if (outcome.status === 'error') {
+      if (outcome.error instanceof ApiError && outcome.error.status === 404) {
+        uncertainSendRef.current = null;
+        setSendNeedsReconciliation(false);
+        setError('Ta rozmowa została usunięta. Utwórz nową rozmowę, aby kontynuować.');
+        return true;
+      }
+      setError('Nie udało się potwierdzić zapisu. Spróbuj ponownie odświeżyć historię; wiadomość nie została wysłana ponownie.');
+      return false;
+    }
+    const history = outcome.conversation;
+    const turnState = classifyPersistedTurn(history, pending.content, pending.baselineMessageCount);
+    if (turnState === PERSISTED_TURN_STATE.PARTIAL) {
+      setError('Wiadomość jest zapisana, ale odpowiedź asystenta nie jest jeszcze widoczna. Nie wysyłaj jej ponownie; spróbuj odświeżyć historię później.');
+      return false;
+    }
+    if (turnState === PERSISTED_TURN_STATE.AMBIGUOUS) {
+      setError('Nie można jednoznacznie odczytać historii. Wiadomość nie została ponowiona; spróbuj odświeżyć historię później.');
+      return false;
+    }
+    uncertainSendRef.current = null;
+    setSendNeedsReconciliation(false);
+    if (turnState === PERSISTED_TURN_STATE.COMPLETE) {
+      setComposerResetKey((key) => key + 1);
+      setNotice('Wiadomość była już zapisana. Historia została odświeżona i nie wysłano jej ponownie.');
+    } else {
+      setNotice('Historia została odświeżona. Nie znaleziono zapisanej odpowiedzi, więc możesz bezpiecznie ponowić wiadomość.');
+    }
+    return true;
+  }, [openConversation]);
+
+  const dismissError = useCallback(() => setError(''), []);
+  const dismissNotice = useCallback(() => setNotice(''), []);
+  return {
+    conversations, activeConversation, activeConversationId: activeConversation?.id || null,
+    messages, loadingConversations, conversationListError, loadingHistory,
+    loadingConversationId: loadingHistory ? activeIdRef.current : null,
+    creatingConversation, conversationOperations, isSending, error, notice,
+    sendNeedsReconciliation, composerResetKey,
+    refreshConversations, openConversation, createNewConversation, renameConversation,
+    removeConversation, sendMessage, reconcileUncertainSend, dismissError, dismissNotice,
+  };
+}

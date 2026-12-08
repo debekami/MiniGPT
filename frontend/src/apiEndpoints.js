@@ -1,0 +1,67 @@
+export const API_ENDPOINTS = Object.freeze([
+  {
+    method: 'GET', path: '/api/health',
+    description: 'Sprawdza dostępność API i informuje, czy model jest załadowany.',
+    parameters: 'Brak parametrów i body.',
+  },
+  {
+    method: 'GET', path: '/api/models',
+    description: 'Zwraca listę modeli udostępnionych przez backend.',
+    parameters: 'Brak parametrów i body.',
+  },
+  {
+    method: 'GET', path: '/api/models/{id}',
+    description: 'Zwraca metadane modelu o podanym ID.',
+    parameters: 'Parametr ścieżki: id.',
+  },
+  {
+    method: 'POST', path: '/api/chat',
+    description: 'Generuje odpowiedź na podstawie wiadomości przekazanych w historii.',
+    parameters: 'Body wymagane: messages; generation jest opcjonalne.',
+    bodyExample: { messages: [{ role: 'user', content: 'Cześć' }] },
+  },
+  {
+    method: 'GET', path: '/api/conversations',
+    description: 'Zwraca listę zapisanych rozmów.',
+    parameters: 'Brak parametrów i body.',
+  },
+  {
+    method: 'POST', path: '/api/conversations',
+    description: 'Tworzy rozmowę. Bez body tytułem będzie „Nowa rozmowa”.',
+    parameters: 'Body opcjonalne: title.',
+    bodyExample: { title: 'Moja rozmowa' },
+  },
+  {
+    method: 'GET', path: '/api/conversations/{id}',
+    description: 'Zwraca zapisane dane i wiadomości rozmowy.',
+    parameters: 'Parametr ścieżki: id.',
+  },
+  {
+    method: 'PATCH', path: '/api/conversations/{id}',
+    description: 'Zmienia tytuł zapisanej rozmowy.',
+    parameters: 'Parametr ścieżki: id; body wymagane: title.',
+    bodyExample: { title: 'Nowy tytuł' },
+  },
+  {
+    method: 'DELETE', path: '/api/conversations/{id}',
+    description: 'Usuwa rozmowę wraz z jej wiadomościami.',
+    parameters: 'Parametr ścieżki: id.',
+  },
+  {
+    method: 'POST', path: '/api/conversations/{id}/chat',
+    description: 'Dodaje wiadomość użytkownika, generuje odpowiedź i zapisuje pełną turę.',
+    parameters: 'Parametr ścieżki: id; body wymagane: message; generation jest opcjonalne.',
+    bodyExample: { message: 'Opowiedz coś krótkiego.' },
+  },
+]);
+
+export function formatEndpointBody(endpoint) {
+  return endpoint.bodyExample === undefined
+    ? null
+    : JSON.stringify(endpoint.bodyExample, null, 2);
+}
+
+export async function copyText(text, clipboard = globalThis.navigator?.clipboard) {
+  if (!clipboard?.writeText) throw new Error('Schowek nie jest dostępny.');
+  await clipboard.writeText(text);
+}

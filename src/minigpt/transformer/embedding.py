@@ -1,7 +1,6 @@
 from minigpt.autograd.xp import get_xp
 from minigpt.autograd.tensor_layers import Embedding
 
-xp = get_xp()
 
 
 class GPTEmbedding:
@@ -24,10 +23,12 @@ class GPTEmbedding:
         
         token_embedding = self.token_embedding(indices)
         
-        pos = self._position_indices.get(sequence_length)
+        backend = get_xp()
+        cache_key = (backend, sequence_length)
+        pos = self._position_indices.get(cache_key)
         if pos is None:
-            pos = xp.arange(sequence_length, dtype=xp.int64)
-            self._position_indices[sequence_length] = pos
+            pos = backend.arange(sequence_length, dtype=backend.int64)
+            self._position_indices[cache_key] = pos
         position_embedding = self.position_embedding(pos)
         
         return token_embedding + position_embedding

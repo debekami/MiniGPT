@@ -6,18 +6,42 @@ def sample_token(
     temperature: float = 1.0,
     top_k: int | None = None
 ) -> int:
-    if temperature < 0:
-        raise ValueError("Temperature cannot be negative")
+    if isinstance(temperature, (bool, np.bool_)):
+        raise ValueError("Temperature must be a finite non-negative number")
+    try:
+        temperature = float(temperature)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError("Temperature must be a finite non-negative number") from error
+    if not np.isfinite(temperature) or temperature < 0:
+        raise ValueError("Temperature must be a finite non-negative number")
+
+    logits = np.asarray(logits)
+    if logits.ndim != 1 or logits.size == 0:
+        raise ValueError("Logits must be a non-empty one-dimensional array")
+    if not np.issubdtype(logits.dtype, np.number) or np.issubdtype(logits.dtype, np.complexfloating):
+        raise ValueError("Logits must contain real numbers")
+    logits = logits.astype(np.float64, copy=False)
+    if np.isnan(logits).any() or np.isposinf(logits).any():
+        raise ValueError("Logits cannot contain NaN or positive infinity")
+    if not np.isfinite(logits).any():
+        raise ValueError("Logits must contain at least one finite value")
+
+    if top_k is not None and (
+        isinstance(top_k, (bool, np.bool_))
+        or not isinstance(top_k, (int, np.integer))
+        or not 1 <= top_k <= logits.size
+    ):
+        raise ValueError("top_k must be an integer between 1 and the vocabulary size")
 
     if temperature == 0:
         return int(np.argmax(logits))
 
-    logits = logits / temperature
+    # Subtract before dividing so even tiny temperatures cannot overflow the
+    # largest logit to positive infinity.
+    with np.errstate(over="ignore", invalid="ignore"):
+        logits = (logits - np.max(logits)) / temperature
 
     if top_k is not None:
-        if not 1 <= top_k <= len(logits):
-            raise ValueError("Invalid top_k value")
-
         top_indices = np.argsort(logits)[-top_k:]
         filtered_logits = np.full_like(logits, -np.inf)
         filtered_logits[top_indices] = logits[top_indices]

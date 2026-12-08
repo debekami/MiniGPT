@@ -1,17 +1,14 @@
 import argparse
 from pathlib import Path
 
+from minigpt.conversation import (
+    extract_assistant_response,
+    fit_history_to_context,
+    format_history,
+)
+
 
 DEFAULT_CHECKPOINT = "checkpoints/MiniGPTv1_SFT"
-
-
-def format_history(history):
-    parts = []
-    for user_message, assistant_message in history:
-        parts.append(f"<|user|>: {user_message}\n<|assistant|>:")
-        if assistant_message is not None:
-            parts.append(f" {assistant_message}\n")
-    return "".join(parts)
 
 
 def build_parser():
@@ -39,7 +36,7 @@ def build_parser():
     parser.add_argument(
         "--temperature",
         type=float,
-        default=0.7,
+        default=0.0,
         help="Temperatura losowania; 0 oznacza wybór najbardziej prawdopodobnego tokenu",
     )
     parser.add_argument(
@@ -77,30 +74,33 @@ def main():
             "opcją --checkpoint."
         )
 
-    from minigpt.autograd.xp import set_gpu
-
     try:
-        set_gpu(args.device == "gpu")
+        from minigpt.runtime import GenerationConfig, InferenceRuntime
+
+        runtime = InferenceRuntime.from_checkpoint(
+            checkpoint_path,
+            device=args.device,
+            generation=GenerationConfig(
+                max_new_tokens=args.max_new_tokens,
+                temperature=args.temperature,
+                top_k=args.top_k,
+            ),
+        )
     except RuntimeError as error:
         parser.error(str(error))
-
-    from minigpt.generation.generator import generate
-    from minigpt.serialization.checkpoint import load_checkpoint
-
-    try:
-        model, tokenizer = load_checkpoint(str(checkpoint_path))
     except (OSError, ValueError, KeyError) as error:
         parser.error(f"Nie udało się wczytać checkpointu: {error}")
 
-    model.set_training(False)
-    top_k = min(args.top_k, tokenizer.vocab_size)
-    parameter_count = sum(parameter.data.size for parameter in model.parameters())
+    runtime_info = runtime.info
 
     print("MiniGPT — tryb rozmowy")
     print(f"Checkpoint: {checkpoint_path}")
     print(f"Urządzenie: {'GPU (CuPy)' if args.device == 'gpu' else 'CPU (NumPy)'}")
-    print(f"Parametry: {parameter_count:,}")
-    print(f"Kontekst: {model.context_length} tokenów | Słownik: {tokenizer.vocab_size}")
+    print(f"Parametry: {runtime_info['parameter_count']:,}")
+    print(
+        f"Kontekst: {runtime_info['context_length']} tokenów | "
+        f"Słownik: {runtime_info['vocab_size']}"
+    )
     print("Wpisz /help, aby zobaczyć polecenia. Historia działa do końca sesji.")
 
     history = []
@@ -121,17 +121,12 @@ def main():
             continue
 
         history.append([message, None])
-        prompt = format_history(history)
-        prompt_token_count = len(tokenizer.encode(prompt))
-
-        while prompt_token_count > model.context_length:
-            if len(history) <= 1 or history[0][1] is None:
-                break
-            history.pop(0)
-            prompt = format_history(history)
-            prompt_token_count = len(tokenizer.encode(prompt))
-
-        if prompt_token_count > model.context_length:
+        prompt = fit_history_to_context(
+            history,
+            runtime.tokenizer,
+            runtime_info["context_length"],
+        )
+        if prompt is None:
             history.pop()
             print(
                 "Wiadomość jest za długa i nie mieści się w kontekście modelu. "
@@ -140,23 +135,13 @@ def main():
             continue
 
         try:
-            generated = generate(
-                model,
-                tokenizer,
-                prompt,
-                max_new_tokens=args.max_new_tokens,
-                temperature=args.temperature,
-                top_k=top_k,
-            )
+            generated = runtime.generate_text(prompt)
         except (KeyError, ValueError) as error:
             history.pop()
             print(f"Nie udało się wygenerować odpowiedzi: {error}")
             continue
 
-        answer = generated[len(prompt):]
-        for marker in ("\n<|user|>:", "\nUżytkownik:", "\nTy >"):
-            answer = answer.split(marker, 1)[0]
-        answer = answer.strip()
+        answer = extract_assistant_response(generated, prompt)
         history[-1][1] = answer
         print(f"Asystent > {answer or '(brak odpowiedzi)'}")
 

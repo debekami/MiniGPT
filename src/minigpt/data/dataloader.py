@@ -1,6 +1,5 @@
 import numpy as np
 from minigpt.autograd.xp import get_xp
-xp = get_xp()
 
 from minigpt.data.dataset import TextDataset
 
@@ -47,6 +46,6 @@ class DataLoader:
             y_np = np.stack(batch_y)
             
             if self.use_gpu:
-                yield xp.asarray(x_np), xp.asarray(y_np)
+                yield get_xp().asarray(x_np), get_xp().asarray(y_np)
             else:
                 yield x_np, y_np

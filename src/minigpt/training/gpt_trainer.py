@@ -2,7 +2,6 @@ import numpy as np
 import time
 
 from minigpt.autograd.xp import get_xp
-xp = get_xp()
 
 from minigpt.models.gpt import GPT
 from minigpt.autograd.tensor import Tensor
@@ -23,8 +22,9 @@ class GPTTrainer:
 
     @staticmethod
     def _synchronize_device():
-        if hasattr(xp, "cuda"):
-            xp.cuda.get_current_stream().synchronize()
+        backend = get_xp()
+        if hasattr(backend, "cuda"):
+            backend.cuda.get_current_stream().synchronize()
 
     def train_step(
         self,
@@ -33,10 +33,9 @@ class GPTTrainer:
         defer_metrics: bool = False,
         target_mask=None,
     ):
-        self.model.set_training(True)
-
         if not is_grad_enabled():
             raise RuntimeError("Cannot train with gradients disabled")
+        self.model.set_training(True)
         self.optimizer.zero_grad()
         
         logits = self.model(inputs)
@@ -48,12 +47,12 @@ class GPTTrainer:
         self.optimizer.step()
         
         predictions = logits.data.argmax(axis=-1)
-        targets_xp = xp.asarray(targets)
+        targets_xp = get_xp().asarray(targets)
         if target_mask is None:
             correct = (predictions == targets_xp).sum()
             count = targets.size
         else:
-            mask_xp = xp.asarray(target_mask, dtype=xp.float32)
+            mask_xp = get_xp().asarray(target_mask, dtype=get_xp().float32)
             correct = ((predictions == targets_xp) * mask_xp).sum()
             count = mask_xp.sum()
 
@@ -75,7 +74,10 @@ class GPTTrainer:
         resume_checkpoint_path: str | None = None,
         start_epoch: int = 0,
         best_val_loss: float | None = None,
+        early_stopping_state: dict | None = None,
     ):
+        if epochs <= 0:
+            raise ValueError("epochs must be greater than zero")
         if profile_batches < 0:
             raise ValueError("profile_batches must be >= 0")
         if start_epoch < 0:
@@ -109,7 +111,10 @@ class GPTTrainer:
                 )
 
         if early_stopping is not None:
-            early_stopping.reset()
+            if early_stopping_state is not None:
+                early_stopping.load_state_dict(early_stopping_state)
+            elif start_epoch == 0:
+                early_stopping.reset()
         
         best_val_loss = (
             float(best_val_loss)
@@ -201,6 +206,8 @@ class GPTTrainer:
                         f"{sum(steady_times) / len(steady_times):.3f} s"
                     )
 
+            if total_loss is None or total_tokens <= 0:
+                raise ValueError("Training epoch contained no active tokens")
             epoch_loss = float(total_loss / total_tokens)
             epoch_accuracy = float(total_correct / total_tokens)
             
@@ -273,6 +280,7 @@ class GPTTrainer:
                     epoch + 1,
                     resume_checkpoint_path,
                     best_val_loss=best_val_loss,
+                    early_stopping=early_stopping,
                 )
 
             if should_stop:
@@ -295,44 +303,52 @@ class GPTTrainer:
         total_correct = None
         total_tokens = 0
 
+        previous_modes = [block.training for block in self.model.blocks]
         self.model.set_training(False)
-        
-        with no_grad():
-            for batch in dataloader:
-                if len(batch) == 2:
-                    inputs, targets = batch
-                    target_mask = None
-                elif len(batch) == 3:
-                    inputs, targets, target_mask = batch
-                else:
-                    raise ValueError("Validation batches must contain 2 or 3 arrays")
 
-                logits = self.model(inputs)
+        try:
+            with no_grad():
+                for batch in dataloader:
+                    if len(batch) == 2:
+                        inputs, targets = batch
+                        target_mask = None
+                    elif len(batch) == 3:
+                        inputs, targets, target_mask = batch
+                    else:
+                        raise ValueError("Validation batches must contain 2 or 3 arrays")
+
+                    logits = self.model(inputs)
                 
-                loss = sparse_cross_entropy(logits, targets, mask=target_mask)
+                    loss = sparse_cross_entropy(logits, targets, mask=target_mask)
                 
-                predictions = logits.data.argmax(axis=-1)
-                targets_xp = xp.asarray(targets)
-                if target_mask is None:
-                    correct = (predictions == targets_xp).sum()
-                    count = targets_xp.size
-                else:
-                    mask_xp = xp.asarray(target_mask, dtype=xp.float32)
-                    correct = ((predictions == targets_xp) * mask_xp).sum()
-                    count = mask_xp.sum()
+                    predictions = logits.data.argmax(axis=-1)
+                    targets_xp = get_xp().asarray(targets)
+                    if target_mask is None:
+                        correct = (predictions == targets_xp).sum()
+                        count = targets_xp.size
+                    else:
+                        mask_xp = get_xp().asarray(target_mask, dtype=get_xp().float32)
+                        correct = ((predictions == targets_xp) * mask_xp).sum()
+                        count = mask_xp.sum()
                 
-                weighted_loss = loss.data * count
-                total_loss = (
-                    weighted_loss
-                    if total_loss is None
-                    else total_loss + weighted_loss
-                )
-                total_correct = (
-                    correct
-                    if total_correct is None
-                    else total_correct + correct
-                )
-                total_tokens += count
+                    weighted_loss = loss.data * count
+                    total_loss = (
+                        weighted_loss
+                        if total_loss is None
+                        else total_loss + weighted_loss
+                    )
+                    total_correct = (
+                        correct
+                        if total_correct is None
+                        else total_correct + correct
+                    )
+                    total_tokens += count
+        finally:
+            for block, training_mode in zip(self.model.blocks, previous_modes):
+                block.training = training_mode
+
+        if total_loss is None or total_tokens <= 0:
+            raise ValueError("Validation data contained no active tokens")
             
         loss = float(total_loss / total_tokens)
         accuracy = float(total_correct / total_tokens)

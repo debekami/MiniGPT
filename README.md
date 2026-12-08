@@ -2,24 +2,41 @@
 
 MiniGPT to edukacyjny model językowy GPT napisany od podstaw. Projekt zawiera własny autograd, transformer, tokenizer BPE, optymalizator AdamW, trening na CPU przez NumPy oraz opcjonalne obliczenia GPU przez CuPy.
 
-To mały projekt do nauki i eksperymentów. Obecna konfiguracja bazowa ma około 380 tys. parametrów, więc nie należy oczekiwać jakości dużego asystenta językowego.
+Repozytorium zawiera kod, ale nie zawiera modelu, checkpointów, wag ani właściwych datasetów treningowych. Plik `datasets/gollem-corpus-16b-pl_source.txt` jest krótką notatką o źródle i ustawieniach próbkowania, a nie zawartością datasetu. Do korzystania z CLI, API i MiniGPT Studio potrzebujesz własnego, kompatybilnego checkpointu MiniGPT. Projekt nie udostępnia linku ani automatycznego mechanizmu pobierania modelu.
 
 ## Wymagania
 
 - Python 3.12 lub nowszy
-- NumPy
-- Pakiet `datasets` do pobierania korpusów z Hugging Face
-- CuPy zgodne z CUDA, jeśli trening ma działać na GPU
+- Node.js `22.22.2` lub nowszy w linii `22.x`, `24.15.0` lub nowszy w linii `24.x`, albo `26.0.0+`; wymagania wynikają z obecnego lockfile
+- pnpm `11.25.0` (wersja przypięta w `frontend/package.json`)
+- `datasets` tylko do treningu na datasetach Hugging Face
+- CuPy zgodne z CUDA tylko wtedy, gdy chcesz używać GPU
 
-## Instalacja lokalna
+## Instalacja po sklonowaniu (Windows PowerShell)
 
-W katalogu projektu utwórz i aktywuj środowisko wirtualne.
+Sklonuj repozytorium i przejdź do jego katalogu:
+
+```powershell
+git clone https://github.com/debekami/MiniGPT.git
+Set-Location .\MiniGPT
+```
+
+Utwórz środowisko Pythona i zainstaluj zależności backendu. Instalacja podstawowa zawiera NumPy, FastAPI i Uvicorn; nie pobiera modelu ani datasetu.
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev,corpus]"
+python -m pip install -e .
+```
+
+Pakiety developerskie i `datasets` są opcjonalne. Jeśli potrzebujesz narzędzi developerskich oraz pobierania danych treningowych z Hugging Face, zainstaluj dodatki projektu poleceniem `python -m pip install -e ".[dev,corpus]"`.
+
+Do samych testów backendu zainstaluj tylko dodatki developerskie, bez zależności do datasetów:
+
+```powershell
+python -m pip install -e ".[dev]"
+python -m unittest discover -s tests -v
 ```
 
 CuPy nie jest instalowane automatycznie, ponieważ wymagany pakiet zależy od wersji CUDA. Doinstaluj wariant zgodny ze środowiskiem, a potem sprawdź, czy GPU jest widoczne:
@@ -28,9 +45,15 @@ CuPy nie jest instalowane automatycznie, ponieważ wymagany pakiet zależy od we
 python -c "import cupy as cp; print(cp.cuda.runtime.getDeviceCount())"
 ```
 
-Trening w `train_model.py` domyślnie używa GPU. Jeśli chcesz trenować na CPU, ustaw `USE_GPU = False` w tym pliku. CLI generuje na CPU domyślnie; urządzenie można wybrać opcją `--device`.
+Trening w `train_model.py` domyślnie używa GPU. Jeśli chcesz trenować na CPU, ustaw `USE_GPU = False` w tym pliku. CLI generuje na CPU domyślnie i działa bez CuPy/CUDA; urządzenie można wybrać opcją `--device`. Aby generować na GPU, zainstaluj wariant CuPy zgodny z CUDA i uruchom CLI z `--device gpu`.
+
+### Wymagany checkpoint
+
+Przed uruchomieniem API lub CLI przygotuj własny checkpoint zgodny z MiniGPT. Wskaż katalog zawierający co najmniej `config.json`, `tokenizer.json` i `weights.npz`; loader obsługuje tokenizery znakowe i BPE. Samo sklonowanie repozytorium nie tworzy ani nie pobiera checkpointu. Nie ma w projekcie linku do gotowych wag.
 
 ## Trening
+
+Ustawienia w `train_model.py` są obecnie przygotowane pod Kaggle (m.in. ścieżki `/kaggle/working/...` i domyślny GPU). Poniższe polecenia nie są instrukcją treningu na świeżym Windowsie. Do uruchomienia gotowego API/CLI użyj własnego checkpointu zgodnie z sekcją [Wymagany checkpoint](#wymagany-checkpoint); repozytorium nie zawiera wag ani danych.
 
 ### Pretraining od początku
 
@@ -54,9 +77,7 @@ Tryb `continue` wczytuje checkpoint bazowy i stan optymalizatora, jeśli są dos
 python train_model.py finetune
 ```
 
-SFT używa zbioru [JohnTdi/polish-llm-sft-pl](https://huggingface.co/datasets/JohnTdi/polish-llm-sft-pl). Loader przekształca wiadomości `user` i `assistant` do formatu modelu i odrzuca przykłady, które nie mieszczą się w kontekście zamiast ucinać je w połowie.
-
-Fine-tuning wczytuje model bazowy `checkpoints/gollem-corpus-16b-pl` i zapisuje osobny checkpoint `checkpoints/gollem-corpus-16b-pl_sft`. Ponowne uruchomienie `finetune` zaczyna od modelu bazowego i nadpisuje checkpoint SFT; nie kontynuuje poprzedniego SFT.
+Aktualny `train_model.py` oczekuje dla SFT lokalnego pliku JSONL ze ścieżki `/kaggle/working/my_sft.jsonl`; nie pobiera automatycznie datasetu z Hugging Face. Wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/minigptv1/MiniGPTv1` i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv1_SFT`. Są to ścieżki środowiska Kaggle, a nie pliki dostarczane w repozytorium. Dane i oba checkpointy trzeba przygotować osobno. Kod `InstructionDataset` przetwarza przykłady `user`/`assistant` i odrzuca te, które nie mieszczą się w kontekście.
 
 Opcja `--profile-batches` mierzy przygotowanie i czas `train_step` dla pierwszych batchy:
 
@@ -66,23 +87,19 @@ python train_model.py new --profile-batches 8
 
 ## Generowanie tekstu
 
-CLI domyślnie ładuje checkpoint SFT:
+CLI domyślnie szuka checkpointu pod `checkpoints/MiniGPTv1_SFT`, ale katalog ten nie jest częścią repozytorium. Podaj ścieżkę do własnego checkpointu opcją `--checkpoint`:
 
 ```powershell
-python -m minigpt
+python -m minigpt --checkpoint "C:\pełna\ścieżka\do\własnego\checkpointu"
 ```
 
-Aby użyć modelu bazowego:
+Przykład z krótszą generacją:
 
 ```powershell
-python -m minigpt --checkpoint checkpoints/gollem-corpus-16b-pl
+python -m minigpt --checkpoint "C:\pełna\ścieżka\do\własnego\checkpointu" --device cpu --temperature 0.7 --max-new-tokens 48
 ```
 
-Przykład z GPU i krótszą generacją:
-
-```powershell
-python -m minigpt --device gpu --temperature 0.7 --max-new-tokens 48
-```
+Generowanie na CPU nie wymaga CuPy ani CUDA. Opcja `--device gpu` jawnie wybiera backend CuPy i wymaga dostępnego, zgodnego środowiska CUDA.
 
 Przydatne opcje CLI:
 
@@ -92,7 +109,139 @@ Przydatne opcje CLI:
 - `--temperature` — losowość generowania; `0` wybiera najbardziej prawdopodobny token
 - `--top-k` — ogranicza losowanie do najbardziej prawdopodobnych tokenów
 
-Każda wiadomość w CLI jest osobnym promptem; historia rozmowy nie jest przekazywana do modelu.
+CLI przekazuje historię bieżącej sesji w promptach i usuwa najstarsze zakończone wymiany, gdy przekroczony jest limit kontekstu.
+
+## API FastAPI
+
+API ładuje jeden checkpoint podczas startu serwera. Wykonaj najpierw kroki instalacji i w katalogu repozytorium wskaż własny checkpoint. Gdy pojawi się pytanie, wklej pełną ścieżkę do jego katalogu:
+
+```powershell
+$checkpointPath = Read-Host "Pełna ścieżka do katalogu własnego checkpointu"
+$env:MINIGPT_CHECKPOINT = (Resolve-Path $checkpointPath).Path
+```
+
+Ustawienie `MINIGPT_DEVICE` jest opcjonalne i domyślnie wynosi `cpu`. Poniższe zmienne są odczytywane przy starcie aplikacji. Wartość domyślna `MINIGPT_CHECKPOINT` wskazuje ścieżkę lokalną, ale checkpoint pod tą ścieżką nie jest dostarczany ani pobierany przez projekt.
+
+CPU działa bez CuPy i CUDA. `MINIGPT_DEVICE` przyjmuje `cpu` albo `gpu`; wybór GPU wymaga zainstalowanego CuPy zgodnego z lokalnym CUDA. Nie trzeba ustawiać pozostałych zmiennych generowania, jeśli wystarczą wartości domyślne:
+
+| Zmienna | Domyślna wartość | Znaczenie |
+| --- | --- | --- |
+| `MINIGPT_CHECKPOINT` | `checkpoints/MiniGPTv1_SFT` | Katalog checkpointu |
+| `MINIGPT_DATABASE_PATH` | `data/minigpt.sqlite3` w katalogu projektu | Plik trwałej bazy SQLite |
+| `MINIGPT_DEVICE` | `cpu` | Backend obliczeń: `cpu` lub `gpu` |
+| `MINIGPT_MODEL_ID` | `minigpt` | ID zwracane przez endpointy modeli |
+| `MINIGPT_MAX_NEW_TOKENS` | `96` | Domyślna liczba nowych tokenów |
+| `MINIGPT_TEMPERATURE` | `0.0` | Domyślna temperatura; zero oznacza greedy decoding |
+| `MINIGPT_TOP_K` | `10` | Domyślne top-k; ustaw `none`, aby wyłączyć |
+| `MINIGPT_MAX_ALLOWED_NEW_TOKENS` | `512` | Maksimum dozwolone w pojedynczym żądaniu |
+
+Uruchom serwer:
+
+```powershell
+python -m uvicorn minigpt.api.app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Zatrzymaj go przez `Ctrl+C`. Dokumentacja Swagger UI jest dostępna pod adresem <http://127.0.0.1:8000/docs>.
+
+### Sprawdzenie API w Swagger UI
+
+Wybierz endpoint i kliknij **Try it out**, a następnie **Execute**.
+
+1. `GET /api/health` — oczekiwane `200` oraz `{"status":"ok","model_loaded":true}`.
+2. `GET /api/models` — oczekiwana jedna pozycja z ID ustawionym w `MINIGPT_MODEL_ID`.
+3. `GET /api/models/{model_id}` — podaj `minigpt` (lub własne `MINIGPT_MODEL_ID`) i sprawdź długość kontekstu, rozmiar słownika, liczbę parametrów, tokenizer oraz urządzenie. Odpowiedź nie zawiera ścieżki checkpointu.
+4. `POST /api/chat` — wklej przykładowe żądanie:
+
+```json
+{
+  "messages": [
+    {"role": "user", "content": "Cześć. Odpowiedz krótko po polsku."}
+  ],
+  "generation": {
+    "max_new_tokens": 32,
+    "temperature": 0.0,
+    "top_k": 10
+  }
+}
+```
+
+Przykład z wyższą temperaturą, która zwiększa losowość odpowiedzi:
+
+```json
+{
+  "messages": [
+    {"role": "user", "content": "Podaj jedno ciekawe porównanie."}
+  ],
+  "generation": {
+    "max_new_tokens": 48,
+    "temperature": 0.7,
+    "top_k": 10
+  }
+}
+```
+
+Przykład z dłuższą historią. Wiadomości muszą występować naprzemiennie, a ostatnia musi być od użytkownika:
+
+```json
+{
+  "messages": [
+    {"role": "user", "content": "Jakie jest największe polskie jezioro?"},
+    {"role": "assistant", "content": "Śniardwy."},
+    {"role": "user", "content": "W jakim regionie leży?"},
+    {"role": "assistant", "content": "Na Mazurach."},
+    {"role": "user", "content": "Podsumuj to jednym zdaniem."}
+  ],
+  "generation": {
+    "max_new_tokens": 64,
+    "temperature": 0.2,
+    "top_k": 10
+  }
+}
+```
+
+Jeśli historia przekracza kontekst modelu, API usuwa najstarsze kompletne wymiany. Jeśli bieżąca wiadomość nadal się nie mieści, zwraca `413`. `max_new_tokens` nie może przekroczyć `MINIGPT_MAX_ALLOWED_NEW_TOKENS`.
+
+## MiniGPT Studio — frontend
+
+Frontend to osobna aplikacja React + Vite w katalogu `frontend/`. Do rozmowy potrzebuje uruchomionego API MiniGPT. Vite przekazuje żądania `/api/*` do `http://127.0.0.1:8000`, więc lokalny rozwój nie wymaga dodatkowej konfiguracji CORS.
+
+Uruchom backend w pierwszym terminalu, zgodnie z instrukcją API powyżej:
+
+```powershell
+python -m uvicorn minigpt.api.app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+W drugim terminalu zainstaluj zależności frontendu i uruchom serwer developerski:
+
+```powershell
+cd frontend
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Otwórz adres pokazany przez Vite, domyślnie <http://127.0.0.1:5173>. Aby API działało pod innym adresem, ustaw `VITE_API_PROXY_TARGET` przed startem Vite, na przykład:
+
+```powershell
+$env:VITE_API_PROXY_TARGET = "http://127.0.0.1:8010"
+pnpm dev
+```
+
+Testy klienta API i build produkcyjny uruchom poleceniami `pnpm test` i `pnpm build`. Zakończ oba serwery przez `Ctrl+C`. Historia rozmów jest przechowywana przez backend w lokalnej bazie SQLite (`data/minigpt.sqlite3` domyślnie); frontend pobiera ją przez API.
+
+### Trwałe rozmowy
+
+API zapisuje rozmowy i wiadomości w lokalnej bazie SQLite. Dostępne operacje:
+
+| Metoda i ścieżka | Działanie | Body |
+| --- | --- | --- |
+| `POST /api/conversations` | Tworzy rozmowę (`201`) | Opcjonalne: `{"title":"Moja rozmowa"}`; domyślnie `Nowa rozmowa` |
+| `GET /api/conversations` | Zwraca listę rozmów od ostatniej aktywności | — |
+| `GET /api/conversations/{conversation_id}` | Zwraca rozmowę z wiadomościami w kolejności chronologicznej | — |
+| `PATCH /api/conversations/{conversation_id}` | Zmienia tytuł rozmowy | `{"title":"Nowy tytuł"}` |
+| `DELETE /api/conversations/{conversation_id}` | Usuwa rozmowę i jej wiadomości (`204`) | — |
+| `POST /api/conversations/{conversation_id}/chat` | Zapisuje wiadomość użytkownika i wygenerowaną odpowiedź | `{"message":"Cześć"}`; opcjonalnie można dodać `generation` jak w `/api/chat` |
+
+Brakujący identyfikator rozmowy zwraca `404`. Baza pozostaje lokalna i nie jest częścią repozytorium.
 
 ## Kaggle Notebooks
 
@@ -121,7 +270,7 @@ Kaggle nie pobiera checkpointów ani cache z GitHuba, ponieważ są ignorowane p
 src/minigpt/       model, autograd, tokenizer, trening, generowanie i CLI
 tests/             testy jednostkowe
 experiments/       małe eksperymenty edukacyjne
-datasets/          lokalne dane i cache; nie są publikowane w repo
+datasets/          lokalne dane i cache; w repo jest tylko notatka o źródle GoLLeM
 checkpoints/       lokalne checkpointy; nie są publikowane w repo
 train_model.py     punkt wejścia do pretrainingu i SFT
 ```
@@ -134,6 +283,6 @@ pytest tests/ -q
 
 ## Dane i licencje
 
-Kod pobiera dane ze zbiorów Hugging Face podczas treningu; pliki korpusów, cache i checkpointy nie są częścią repozytorium. Zachowaj informacje o źródłach i licencjach zbiorów. Karta GoLLeM opisuje różne konfiguracje i warunki dla danych, a karta SFT wskazuje wyjątki licencyjne dla części źródeł — sprawdź je przed dalszym rozpowszechnianiem danych lub wytrenowanych artefaktów.
+Kod pretrainingu pobiera strumieniowo próbkę z konfiguracji `default` zbioru GoLLeM. Aktualny kod SFT oczekuje lokalnego pliku JSONL; nie dostarcza go ani nie pobiera automatycznie. Korpusy, cache, datasety SFT, checkpointy i wagi nie są częścią repozytorium. Przed rozpowszechnianiem danych lub checkpointów sprawdź warunki źródeł, z których pochodzą.
 
-Repozytorium nie zawiera jeszcze pliku `LICENSE` dla kodu. Dodaj wybraną licencję, jeśli chcesz określić warunki ponownego użycia projektu.
+Właściciel projektu wybrał licencję MIT. Plik `LICENSE` zostanie dodany osobno; do czasu jego dodania repozytorium nie zawiera jeszcze formalnego pliku licencyjnego.
