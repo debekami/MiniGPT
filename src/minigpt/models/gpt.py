@@ -65,6 +65,14 @@ class GPT:
         
         return parameters
 
+    def weight_decay_mask(self):
+        """Decay only Linear weights: no biases, LayerNorms or embeddings."""
+        embeddings = {id(p) for p in self.embedding.parameters()}
+        return [
+            p.data.ndim >= 2 and id(p) not in embeddings
+            for p in self.parameters()
+        ]
+
     def __call__(self, indices):
         return self.forward(indices)
 

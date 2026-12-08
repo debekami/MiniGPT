@@ -413,17 +413,21 @@ class Tensor:
         visited = set()
         topo = []
 
-        def build_topo(node):
+        # Iterative on purpose: a recursive closure references itself, and that
+        # cycle keeps the whole graph alive until Python's GC runs.
+        stack = [(self, False)]
+        while stack:
+            node, parents_done = stack.pop()
+            if parents_done:
+                topo.append(node)
+                continue
             if node in visited:
-                return
+                continue
             visited.add(node)
 
-            for parent in node.parents:
-                build_topo(parent)
-
-            topo.append(node)
-
-        build_topo(self)
+            stack.append((node, True))
+            for parent in reversed(node.parents):
+                stack.append((parent, False))
 
         for node in topo:
             if node is not self and node.parents:

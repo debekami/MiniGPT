@@ -34,7 +34,8 @@ class AdamW:
         beta1: float = 0.9,
         beta2: float = 0.999,
         eps: float = 1e-8,
-        weight_decay: float = 0.01
+        weight_decay: float = 0.01,
+        decay_mask: list[bool] | None = None,
     ):
         _validate_adamw_hyperparameters(
             learning_rate, beta1, beta2, eps, weight_decay
@@ -45,6 +46,7 @@ class AdamW:
         self.beta2 = beta2
         self.eps = eps
         self.weight_decay = weight_decay
+        self.set_decay_mask(decay_mask)
         
         self.t = 0
         
@@ -57,6 +59,12 @@ class AdamW:
             get_xp().zeros_like(p.data)
             for p in self.parameters
         ]
+
+    def set_decay_mask(self, decay_mask: list[bool] | None):
+        """Choose which parameters get weight decay (None means all)."""
+        if decay_mask is not None and len(decay_mask) != len(self.parameters):
+            raise ValueError("decay_mask must have one entry per parameter")
+        self.decay_mask = decay_mask
 
     def step(self):
         active_parameters = [
@@ -72,36 +80,35 @@ class AdamW:
 
         self.t += 1
 
+        xp = get_xp()
+        step_size = self.learning_rate / (1 - self.beta1 ** self.t)
+        v_correction = 1 - self.beta2 ** self.t
+        decay = 1 - self.learning_rate * self.weight_decay
+
         for i, parameter in active_parameters:
             gradient = parameter.grad
+            m, v = self.m[i], self.v[i]
 
-            self.m[i] = (
-                self.beta1 * self.m[i]
-                + (1 - self.beta1) * gradient
-            )
+            # Everything below reuses one buffer instead of allocating ~10.
+            buffer = xp.multiply(gradient, 1 - self.beta1, dtype=m.dtype)
+            m *= self.beta1
+            m += buffer
 
-            self.v[i] = (
-                self.beta2 * self.v[i]
-                + (1 - self.beta2) * gradient ** 2
-            )
+            xp.multiply(gradient, gradient, out=buffer)
+            buffer *= 1 - self.beta2
+            v *= self.beta2
+            v += buffer
 
-            m_hat = self.m[i] / (
-                1 - self.beta1 ** self.t
-            )
+            # buffer = step_size * m / (sqrt(v_hat) + eps)
+            xp.divide(v, v_correction, out=buffer)
+            xp.sqrt(buffer, out=buffer)
+            buffer += self.eps
+            xp.divide(m, buffer, out=buffer)
+            buffer *= step_size
 
-            v_hat = self.v[i] / (
-                1 - self.beta2 ** self.t
-            )
-
-            parameter.data *= (
-                1 - self.learning_rate * self.weight_decay
-            )
-
-            parameter.data -= (
-                self.learning_rate
-                * m_hat
-                / (get_xp().sqrt(v_hat) + self.eps)
-            )
+            if self.decay_mask is None or self.decay_mask[i]:
+                parameter.data *= decay
+            parameter.data -= buffer
             
     def zero_grad(self):
         for parameter in self.parameters:
@@ -164,8 +171,9 @@ class AdamW:
                 raise ValueError(
                     "Optimizer state tensor shape does not match the model"
                 )
-            moment = get_xp().asarray(moment, dtype=parameter.data.dtype)
-            variance = get_xp().asarray(variance, dtype=parameter.data.dtype)
+            # Copies: step() updates the moments in place.
+            moment = get_xp().array(moment, dtype=parameter.data.dtype)
+            variance = get_xp().array(variance, dtype=parameter.data.dtype)
             if not bool(get_xp().all(get_xp().isfinite(moment))) or not bool(
                 get_xp().all(get_xp().isfinite(variance))
             ):
@@ -183,6 +191,36 @@ class AdamW:
         self.t = state["t"]
         self.m = moments
         self.v = variances
+
+
+def clip_grad_norm(parameters: list[Tensor], max_norm: float):
+    """Scale gradients in place to a global L2 norm of at most max_norm.
+
+    Returns the norm before clipping as a backend scalar; nothing here waits
+    for the GPU.
+    """
+    if not _is_finite_real(max_norm) or max_norm <= 0:
+        raise ValueError("max_norm must be finite and positive")
+    xp = get_xp()
+    gradients = [p.grad for p in parameters if p.grad is not None]
+    if not gradients:
+        return xp.zeros((), dtype=xp.float32)
+    norm = xp.sqrt(
+        xp.stack([xp.vdot(g, g) for g in gradients]).sum()
+    )
+    scale = xp.minimum(max_norm / (norm + 1e-6), 1.0)
+    for gradient in gradients:
+        gradient *= scale
+    return norm
+
+
+def warmup_cosine(step, total_steps, peak, warmup_steps, min_ratio=0.1):
+    """Learning rate for a 0-based step: linear warmup, then cosine decay."""
+    if step < warmup_steps:
+        return peak * (step + 1) / warmup_steps
+    progress = min(1.0, (step - warmup_steps) / max(1, total_steps - warmup_steps))
+    minimum = peak * min_ratio
+    return minimum + 0.5 * (peak - minimum) * (1 + math.cos(math.pi * progress))
 
 
 def _validate_learning_rate(learning_rate):

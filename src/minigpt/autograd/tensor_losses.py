@@ -42,7 +42,13 @@ def sparse_cross_entropy(
     logits: Tensor,
     targets: np.ndarray,
     mask=None,
+    validate: bool = True,
 ):
+    """Mean cross-entropy over integer targets.
+
+    validate=False skips the checks of array *contents*. Each of those makes
+    the CPU wait for the GPU, which is expensive inside a training loop.
+    """
     if logits.data.ndim == 0 or logits.data.shape[-1] == 0:
         raise ValueError("Logits must contain a non-empty class dimension")
 
@@ -60,13 +66,14 @@ def sparse_cross_entropy(
         raise ValueError("Invalid targets shape")
     if indices.size == 0:
         raise ValueError("Targets cannot be empty")
-    if bool(get_xp().any((indices < 0) | (indices >= logits.data.shape[-1]))):
+    if validate and bool(get_xp().any((indices < 0) | (indices >= logits.data.shape[-1]))):
         raise ValueError("Target index out of range")
-    if bool(get_xp().any(get_xp().isnan(logits.data) | get_xp().isposinf(logits.data))):
-        raise ValueError("Logits cannot contain NaN or positive infinity")
-    finite_classes = get_xp().any(get_xp().isfinite(logits.data), axis=-1)
-    if not bool(get_xp().all(finite_classes)):
-        raise ValueError("Each logits row must contain a finite class")
+    if validate:
+        if bool(get_xp().any(get_xp().isnan(logits.data) | get_xp().isposinf(logits.data))):
+            raise ValueError("Logits cannot contain NaN or positive infinity")
+        finite_classes = get_xp().any(get_xp().isfinite(logits.data), axis=-1)
+        if not bool(get_xp().all(finite_classes)):
+            raise ValueError("Each logits row must contain a finite class")
 
     loss_mask = None
     denominator = indices.size
@@ -74,11 +81,12 @@ def sparse_cross_entropy(
         loss_mask = get_xp().asarray(mask, dtype=get_xp().float32)
         if loss_mask.shape != indices.shape:
             raise ValueError("Invalid loss mask shape")
-        if not bool(get_xp().all(get_xp().isfinite(loss_mask))):
+        if validate and not bool(get_xp().all(get_xp().isfinite(loss_mask))):
             raise ValueError("Loss mask must contain only finite values")
-        if bool(get_xp().any(loss_mask < 0)):
+        if validate and bool(get_xp().any(loss_mask < 0)):
             raise ValueError("Loss mask cannot contain negative values")
         denominator = get_xp().sum(loss_mask)
+        # Always checked: an all-zero mask would divide by zero.
         if not bool(denominator > 0):
             raise ValueError("Loss mask must have a positive sum")
 
@@ -87,11 +95,12 @@ def sparse_cross_entropy(
         indices[..., None],
         axis=-1,
     )
-    invalid_masked_targets = get_xp().isneginf(target_logits)
-    if loss_mask is not None:
-        invalid_masked_targets &= loss_mask[..., None] > 0
-    if bool(get_xp().any(invalid_masked_targets)):
-        raise ValueError("Targets cannot select a class masked with negative infinity")
+    if validate:
+        invalid_masked_targets = get_xp().isneginf(target_logits)
+        if loss_mask is not None:
+            invalid_masked_targets &= loss_mask[..., None] > 0
+        if bool(get_xp().any(invalid_masked_targets)):
+            raise ValueError("Targets cannot select a class masked with negative infinity")
 
     maximum = get_xp().max(logits.data, axis=-1, keepdims=True)
     shifted = logits.data - maximum

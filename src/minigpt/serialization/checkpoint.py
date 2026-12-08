@@ -1,4 +1,5 @@
 import json
+import os
 import numpy as np
 
 from minigpt.autograd.xp import get_xp
@@ -16,15 +17,29 @@ def _as_numpy(array):
     return get() if callable(get) else np.asarray(array)
 
 
-def save_checkpoint(
-    model: GPT,
-    tokenizer: Tokenizer,
-    path: str
-):
+def _write_files(path, json_files, array_files):
+    """Write every file to a .tmp sibling first, then swap them all in.
+
+    An interruption while writing leaves the previous checkpoint untouched.
+    """
     path = Path(path)
-
     path.mkdir(parents=True, exist_ok=True)
+    names = [*array_files, *json_files]
+    try:
+        for name, arrays in array_files.items():
+            with open(path / f"{name}.tmp", "wb") as f:
+                np.savez(f, **arrays)
+        for name, data in json_files.items():
+            with open(path / f"{name}.tmp", "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=4)
+        for name in names:
+            os.replace(path / f"{name}.tmp", path / name)
+    finally:
+        for name in names:
+            (path / f"{name}.tmp").unlink(missing_ok=True)
 
+
+def _model_files(model, tokenizer):
     config = {
         "vocab_size": model.vocab_size,
         "context_length": model.context_length,
@@ -35,9 +50,6 @@ def save_checkpoint(
         "dropout": model.dropout
     }
 
-    with open(path / "config.json", "w", encoding="utf-8") as f:
-        json.dump(config, f, indent=4)
-
     if hasattr(tokenizer, "save"):
         tokenizer_data = tokenizer.save()
     else:
@@ -46,15 +58,23 @@ def save_checkpoint(
             "char_to_id": tokenizer.char_to_id
         }
 
-    with open(path / "tokenizer.json", "w", encoding="utf-8") as f:
-        json.dump(tokenizer_data, f, indent=4)
-
     weights = {
         f"parameter_{i}": _as_numpy(parameter.data)
         for i, parameter in enumerate(model.parameters())
     }
 
-    np.savez(path / "weights.npz", **weights)
+    return (
+        {"config.json": config, "tokenizer.json": tokenizer_data},
+        {"weights.npz": weights},
+    )
+
+
+def save_checkpoint(
+    model: GPT,
+    tokenizer: Tokenizer,
+    path: str
+):
+    _write_files(path, *_model_files(model, tokenizer))
 
 
 def load_checkpoint(path: str):
@@ -121,6 +141,7 @@ def save_training_checkpoint(
     path: str,
     best_val_loss: float | None = None,
     early_stopping=None,
+    extra_metadata: dict | None = None,
 ):
     if isinstance(epoch, bool) or not isinstance(epoch, int) or epoch < 0:
         raise ValueError("Training checkpoint epoch must be a non-negative integer")
@@ -128,17 +149,14 @@ def save_training_checkpoint(
         not isinstance(best_val_loss, (int, float)) or np.isnan(best_val_loss)
     ):
         raise ValueError("Invalid best validation loss")
-    save_checkpoint(model, tokenizer, path)
-
-    path = Path(path)
+    json_files, array_files = _model_files(model, tokenizer)
 
     state = optimizer.state_dict()
 
     m = state.pop("m")
     v = state.pop("v")
 
-    with open(path / "optimizer.json", "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=4)
+    json_files["optimizer.json"] = state
 
     arrays = {}
 
@@ -148,22 +166,20 @@ def save_training_checkpoint(
     for i, moment in enumerate(v):
         arrays[f"v_{i}"] = _as_numpy(moment)
 
-    np.savez(path / "optimizer.npz", **arrays)
+    array_files["optimizer.npz"] = arrays
 
-    with open(path / "training.json", "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "epoch": epoch,
-                "best_val_loss": best_val_loss,
-                "early_stopping": (
-                    early_stopping.state_dict()
-                    if early_stopping is not None
-                    else None
-                ),
-            },
-            f,
-            indent=4,
-        )
+    json_files["training.json"] = {
+        **(extra_metadata or {}),
+        "epoch": epoch,
+        "best_val_loss": best_val_loss,
+        "early_stopping": (
+            early_stopping.state_dict()
+            if early_stopping is not None
+            else None
+        ),
+    }
+
+    _write_files(path, json_files, array_files)
 
 
 def load_training_checkpoint(

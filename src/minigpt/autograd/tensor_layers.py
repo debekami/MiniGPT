@@ -11,10 +11,10 @@ class Linear:
                 -limit,
                 limit,
                 size=(input_size, output_size)
-            )
+            ).astype(np.float32)
         )
         self.bias = Tensor(
-            np.zeros(output_size)
+            np.zeros(output_size, dtype=np.float32)
         )
         
     def forward(self, inputs: Tensor):
@@ -34,7 +34,7 @@ class Embedding:
         embedding_dim: int
     ):
         self.weights = Tensor(
-            np.random.randn(vocab_size, embedding_dim) * 0.02
+            (np.random.randn(vocab_size, embedding_dim) * 0.02).astype(np.float32)
         )
 
     def forward(self, indices):
@@ -52,8 +52,8 @@ class LayerNorm:
         embedding_dim: int,
         eps: float = 1e-5
     ):
-        self.gamma = Tensor(np.ones(embedding_dim))
-        self.beta = Tensor(np.zeros(embedding_dim))
+        self.gamma = Tensor(np.ones(embedding_dim, dtype=np.float32))
+        self.beta = Tensor(np.zeros(embedding_dim, dtype=np.float32))
         self.eps = eps
 
     def forward(self, inputs: Tensor):

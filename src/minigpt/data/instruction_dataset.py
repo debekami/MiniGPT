@@ -81,11 +81,18 @@ class InstructionDataLoader:
         return (len(self.dataset) + self.batch_size - 1) // self.batch_size
 
     def __iter__(self):
+        return self.iter_epoch()
+
+    def iter_epoch(self, seed=None, start_batch: int = 0):
+        """Iterate one epoch; a seed makes the order reproducible for resume."""
         indices = np.arange(len(self.dataset))
         if self.shuffle:
-            np.random.shuffle(indices)
+            rng = np.random if seed is None else np.random.default_rng(seed)
+            rng.shuffle(indices)
 
-        for start in range(0, len(indices), self.batch_size):
+        for start in range(
+            start_batch * self.batch_size, len(indices), self.batch_size
+        ):
             batch_indices = indices[start : start + self.batch_size]
             batch = [self.dataset[int(index)] for index in batch_indices]
             inputs, targets, masks = zip(*batch)

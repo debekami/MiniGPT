@@ -6,6 +6,7 @@ from minigpt.autograd.xp import get_xp
 from minigpt.models.gpt import GPT
 from minigpt.autograd.tensor import Tensor
 from minigpt.autograd.tensor_losses import sparse_cross_entropy
+from minigpt.autograd.tensor_optim import clip_grad_norm
 from minigpt.autograd.grad_mode import no_grad, is_grad_enabled
 from minigpt.training.early_stopping import EarlyStopping
 from minigpt.serialization.checkpoint import (
@@ -15,10 +16,20 @@ from minigpt.serialization.checkpoint import (
 
 
 class GPTTrainer:
-    def __init__(self, model: GPT, optimizer):
+    def __init__(self, model: GPT, optimizer, max_grad_norm: float | None = None):
         self.model = model
         self.optimizer = optimizer
-        
+        self.max_grad_norm = max_grad_norm
+        self.last_grad_norm = None
+        self._train_data_checked = False
+
+    @staticmethod
+    def _require_finite(*values):
+        if not all(np.isfinite(float(value)) for value in values):
+            raise FloatingPointError(
+                "Loss lub gradient nie jest skończoną liczbą (NaN/inf). "
+                "Trening przerwany; ostatni zapisany checkpoint jest nienaruszony."
+            )
 
     @staticmethod
     def _synchronize_device():
@@ -40,9 +51,21 @@ class GPTTrainer:
         
         logits = self.model(inputs)
         
-        loss = sparse_cross_entropy(logits, targets, mask=target_mask)
+        # Full checks only on the first batch; fit() watches for NaN later.
+        loss = sparse_cross_entropy(
+            logits,
+            targets,
+            mask=target_mask,
+            validate=not self._train_data_checked,
+        )
+        self._train_data_checked = True
         
         loss.backward()
+
+        if self.max_grad_norm is not None:
+            self.last_grad_norm = clip_grad_norm(
+                self.optimizer.parameters, self.max_grad_norm
+            )
         
         self.optimizer.step()
         
@@ -75,6 +98,12 @@ class GPTTrainer:
         start_epoch: int = 0,
         best_val_loss: float | None = None,
         early_stopping_state: dict | None = None,
+        log_every: int = 0,
+        save_every: int = 0,
+        start_batch: int = 0,
+        shuffle_seed: int | None = None,
+        checkpoint_metadata: dict | None = None,
+        lr_schedule=None,
     ):
         if epochs <= 0:
             raise ValueError("epochs must be greater than zero")
@@ -82,6 +111,12 @@ class GPTTrainer:
             raise ValueError("profile_batches must be >= 0")
         if start_epoch < 0:
             raise ValueError("start_epoch must be >= 0")
+        if log_every < 0 or save_every < 0 or start_batch < 0:
+            raise ValueError("log_every, save_every and start_batch must be >= 0")
+        if start_batch and shuffle_seed is None:
+            raise ValueError("Resuming inside an epoch requires shuffle_seed")
+        if start_batch and start_batch >= len(dataloader):
+            raise ValueError("start_batch must be smaller than the epoch length")
 
         if len(dataloader) == 0:
             raise ValueError("DataLoader is empty")
@@ -128,12 +163,27 @@ class GPTTrainer:
             total_loss = None
             total_correct = None
             total_tokens = 0
+            # Any NaN/inf gradient norm in the epoch makes this sum non-finite.
+            total_norm = 0.0
 
             batch_prep_times = []
             train_step_times = []
-            batch_iterator = iter(dataloader)
+            # Only the first epoch of a run can start in the middle.
+            first_batch = start_batch if run_epoch == 0 else 0
+            if shuffle_seed is None:
+                batch_iterator = iter(dataloader)
+            else:
+                batch_iterator = dataloader.iter_epoch(
+                    seed=[shuffle_seed, epoch],
+                    start_batch=first_batch,
+                )
             profile_boundary = time.perf_counter()
             batch_index = 0
+            batches_per_epoch = len(dataloader)
+            window_loss = window_correct = window_tokens = 0
+            window_norm = 0.0
+            window_steps = 0
+            window_start = time.perf_counter()
 
             while True:
                 try:
@@ -153,6 +203,9 @@ class GPTTrainer:
                 should_profile = run_epoch == 0 and batch_index < profile_batches
                 if should_profile:
                     batch_prep_times.append(batch_ready - profile_boundary)
+
+                if lr_schedule is not None:
+                    self.optimizer.learning_rate = lr_schedule(self.optimizer.t)
 
                 train_start = batch_ready
                 loss, correct, count = self.train_step(
@@ -180,6 +233,82 @@ class GPTTrainer:
                 )
                 total_tokens += count
                 batch_index += 1
+                grad_norm = self.last_grad_norm
+                if grad_norm is not None:
+                    total_norm = total_norm + grad_norm
+
+                step = first_batch + batch_index
+                if verbose and log_every:
+                    window_loss = window_loss + weighted_loss
+                    window_correct = window_correct + correct
+                    window_tokens = window_tokens + count
+                    if grad_norm is not None:
+                        window_norm = window_norm + grad_norm
+                    window_steps += 1
+                    if step % log_every == 0 or step == batches_per_epoch:
+                        # float() waits for the GPU, so the timing is real.
+                        tokens = float(window_tokens)
+                        mean_loss = float(window_loss) / tokens
+                        mean_accuracy = float(window_correct) / tokens
+                        self._require_finite(mean_loss, window_norm)
+                        norm_text = (
+                            f"grad {float(window_norm) / window_steps:.2f} | "
+                            if grad_norm is not None
+                            else ""
+                        )
+                        elapsed = max(time.perf_counter() - window_start, 1e-9)
+                        seconds_per_step = elapsed / window_steps
+                        eta = int(seconds_per_step * (batches_per_epoch - step))
+                        print(
+                            f"[epoka {epoch + 1} | krok {step}/{batches_per_epoch}] "
+                            f"loss {mean_loss:.4f} | acc {mean_accuracy:.2%} | "
+                            f"lr {self.optimizer.learning_rate:.2e} | "
+                            f"{norm_text}"
+                            f"{seconds_per_step:.3f} s/krok | "
+                            f"{tokens / elapsed:,.0f} tok/s | "
+                            f"do końca epoki {eta // 3600}h {eta % 3600 // 60:02d}m",
+                            flush=True,
+                        )
+                        window_loss = window_correct = window_tokens = 0
+                        window_norm = 0.0
+                        window_steps = 0
+                        window_start = time.perf_counter()
+
+                if (
+                    save_every
+                    and resume_checkpoint_path is not None
+                    and step % save_every == 0
+                    and step < batches_per_epoch
+                ):
+                    # Never overwrite a good checkpoint with NaN weights.
+                    self._require_finite(total_loss, total_norm)
+                    save_start = time.perf_counter()
+                    metadata = dict(checkpoint_metadata or {})
+                    if shuffle_seed is not None:
+                        metadata.update(
+                            batch_in_epoch=step,
+                            batches_per_epoch=batches_per_epoch,
+                            shuffle_seed=shuffle_seed,
+                        )
+                    save_training_checkpoint(
+                        self.model,
+                        tokenizer,
+                        self.optimizer,
+                        epoch,
+                        resume_checkpoint_path,
+                        best_val_loss=best_val_loss,
+                        early_stopping=early_stopping,
+                        extra_metadata=metadata,
+                    )
+                    save_time = time.perf_counter() - save_start
+                    window_start += save_time
+                    profile_boundary += save_time
+                    if verbose:
+                        print(
+                            f"[epoka {epoch + 1} | krok {step}/{batches_per_epoch}] "
+                            f"zapisano checkpoint ({save_time:.1f} s)",
+                            flush=True,
+                        )
 
             if run_epoch == 0 and train_step_times:
                 history["profile"] = {
@@ -208,6 +337,7 @@ class GPTTrainer:
 
             if total_loss is None or total_tokens <= 0:
                 raise ValueError("Training epoch contained no active tokens")
+            self._require_finite(total_loss, total_norm)
             epoch_loss = float(total_loss / total_tokens)
             epoch_accuracy = float(total_correct / total_tokens)
             
@@ -281,6 +411,7 @@ class GPTTrainer:
                     resume_checkpoint_path,
                     best_val_loss=best_val_loss,
                     early_stopping=early_stopping,
+                    extra_metadata=checkpoint_metadata,
                 )
 
             if should_stop:
@@ -308,7 +439,7 @@ class GPTTrainer:
 
         try:
             with no_grad():
-                for batch in dataloader:
+                for batch_number, batch in enumerate(dataloader):
                     if len(batch) == 2:
                         inputs, targets = batch
                         target_mask = None
@@ -319,7 +450,12 @@ class GPTTrainer:
 
                     logits = self.model(inputs)
                 
-                    loss = sparse_cross_entropy(logits, targets, mask=target_mask)
+                    loss = sparse_cross_entropy(
+                        logits,
+                        targets,
+                        mask=target_mask,
+                        validate=batch_number == 0,
+                    )
                 
                     predictions = logits.data.argmax(axis=-1)
                     targets_xp = get_xp().asarray(targets)
@@ -350,6 +486,7 @@ class GPTTrainer:
         if total_loss is None or total_tokens <= 0:
             raise ValueError("Validation data contained no active tokens")
             
+        self._require_finite(total_loss)
         loss = float(total_loss / total_tokens)
         accuracy = float(total_correct / total_tokens)
         perplexity = np.exp(loss)
