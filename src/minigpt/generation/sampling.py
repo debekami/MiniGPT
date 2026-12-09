@@ -1,6 +1,20 @@
 import numpy as np
 
 
+def apply_repetition_penalty(logits, recent_tokens, penalty: float):
+    """Make recently used tokens less likely.
+
+    Every earlier use divides the token's odds by ``penalty``, so a loop gets
+    less attractive with each repetition while a single reuse costs little.
+    """
+    if penalty == 1.0 or len(recent_tokens) == 0:
+        return logits
+    tokens, counts = np.unique(np.asarray(recent_tokens), return_counts=True)
+    logits = np.array(logits, dtype=np.float64)
+    logits[tokens] -= np.log(penalty) * counts
+    return logits
+
+
 def sample_token(
     logits: np.ndarray,
     temperature: float = 1.0,

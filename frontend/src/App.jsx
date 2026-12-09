@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { getHealth, getModel, getModels } from './api/client.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getHealth, getModel, getModels, getUsage } from './api/client.js';
 import ChatPanel from './components/ChatPanel.jsx';
-import ModelDashboard from './components/ModelDashboard.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import { useChat } from './hooks/useChat.js';
 import { userFacingError } from './errorMessages.js';
 import { createLatestRequestRunner } from './latestRequest.js';
 import {
-  generationOverride, resetGenerationSettings as getDefaultGenerationSettings, updateGenerationSetting,
+  generationOverride, sanitizeGenerationOverrides, serverGenerationDefaults, updateGenerationSetting,
 } from './generationSettings.js';
+import { loadStored, saveStored } from './storage.js';
+
+const HEALTH_CHECK_INTERVAL_MS = 10_000;
 
 export default function App() {
   const [connection, setConnection] = useState('checking');
@@ -17,7 +19,15 @@ export default function App() {
   const [dashboardStatus, setDashboardStatus] = useState('loading');
   const [connectionError, setConnectionError] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [generationSettings, setGenerationSettings] = useState(getDefaultGenerationSettings);
+  // Only what the user changed; everything else follows the server.
+  const [generationOverrides, setGenerationOverrides] = useState(
+    () => sanitizeGenerationOverrides(loadStored('generation'), Infinity),
+  );
+  const { defaults, maxAllowed } = useMemo(() => serverGenerationDefaults(modelInfo), [modelInfo]);
+  const generationSettings = useMemo(
+    () => ({ ...defaults, ...sanitizeGenerationOverrides(generationOverrides, maxAllowed) }),
+    [defaults, generationOverrides, maxAllowed],
+  );
   const apiCheckRunnerRef = useRef(null);
   if (apiCheckRunnerRef.current === null) apiCheckRunnerRef.current = createLatestRequestRunner();
   const chat = useChat();
@@ -76,20 +86,79 @@ export default function App() {
 
   useEffect(() => { checkApi(); }, [checkApi]);
 
+  const connectionRef = useRef(connection);
+  useEffect(() => { connectionRef.current = connection; }, [connection]);
+  const pollingRef = useRef(false);
+
+  /** Notice quietly when the backend goes away or comes back. */
+  const pollHealth = useCallback(async () => {
+    if (pollingRef.current || connectionRef.current === 'checking') return;
+    pollingRef.current = true;
+    try {
+      const health = await getHealth();
+      if (connectionRef.current === 'offline' && health.model_loaded) await retryApi();
+    } catch (healthError) {
+      if (connectionRef.current === 'online') {
+        setConnection('offline');
+        setConnectionError(userFacingError(healthError, 'dashboard'));
+      }
+    } finally {
+      pollingRef.current = false;
+    }
+  }, [retryApi]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => { void pollHealth(); }, HEALTH_CHECK_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [pollHealth]);
+
+  // Token counter: read on connecting and again after every answer.
+  const [usage, setUsage] = useState(null);
+  const usageRunnerRef = useRef(null);
+  if (usageRunnerRef.current === null) usageRunnerRef.current = createLatestRequestRunner();
+  const sendingCount = Object.keys(chat.sendingConversations).length;
+  useEffect(() => {
+    // Only informative, so an error just leaves the previous numbers.
+    if (connection === 'online') void usageRunnerRef.current(() => getUsage(), setUsage, () => {});
+  }, [connection, sendingCount]);
+
+  // Reopen the conversation that was open before the page was reloaded.
+  const restoreRef = useRef(loadStored('conversation'));
+  const activeConversationId = chat.activeConversationId;
+  useEffect(() => {
+    if (activeConversationId) {
+      restoreRef.current = null;
+      saveStored('conversation', activeConversationId);
+    } else if (restoreRef.current === null) saveStored('conversation', null);
+  }, [activeConversationId]);
+  useEffect(() => {
+    const id = restoreRef.current;
+    if (!id || chat.loadingConversations || chat.conversationListError) return;
+    restoreRef.current = null;
+    if (chat.conversations.some((item) => item.id === id)) void chat.openConversation(id);
+    else saveStored('conversation', null);
+  }, [chat.loadingConversations, chat.conversationListError, chat.conversations, chat.openConversation]);
+
+  useEffect(() => {
+    saveStored('generation', Object.keys(generationOverrides).length ? generationOverrides : null);
+  }, [generationOverrides]);
+
   const send = useCallback(async (text) => {
     if (connection !== 'online') {
       setConnectionError('Najpierw uruchom backend MiniGPT i sprawdź połączenie.');
       return false;
     }
-    return chat.sendMessage(text, generationOverride(generationSettings));
-  }, [connection, chat.sendMessage, generationSettings]);
+    const sent = await chat.sendMessage(text, generationOverride(generationSettings, defaults));
+    if (!sent) void pollHealth();
+    return sent;
+  }, [connection, chat.sendMessage, generationSettings, defaults, pollHealth]);
 
   const changeGenerationSetting = useCallback((name, value) => {
-    setGenerationSettings((current) => updateGenerationSetting(current, name, value));
-  }, []);
+    setGenerationOverrides((current) => updateGenerationSetting(current, name, value, maxAllowed));
+  }, [maxAllowed]);
 
   const resetGenerationSettings = useCallback(() => {
-    setGenerationSettings(getDefaultGenerationSettings());
+    setGenerationOverrides({});
   }, []);
 
   const deleteConversation = useCallback((conversation) => {
@@ -123,6 +192,8 @@ export default function App() {
         loadingConversationId={chat.loadingConversationId}
         creatingConversation={chat.creatingConversation}
         conversationOperations={chat.conversationOperations}
+        sendingConversations={chat.sendingConversations}
+        usage={usage}
         onNewChat={createConversation}
         onRetry={retryApi}
         onRetryConversations={chat.refreshConversations}
@@ -135,8 +206,9 @@ export default function App() {
       <ChatPanel
         messages={chat.messages}
         isSending={chat.isSending}
+        streamingText={chat.streamingText}
         loadingHistory={chat.loadingHistory}
-        hasConversation={Boolean(chat.activeConversationId)}
+        conversationId={chat.activeConversationId}
         modelName={modelName}
         connection={connection}
         error={activeError}
@@ -147,6 +219,7 @@ export default function App() {
         onDismissError={closeError}
         onOpenSidebar={() => setSidebarOpen(true)}
         generationSettings={generationSettings}
+        maxAllowedTokens={maxAllowed}
         onChangeGenerationSetting={changeGenerationSetting}
         onResetGenerationSettings={resetGenerationSettings}
         dashboardStatus={dashboardStatus}

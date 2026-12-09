@@ -13,6 +13,7 @@ const expectedRoutes = [
   ['PATCH', '/api/conversations/{id}'],
   ['DELETE', '/api/conversations/{id}'],
   ['POST', '/api/conversations/{id}/chat'],
+  ['GET', '/api/usage'],
 ];
 
 assert.deepEqual(API_ENDPOINTS.map(({ method, path }) => [method, path]), expectedRoutes);
@@ -52,7 +53,7 @@ const componentSource = await readFile(new URL('./components/ApiPanel.jsx', impo
 assert.match(panelSource, /apiOpen &&/);
 assert.match(panelSource, /<ApiPanel\s*\/>/);
 assert.match(panelSource, /aria-controls="api-documentation-panel"/);
-assert.match(componentSource, /aria-label="API Panel"/);
+assert.match(componentSource, /aria-label="Panel API"/);
 assert.match(componentSource, /Kopiuj ścieżkę/);
 assert.match(componentSource, /Kopiuj JSON/);
 console.log(`✓ ${API_ENDPOINTS.length} documented routes, request examples, copy actions and panel rendering`);

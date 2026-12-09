@@ -196,6 +196,7 @@ class InferenceRuntimeTests(unittest.TestCase):
             max_new_tokens=7,
             temperature=0.65,
             top_k=tokenizer.vocab_size,
+            repetition_penalty=1.3,
         ))
         self.assertEqual(generate.call_args_list[1], mock.call(
             model,
@@ -204,6 +205,7 @@ class InferenceRuntimeTests(unittest.TestCase):
             max_new_tokens=4,
             temperature=0.2,
             top_k=2,
+            repetition_penalty=1.3,
         ))
         self.assertIs(runtime.generation, default_generation)
         with self.assertRaises(TypeError):

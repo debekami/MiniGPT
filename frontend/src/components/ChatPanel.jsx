@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Composer from './Composer.jsx';
+import Composer, { NEW_CONVERSATION_DRAFT } from './Composer.jsx';
 import GenerationSettings from './GenerationSettings.jsx';
 import MessageList from './MessageList.jsx';
 import ModelDashboard from './ModelDashboard.jsx';
@@ -8,8 +8,9 @@ import ApiPanel from './ApiPanel.jsx';
 export default function ChatPanel({
   messages,
   isSending,
+  streamingText,
   loadingHistory,
-  hasConversation,
+  conversationId = null,
   modelName,
   connection,
   error,
@@ -20,6 +21,7 @@ export default function ChatPanel({
   onDismissError,
   onOpenSidebar,
   generationSettings,
+  maxAllowedTokens,
   onChangeGenerationSetting,
   onResetGenerationSettings,
   dashboardStatus,
@@ -41,7 +43,7 @@ export default function ChatPanel({
         <div className="topbar-actions">
           <button
             className="api-toggle"
-            aria-label="API Panel"
+            aria-label="Panel API"
             aria-expanded={apiOpen}
             aria-controls="api-documentation-panel"
             onClick={() => {
@@ -49,10 +51,10 @@ export default function ChatPanel({
               setDashboardOpen(false);
               setSettingsOpen(false);
             }}
-          >⌘ <span>API Panel</span></button>
+          >⌘ <span>Panel API</span></button>
           <button
             className="dashboard-toggle"
-            aria-label="Model Dashboard"
+            aria-label="Informacje o modelu"
             aria-expanded={dashboardOpen}
             aria-controls="model-dashboard-panel"
             onClick={() => {
@@ -60,10 +62,10 @@ export default function ChatPanel({
               setSettingsOpen(false);
               setApiOpen(false);
             }}
-          >▦ <span>Model Dashboard</span></button>
+          >▦ <span>Model</span></button>
           <button
             className="settings-toggle"
-            aria-label="Generation Settings"
+            aria-label="Ustawienia generowania"
             aria-expanded={settingsOpen}
             aria-controls="generation-settings-panel"
             onClick={() => {
@@ -71,7 +73,7 @@ export default function ChatPanel({
               setDashboardOpen(false);
               setApiOpen(false);
             }}
-          >⚙ <span>Generation Settings</span></button>
+          >⚙ <span>Ustawienia</span></button>
           <div className="topbar-badge"><span /> lokalny model</div>
         </div>
       </header>
@@ -97,6 +99,7 @@ export default function ChatPanel({
         <div id="generation-settings-panel" className="settings-panel-wrap">
           <GenerationSettings
             settings={generationSettings}
+            maxAllowedTokens={maxAllowedTokens}
             onChange={onChangeGenerationSetting}
             onReset={onResetGenerationSettings}
           />
@@ -117,12 +120,12 @@ export default function ChatPanel({
         {loadingHistory ? <div className="history-loading" role="status">Ładowanie historii rozmowy…</div> : <MessageList
           messages={messages}
           isSending={isSending}
+          streamingText={streamingText}
           modelName={modelName}
           onSuggestion={onSuggestion}
-          hasConversation={hasConversation}
         />}
       </section>
-      <Composer isSending={isSending} disabled={!hasConversation || loadingHistory || sendNeedsReconciliation} resetKey={composerResetKey} onSend={onSend} />
+      <Composer isSending={isSending} disabled={loadingHistory || sendNeedsReconciliation} draftKey={conversationId ?? NEW_CONVERSATION_DRAFT} resetKey={composerResetKey} onSend={onSend} />
     </main>
   );
 }

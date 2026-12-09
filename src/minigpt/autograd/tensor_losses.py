@@ -2,6 +2,7 @@ import numpy as np
 
 from minigpt.autograd.xp import get_xp
 
+from minigpt.autograd.grad_mode import is_grad_enabled
 from minigpt.autograd.tensor import Tensor
 
 
@@ -103,10 +104,9 @@ def sparse_cross_entropy(
             raise ValueError("Targets cannot select a class masked with negative infinity")
 
     maximum = get_xp().max(logits.data, axis=-1, keepdims=True)
-    shifted = logits.data - maximum
-    log_normalizer = get_xp().log(
-        get_xp().sum(get_xp().exp(shifted), axis=-1, keepdims=True)
-    ) + maximum
+    exps = get_xp().exp(logits.data - maximum)
+    exp_sum = get_xp().sum(exps, axis=-1, keepdims=True)
+    log_normalizer = get_xp().log(exp_sum) + maximum
     token_losses = (log_normalizer - target_logits).squeeze(axis=-1)
     if mask is None:
         loss_data = get_xp().sum(token_losses) / denominator
@@ -120,4 +120,6 @@ def sparse_cross_entropy(
         op="sparse_cross_entropy",
         indices=indices,
         loss_mask=loss_mask,
+        # Softmax of the logits, which backward needs.
+        cache=exps / exp_sum if is_grad_enabled() else None,
     )

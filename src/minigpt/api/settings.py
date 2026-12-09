@@ -15,6 +15,7 @@ DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "minigpt.sqlite3"
 DEFAULT_MAX_NEW_TOKENS = 96
 DEFAULT_TEMPERATURE = 0.0
 DEFAULT_TOP_K = 10
+DEFAULT_REPETITION_PENALTY = 1.3
 DEFAULT_MAX_ALLOWED_NEW_TOKENS = HARD_MAX_NEW_TOKENS
 
 
@@ -60,6 +61,7 @@ class AppSettings:
     temperature: float = DEFAULT_TEMPERATURE
     top_k: int | None = DEFAULT_TOP_K
     max_allowed_new_tokens: int = DEFAULT_MAX_ALLOWED_NEW_TOKENS
+    repetition_penalty: float = DEFAULT_REPETITION_PENALTY
 
     def __post_init__(self) -> None:
         if (
@@ -94,6 +96,7 @@ class AppSettings:
             max_new_tokens=self.max_new_tokens,
             temperature=self.temperature,
             top_k=self.top_k,
+            repetition_penalty=self.repetition_penalty,
         )
         if generation.max_new_tokens > self.max_allowed_new_tokens:
             raise ValueError(
@@ -139,6 +142,9 @@ class AppSettings:
             temperature=temperature,
             top_k=top_k,
             max_allowed_new_tokens=max_allowed_new_tokens,
+            repetition_penalty=_environment_float(
+                "MINIGPT_REPETITION_PENALTY", DEFAULT_REPETITION_PENALTY
+            ),
         )
 
     @property
@@ -147,4 +153,5 @@ class AppSettings:
             max_new_tokens=self.max_new_tokens,
             temperature=self.temperature,
             top_k=self.top_k,
+            repetition_penalty=self.repetition_penalty,
         )

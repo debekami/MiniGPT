@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ApiError, createConversation, deleteConversation, getConversation,
-  getConversations, sendConversationMessage, updateConversation,
+  getConversations, isConnectionError, sendConversationMessage, updateConversation,
 } from '../api/client.js';
 import {
   classifyPersistedTurn, executeConversationTurn, PERSISTED_TURN_STATE,
@@ -13,6 +13,7 @@ import {
 } from './pendingMessage.js';
 import { createKeyedOperationGate, createSingleFlightGate } from './singleFlight.js';
 import { userFacingError } from '../errorMessages.js';
+import { DEFAULT_CONVERSATION_TITLE, titleFromMessage } from '../conversationTitle.js';
 
 export function useChat() {
   const [conversations, setConversations] = useState([]);
@@ -23,14 +24,19 @@ export function useChat() {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [creatingConversation, setCreatingConversation] = useState(false);
   const [conversationOperations, setConversationOperations] = useState({});
-  const [isSending, setIsSending] = useState(false);
+  const [sendingConversations, setSendingConversations] = useState({});
+  // Answers being written right now, by conversation.
+  const [streamingTexts, setStreamingTexts] = useState({});
   const [sendNeedsReconciliation, setSendNeedsReconciliation] = useState(false);
   const [composerResetKey, setComposerResetKey] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const messagesRef = useRef(messages);
   const uncertainSendRef = useRef(null);
-  const sendingGateRef = useRef(createSingleFlightGate());
+  const sendingGateRef = useRef(createKeyedOperationGate());
+  // Messages shown in each conversation that is waiting for an answer.
+  const inFlightMessagesRef = useRef(new Map());
+  const conversationsRef = useRef(conversations);
   const createGateRef = useRef(createSingleFlightGate());
   const conversationOperationLocksRef = useRef(createKeyedOperationGate());
   const pendingSequenceRef = useRef(0);
@@ -39,6 +45,7 @@ export function useChat() {
   const activeIdRef = useRef(null);
 
   useEffect(() => { messagesRef.current = messages; }, [messages]);
+  useEffect(() => { conversationsRef.current = conversations; }, [conversations]);
 
   const beginConversationOperation = useCallback((id, operation) => {
     if (!conversationOperationLocksRef.current.tryEnter(id)) return false;
@@ -84,9 +91,17 @@ export function useChat() {
     const requestId = ++selectionRef.current;
     activeIdRef.current = id;
     setActiveConversation(conversations.find((item) => item.id === id) || { id });
-    setMessages([]);
     setError('');
     setNotice('');
+    const inFlight = inFlightMessagesRef.current.get(id);
+    if (inFlight) {
+      // The server answers for this conversation only once its turn is done.
+      messagesRef.current = inFlight;
+      setMessages(inFlight);
+      setLoadingHistory(false);
+      return { status: 'opened', conversation: { id, messages: inFlight } };
+    }
+    setMessages([]);
     setLoadingHistory(true);
     try {
       const result = await getConversation(id);
@@ -113,9 +128,15 @@ export function useChat() {
   }, [conversations, refreshConversations]);
 
   const refreshCurrentHistory = useCallback(async (id) => {
-    const outcome = await openConversation(id);
-    return outcome.status === 'opened' ? outcome.conversation : null;
-  }, [openConversation]);
+    // Unlike openConversation, never pulls the user back from another one.
+    const requestId = selectionRef.current;
+    const history = await getConversation(id);
+    if (requestId === selectionRef.current && activeIdRef.current === id) {
+      messagesRef.current = history.messages || [];
+      setMessages(history.messages || []);
+    }
+    return history;
+  }, []);
 
   const createNewConversation = useCallback(async () => {
     if (!createGateRef.current.tryEnter()) return false;
@@ -203,18 +224,30 @@ export function useChat() {
 
   const sendMessage = useCallback(async (rawText, generation) => {
     const content = rawText.trim();
+    if (!content) return false;
+    if (!activeIdRef.current && !(await createNewConversation())) return false;
     const conversationId = activeIdRef.current;
-    if (!content || !conversationId || !sendingGateRef.current.tryEnter()) return false;
+    if (!conversationId || !sendingGateRef.current.tryEnter(conversationId)) return false;
+    const reportError = (text) => setError(
+      activeIdRef.current === conversationId ? text : `Inna rozmowa: ${text}`,
+    );
     const baselineMessageCount = messagesRef.current.filter((item) => !item.pending).length;
     const pendingId = `pending-${Date.now()}-${++pendingSequenceRef.current}`;
     const pendingMessage = makePendingMessage(pendingId, content);
-    setMessages((items) => appendPendingMessage(items, pendingMessage));
-    setIsSending(true);
+    const shownMessages = appendPendingMessage(messagesRef.current, pendingMessage);
+    inFlightMessagesRef.current.set(conversationId, shownMessages);
+    messagesRef.current = shownMessages;
+    setMessages(shownMessages);
+    setSendingConversations((current) => ({ ...current, [conversationId]: true }));
     setError('');
     setNotice('');
     try {
       const outcome = await executeConversationTurn({
-        send: () => sendConversationMessage(conversationId, content, generation),
+        send: () => sendConversationMessage(conversationId, content, generation, (text) => {
+          setStreamingTexts((current) => ({
+            ...current, [conversationId]: (current[conversationId] ?? '') + text,
+          }));
+        }),
         refreshList: refreshConversations,
         refreshHistory: () => refreshCurrentHistory(conversationId),
         message: content,
@@ -241,13 +274,13 @@ export function useChat() {
           }
           if (reconciliation.kind === 'absent') {
             setMessages((items) => rejectPendingMessage(items, pendingId));
-            setError('API zwróciło odpowiedź w nieoczekiwanym formacie, a wiadomości nie ma w historii. Tekst pozostał w polu; możesz spróbować ponownie.');
+            reportError('API zwróciło odpowiedź w nieoczekiwanym formacie, a wiadomości nie ma w historii. Tekst pozostał w polu; możesz spróbować ponownie.');
             return false;
           }
 
           uncertainSendRef.current = { conversationId, content, baselineMessageCount };
           setSendNeedsReconciliation(true);
-          setError(reconciliation.kind === 'partial'
+          reportError(reconciliation.kind === 'partial'
             ? 'Wiadomość jest w historii, ale odpowiedź asystenta nie została potwierdzona. Nie wysyłaj jej ponownie; odśwież historię.'
             : 'API zwróciło odpowiedź w nieoczekiwanym formacie i nie udało się potwierdzić zapisu. Tekst zachowano; odśwież historię przed ponowieniem.');
           setMessages((items) => rejectPendingMessage(items, pendingId));
@@ -260,6 +293,16 @@ export function useChat() {
             result.user_message,
             result.assistant_message,
           ));
+        }
+        const title = conversationsRef.current.find((item) => item.id === conversationId)?.title;
+        if (baselineMessageCount === 0 && title === DEFAULT_CONVERSATION_TITLE) {
+          // Cosmetic, so a failure is ignored.
+          updateConversation(conversationId, titleFromMessage(content)).then((updated) => {
+            setConversations((items) => items.map((item) => item.id === conversationId ? updated : item));
+            setActiveConversation((item) => item?.id === conversationId ? { ...item, ...updated } : item);
+            // Outdates any list request started before the rename.
+            void refreshConversations();
+          }).catch(() => {});
         }
         outcome.listRefresh.then((failed) => {
           if (failed) setNotice('Wiadomość została zapisana, ale lista rozmów nie mogła zostać odświeżona.');
@@ -278,7 +321,9 @@ export function useChat() {
       if (outcome.kind === 'uncertain') {
         uncertainSendRef.current = { conversationId, content, baselineMessageCount };
         setSendNeedsReconciliation(true);
-        setError('Nie udało się potwierdzić zapisu. Odśwież historię przed ponowieniem wiadomości.');
+        reportError(isConnectionError(outcome.error)
+          ? 'Nie można połączyć się z API. Uruchom backend, a potem odśwież historię, zanim wyślesz wiadomość ponownie.'
+          : 'Nie udało się potwierdzić zapisu. Odśwież historię przed ponowieniem wiadomości.');
         setMessages((items) => rejectPendingMessage(items, pendingId));
         return false;
       }
@@ -286,13 +331,13 @@ export function useChat() {
         if (outcome.historyRefreshed) {
           setNotice('Historia została odświeżona. Wiadomość nie została wysłana ponownie.');
         } else {
-          setError('Wykryto zmianę historii, ale nie udało się jej odświeżyć. Wiadomość nie została ponowiona. Spróbuj ponownie otworzyć rozmowę.');
+          reportError('Wykryto zmianę historii, ale nie udało się jej odświeżyć. Wiadomość nie została ponowiona. Spróbuj ponownie otworzyć rozmowę.');
         }
       } else if (outcome.kind === 'context-limit') {
         setMessages((items) => rejectPendingMessage(items, pendingId));
-        setError('Ta wiadomość nie mieści się w limicie kontekstu. Skróć ją lub rozpocznij nową rozmowę.');
+        reportError('Ta wiadomość nie mieści się w limicie kontekstu. Skróć ją lub rozpocznij nową rozmowę.');
       } else if (outcome.kind === 'missing') {
-        setError('Ta rozmowa została usunięta. Wybierz inną albo utwórz nową.');
+        reportError('Ta rozmowa została usunięta. Wybierz inną albo utwórz nową.');
         if (activeIdRef.current === conversationId) {
           activeIdRef.current = null;
           setActiveConversation(null);
@@ -300,18 +345,25 @@ export function useChat() {
         }
       } else {
         setMessages((items) => rejectPendingMessage(items, pendingId));
-        setError(userFacingError(outcome.error, 'send'));
+        reportError(userFacingError(outcome.error, 'send'));
       }
       return false;
     } catch (e) {
       setMessages((items) => rejectPendingMessage(items, pendingId));
-      setError(userFacingError(e, 'send'));
+      reportError(userFacingError(e, 'send'));
       return false;
     } finally {
-      sendingGateRef.current.leave();
-      setIsSending(false);
+      sendingGateRef.current.leave(conversationId);
+      inFlightMessagesRef.current.delete(conversationId);
+      const withoutConversation = (current) => {
+        const next = { ...current };
+        delete next[conversationId];
+        return next;
+      };
+      setSendingConversations(withoutConversation);
+      setStreamingTexts(withoutConversation);
     }
-  }, [openConversation, refreshConversations, refreshCurrentHistory]);
+  }, [createNewConversation, refreshConversations, refreshCurrentHistory]);
 
   const reconcileUncertainSend = useCallback(async () => {
     const pending = uncertainSendRef.current;
@@ -355,7 +407,10 @@ export function useChat() {
     conversations, activeConversation, activeConversationId: activeConversation?.id || null,
     messages, loadingConversations, conversationListError, loadingHistory,
     loadingConversationId: loadingHistory ? activeIdRef.current : null,
-    creatingConversation, conversationOperations, isSending, error, notice,
+    creatingConversation, conversationOperations, error, notice,
+    isSending: Boolean(activeConversation && sendingConversations[activeConversation.id]),
+    sendingConversations,
+    streamingText: (activeConversation && streamingTexts[activeConversation.id]) || '',
     sendNeedsReconciliation, composerResetKey,
     refreshConversations, openConversation, createNewConversation, renameConversation,
     removeConversation, sendMessage, reconcileUncertainSend, dismissError, dismissNotice,

@@ -316,6 +316,51 @@ test('404 delete does not apply the stale refresh list over a newer list', async
   });
 });
 
+test('first message creates and titles a conversation; another one stays usable meanwhile', async () => {
+  const answer = deferred();
+  const titles = [];
+  let history = [];
+  const turn = (content) => ({
+    user_message: { id: 1, role: 'user', content }, assistant_message: { id: 2, role: 'assistant', content: 'Odp' },
+  });
+  await withHook(async (path, options = {}) => {
+    if (path === '/api/conversations' && options.method === 'POST') return jsonResponse({ id: 'N', title: 'Nowa rozmowa' }, 201);
+    if (path === '/api/conversations') return jsonResponse({ data: [{ id: 'N', title: 'Nowa rozmowa' }, { id: 'B', title: 'B' }] });
+    if (path === '/api/conversations/N/chat') return answer.promise;
+    if (path === '/api/conversations/B/chat') return jsonResponse(turn('Drugie'));
+    if (path === '/api/conversations/N' && options.method === 'PATCH') {
+      titles.push(JSON.parse(options.body).title);
+      return jsonResponse({ id: 'N', title: titles.at(-1) });
+    }
+    if (path === '/api/conversations/N') return jsonResponse({ id: 'N', title: 'Nowa rozmowa', messages: history });
+    if (path === '/api/conversations/B') return jsonResponse({ id: 'B', title: 'B', messages: [] });
+    throw new Error(`Unexpected request: ${path}`);
+  }, async (result) => {
+    let sending;
+    await act(async () => { sending = result.current.sendMessage('Pytanie'); });
+    await waitFor(() => assert.equal(result.current.isSending, true));
+    assert.equal(result.current.activeConversationId, 'N');
+
+    await act(async () => { await result.current.openConversation('B'); });
+    assert.equal(result.current.isSending, false);
+    let second;
+    await act(async () => { second = await result.current.sendMessage('Drugie'); });
+    assert.equal(second, true);
+
+    await act(async () => { await result.current.openConversation('N'); });
+    assert.equal(result.current.isSending, true);
+    assert.deepEqual(result.current.messages.map((item) => item.content), ['Pytanie']);
+
+    history = [turn('Pytanie').user_message, turn('Pytanie').assistant_message];
+    let sent;
+    await act(async () => { answer.resolve(jsonResponse(turn('Pytanie'))); sent = await sending; });
+    assert.equal(sent, true);
+    assert.deepEqual(result.current.messages.map((item) => item.content), ['Pytanie', 'Odp']);
+    assert.equal(result.current.isSending, false);
+    assert.deepEqual(titles, ['Pytanie']);
+  });
+});
+
 let failures = 0;
 for (const { name, run } of cases) {
   try {

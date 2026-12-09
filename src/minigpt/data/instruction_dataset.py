@@ -106,6 +106,10 @@ class InstructionDataLoader:
                 np.stack(targets),
                 np.stack(masks),
             )
+            # Cut the padding that the whole batch shares: short examples then
+            # train several times faster with exactly the same loss.
+            longest = int(np.flatnonzero(arrays[2].any(axis=0))[-1]) + 1
+            arrays = tuple(array[:, :longest] for array in arrays)
 
             if self.use_gpu:
                 yield tuple(get_xp().asarray(array) for array in arrays)

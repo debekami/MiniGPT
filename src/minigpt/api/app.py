@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import logging
+import queue
 from contextlib import asynccontextmanager
 from contextlib import contextmanager
 from contextlib import nullcontext
@@ -8,7 +10,7 @@ import threading
 from typing import AsyncIterator
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from minigpt.api.schemas import (
     AssistantMessage,
@@ -21,15 +23,18 @@ from minigpt.api.schemas import (
     ConversationListResponse,
     ConversationResponse,
     ConversationUpdateRequest,
+    GenerationDefaults,
     HealthResponse,
     ModelInfo,
     ModelListItem,
     ModelListResponse,
     StoredMessageResponse,
+    TokenCounts,
+    UsageResponse,
 )
 from minigpt.api.settings import AppSettings
 from minigpt.api.request_limits import RequestBodyLimitMiddleware
-from minigpt.conversation import extract_assistant_response, fit_history_to_context
+from minigpt.conversation import extract_assistant_response, fit_history_to_context, visible_partial_answer
 from minigpt.runtime import (
     GenerationConfig,
     GenerationQueueFullError,
@@ -45,6 +50,7 @@ from minigpt.storage import (
 
 
 logger = logging.getLogger(__name__)
+STREAM_MEDIA_TYPE = "application/x-ndjson"
 
 
 def _generation_request(runtime):
@@ -149,12 +155,151 @@ def _generation_for_request(request_generation, runtime, app_settings):
                 default_generation.top_k,
                 null_uses_default=False,
             ),
+            repetition_penalty=default_generation.repetition_penalty,
         )
         if generation.max_new_tokens > app_settings.max_allowed_new_tokens:
             raise ValueError("max_new_tokens exceeds the server limit")
     except (TypeError, ValueError) as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return generation
+
+
+def _run_conversation_turn(
+    conversation_id,
+    message,
+    runtime,
+    store,
+    conversation_locks,
+    generation,
+    on_text=None,
+):
+    try:
+        with _generation_request(runtime):
+            with conversation_locks.hold(conversation_id):
+                conversation = store.get_conversation(conversation_id)
+                if conversation is None:
+                    raise HTTPException(status_code=404, detail="Conversation not found")
+
+                history = _stored_messages_to_history(store.get_messages(conversation_id))
+                history.append([message, None])
+                prompt = _fit_prompt(history, runtime)
+
+                try:
+                    generated_text = runtime.generate_text(
+                        prompt,
+                        generation=generation,
+                        **({} if on_text is None else {"on_text": on_text}),
+                    )
+                    answer = extract_assistant_response(generated_text, prompt)
+                    if not answer:
+                        raise ValueError("Model returned an empty response")
+                except GenerationQueueFullError:
+                    raise
+                except Exception as error:
+                    logger.exception("Conversation generation failed")
+                    raise HTTPException(
+                        status_code=500,
+                        detail="Text generation failed",
+                    ) from error
+
+                try:
+                    user_message, assistant_message = store.add_message_pair(
+                        conversation_id,
+                        message,
+                        answer,
+                        expected_updated_at=conversation.updated_at,
+                    )
+                except ConcurrentConversationUpdateError as error:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Conversation changed while generating; retry the request",
+                    ) from error
+                except ConversationNotFoundError as error:
+                    raise HTTPException(
+                        status_code=404,
+                        detail="Conversation not found",
+                    ) from error
+                except Exception as error:
+                    logger.exception("Conversation persistence failed")
+                    raise HTTPException(
+                        status_code=500,
+                        detail="Could not save conversation turn",
+                    ) from error
+
+                try:
+                    store.record_usage(
+                        conversation_id,
+                        len(runtime.tokenizer.encode(prompt)),
+                        len(runtime.tokenizer.encode(generated_text[len(prompt):])),
+                    )
+                except Exception:
+                    # The turn is saved; a wrong counter must not fail it.
+                    logger.exception("Token usage could not be recorded")
+    except GenerationQueueFullError as error:
+        raise HTTPException(status_code=429, detail=str(error)) from error
+
+    return ConversationChatResponse(
+        conversation_id=conversation_id,
+        user_message=_message_response(user_message),
+        assistant_message=_message_response(assistant_message),
+    )
+
+
+def _stream_turn(run_turn):
+    """Run a turn in a thread and send its text as JSON lines while it grows.
+
+    Lines: {"type": "delta", "text": ...}, then one {"type": "done", ...} with
+    the usual response, or {"type": "error", "status": ..., "detail": ...}.
+    Errors before the first text are ordinary HTTP errors. The turn finishes
+    and is saved even if the client goes away.
+    """
+    events = queue.SimpleQueue()
+    sent = ""
+
+    def on_text(text: str) -> None:
+        nonlocal sent
+        visible = visible_partial_answer(text)
+        if len(visible) > len(sent) and visible.startswith(sent):
+            events.put(("delta", visible[len(sent):]))
+            sent = visible
+
+    def work() -> None:
+        try:
+            events.put(("done", run_turn(on_text=on_text)))
+        except HTTPException as error:
+            events.put(("error", error))
+        except Exception:
+            logger.exception("Streaming conversation turn failed")
+            events.put(("error", HTTPException(500, "Text generation failed")))
+
+    threading.Thread(target=work, daemon=True).start()
+    first = events.get()
+    if first[0] == "error":
+        raise first[1]
+
+    def lines():
+        kind, value = first
+        while True:
+            if kind == "delta":
+                event = {"type": "delta", "text": value}
+            elif kind == "done":
+                event = {"type": "done", **value.model_dump(mode="json")}
+            else:
+                event = {
+                    "type": "error",
+                    "status": value.status_code,
+                    "detail": value.detail,
+                }
+            yield json.dumps(event) + "\n"
+            if kind != "delta":
+                return
+            kind, value = events.get()
+
+    return StreamingResponse(
+        lines(),
+        media_type=STREAM_MEDIA_TYPE,
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 def _stored_messages_to_history(messages: list[Message]):
@@ -246,6 +391,12 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             parameter_count=info["parameter_count"],
             tokenizer_type=info["tokenizer_type"],
             device=info["device"],
+            generation_defaults=GenerationDefaults(
+                max_new_tokens=app_settings.max_new_tokens,
+                temperature=app_settings.temperature,
+                top_k=app_settings.top_k,
+                max_allowed_new_tokens=app_settings.max_allowed_new_tokens,
+            ),
         )
 
     @app.post("/api/chat", response_model=ChatResponse)
@@ -311,6 +462,31 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             raise HTTPException(status_code=503, detail="Conversation storage is unavailable")
         return ConversationListResponse(
             data=[_conversation_response(item) for item in store.list_conversations()]
+        )
+
+    @app.get("/api/usage", response_model=UsageResponse)
+    def usage(request: Request):
+        store = getattr(request.app.state, "conversation_store", None)
+        if store is None:
+            raise HTTPException(status_code=503, detail="Conversation storage is unavailable")
+
+        def counts(input_tokens, output_tokens):
+            return TokenCounts(
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                total_tokens=input_tokens + output_tokens,
+            )
+
+        used = store.get_usage()
+        existing = {item.id for item in store.list_conversations()}
+        return UsageResponse(
+            total=counts(
+                sum(item[0] for item in used.values()),
+                sum(item[1] for item in used.values()),
+            ),
+            conversations={
+                key: counts(*value) for key, value in used.items() if key in existing
+            },
         )
 
     @app.get(
@@ -379,61 +555,20 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             raise HTTPException(status_code=503, detail="Conversation storage is unavailable")
 
         generation = _generation_for_request(body.generation, runtime, app_settings)
-        try:
-            with _generation_request(runtime):
-                with conversation_locks.hold(conversation_id):
-                    conversation = store.get_conversation(conversation_id)
-                    if conversation is None:
-                        raise HTTPException(status_code=404, detail="Conversation not found")
 
-                    history = _stored_messages_to_history(store.get_messages(conversation_id))
-                    history.append([body.message, None])
-                    prompt = _fit_prompt(history, runtime)
+        def run_turn(**streaming):
+            return _run_conversation_turn(
+                conversation_id,
+                body.message,
+                runtime,
+                store,
+                conversation_locks,
+                generation,
+                **streaming,
+            )
 
-                    try:
-                        generated_text = runtime.generate_text(prompt, generation=generation)
-                        answer = extract_assistant_response(generated_text, prompt)
-                        if not answer:
-                            raise ValueError("Model returned an empty response")
-                    except GenerationQueueFullError:
-                        raise
-                    except Exception as error:
-                        logger.exception("Conversation generation failed")
-                        raise HTTPException(
-                            status_code=500,
-                            detail="Text generation failed",
-                        ) from error
-
-                    try:
-                        user_message, assistant_message = store.add_message_pair(
-                            conversation_id,
-                            body.message,
-                            answer,
-                            expected_updated_at=conversation.updated_at,
-                        )
-                    except ConcurrentConversationUpdateError as error:
-                        raise HTTPException(
-                            status_code=409,
-                            detail="Conversation changed while generating; retry the request",
-                        ) from error
-                    except ConversationNotFoundError as error:
-                        raise HTTPException(
-                            status_code=404,
-                            detail="Conversation not found",
-                        ) from error
-                    except Exception as error:
-                        logger.exception("Conversation persistence failed")
-                        raise HTTPException(
-                            status_code=500,
-                            detail="Could not save conversation turn",
-                        ) from error
-        except GenerationQueueFullError as error:
-            raise HTTPException(status_code=429, detail=str(error)) from error
-
-        return ConversationChatResponse(
-            conversation_id=conversation_id,
-            user_message=_message_response(user_message),
-            assistant_message=_message_response(assistant_message),
-        )
+        if STREAM_MEDIA_TYPE in request.headers.get("accept", ""):
+            return _stream_turn(run_turn)
+        return run_turn()
 
     return app

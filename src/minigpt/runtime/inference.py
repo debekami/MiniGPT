@@ -4,6 +4,7 @@ import math
 import numbers
 import threading
 from collections import deque
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -37,6 +38,7 @@ class GenerationConfig:
     max_new_tokens: int = 96
     temperature: float = 0.0
     top_k: int | None = 10
+    repetition_penalty: float = 1.3  # 1.0 turns it off
 
     def __post_init__(self) -> None:
         if (
@@ -62,6 +64,14 @@ class GenerationConfig:
             or self.top_k <= 0
         ):
             raise ValueError("top_k must be a positive integer or None")
+
+        if (
+            isinstance(self.repetition_penalty, bool)
+            or not isinstance(self.repetition_penalty, numbers.Real)
+            or not math.isfinite(self.repetition_penalty)
+            or self.repetition_penalty < 1
+        ):
+            raise ValueError("repetition_penalty must be a finite number >= 1")
 
         object.__setattr__(self, "max_new_tokens", int(self.max_new_tokens))
         object.__setattr__(self, "temperature", temperature)
@@ -153,6 +163,7 @@ class InferenceRuntime:
         self,
         prompt: str,
         generation: GenerationConfig | None = None,
+        on_text: Callable[[str], None] | None = None,
     ) -> str:
         if not isinstance(prompt, str):
             raise TypeError("prompt must be a string")
@@ -178,6 +189,8 @@ class InferenceRuntime:
                 max_new_tokens=active_generation.max_new_tokens,
                 temperature=active_generation.temperature,
                 top_k=top_k,
+                repetition_penalty=active_generation.repetition_penalty,
+                **({} if on_text is None else {"on_text": on_text}),
             )
 
     @contextmanager

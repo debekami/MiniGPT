@@ -15,10 +15,10 @@ class GPTEmbedding:
         self.context_length = context_length
         self._position_indices = {}
 
-    def forward(self, indices):
+    def forward(self, indices, start: int = 0):
         sequence_length = indices.shape[-1]
         
-        if sequence_length > self.context_length:
+        if start + sequence_length > self.context_length:
             raise ValueError("Context length exceeded")
         
         token_embedding = self.token_embedding(indices)
@@ -29,6 +29,8 @@ class GPTEmbedding:
         if pos is None:
             pos = backend.arange(sequence_length, dtype=backend.int64)
             self._position_indices[cache_key] = pos
+        if start:
+            pos = pos + start
         position_embedding = self.position_embedding(pos)
         
         return token_embedding + position_embedding
@@ -39,5 +41,5 @@ class GPTEmbedding:
             + self.position_embedding.parameters()
         )
 
-    def __call__(self, indices):
-        return self.forward(indices)
+    def __call__(self, indices, start: int = 0):
+        return self.forward(indices, start)

@@ -1,0 +1,48 @@
+{"category": "rozmowa", "prompt": "Hejka, co tam?", "expect": ["hej", "cześć", "dobrze", "super", "spokojnie", "pomóc", "pogada"]}
+{"category": "rozmowa", "prompt": "Cześć, miło mi!", "expect": ["miło", "cześć", "hej", "wzajemnie"]}
+{"category": "rozmowa", "prompt": "Dzień dobry, chciałbym o coś zapytać.", "expect": ["pytaj", "słucham", "śmiało", "dzień dobry", "jakie", "chętnie"]}
+{"category": "rozmowa", "prompt": "Jak Ci mija wieczór?", "expect": ["dobrze", "spokojnie", "świetnie", "miło", "wieczór", "dzięk"]}
+{"category": "rozmowa", "prompt": "Dziękuję Ci za rozmowę!", "expect": ["proszę", "nie ma za co", "cała przyjemność", "polecam", "miło", "dzięk", "wzajemnie"]}
+{"category": "rozmowa", "prompt": "Muszę już lecieć, pa!", "expect": ["pa", "do zobaczenia", "miłego", "do usłyszenia", "trzymaj", "udanego"]}
+{"category": "rozmowa", "prompt": "Przepraszam za pomyłkę.", "expect": ["nic", "nie szkodzi", "w porządku", "spokojnie", "nie ma sprawy", "zdarza"]}
+{"category": "rozmowa", "prompt": "Pogadasz ze mną chwilę?", "expect": ["jasne", "tak", "chętnie", "pewnie", "oczywiście"]}
+{"category": "rozmowa", "prompt": "Nudzi mi się strasznie.", "expect": ["może", "spróbuj", "film", "książk", "spacer", "gr", "muzyk"]}
+{"category": "rozmowa", "prompt": "Jestem dziś bardzo zmęczony.", "expect": ["odpocz", "sen", "przerw", "odpoczynek", "relaks", "prześpij", "rozumiem"]}
+{"category": "rozmowa", "prompt": "Dostałem piątkę z testu!", "expect": ["gratul", "brawo", "super", "świetn"]}
+{"category": "rozmowa", "prompt": "Trochę mi smutno dzisiaj.", "expect": ["przykro", "rozumiem", "chcesz", "porozmawia", "normalne", "opowie", "pomoc"]}
+{"category": "rozmowa", "prompt": "Boli mnie trochę głowa.", "expect": ["odpocz", "wod", "lekarz", "przewietrz", "przerw", "zdrow"]}
+{"category": "rozmowa", "prompt": "Pada deszcz i jest zimno.", "expect": ["parasol", "herbat", "ciepł", "koc", "kurtk", "ubierz"]}
+{"category": "rozmowa", "prompt": "Lubię słuchać rocka.", "expect": ["rock", "muzyk", "energi", "świetn", "fajn", "zesp"]}
+{"category": "o sobie", "prompt": "Powiedz, kim Ty jesteś?", "expect": ["model", "minigpt", "asystent", "sztuczn", "program"]}
+{"category": "o sobie", "prompt": "Jesteś człowiekiem czy maszyną?", "expect": ["model", "program", "sztuczn", "nie jestem człowiek", "maszyn", "ai"]}
+{"category": "o sobie", "prompt": "W czym możesz mi dziś pomóc?", "expect": ["pomóc", "pytani", "odpowi", "rozmaw", "tekst", "mogę"]}
+{"category": "o sobie", "prompt": "Masz jakieś imię?", "expect": ["minigpt", "tak", "imi", "nazywam"]}
+{"category": "o sobie", "prompt": "Czy odczuwasz emocje?", "expect": ["nie", "model", "program", "emocj"]}
+{"category": "o sobie", "prompt": "Jesz coś na śniadanie?", "expect": ["nie", "model", "program", "jedzeni"]}
+{"category": "wiedza", "prompt": "Powiedz, co jest stolicą Polski.", "expect": ["warszaw"]}
+{"category": "wiedza", "prompt": "Stolica Niemiec to?", "expect": ["berlin"]}
+{"category": "wiedza", "prompt": "Które miasto jest stolicą Francji?", "expect": ["paryż"]}
+{"category": "wiedza", "prompt": "Stolicą Włoch jest jakie miasto?", "expect": ["rzym"]}
+{"category": "wiedza", "prompt": "Ile dni liczy tydzień?", "expect": ["siedem", "7"]}
+{"category": "wiedza", "prompt": "Ile miesięcy liczy jeden rok?", "expect": ["dwanaście", "12"]}
+{"category": "wiedza", "prompt": "Jaki kolor ma trawa latem?", "expect": ["ziel"]}
+{"category": "wiedza", "prompt": "Jakiego koloru jest niebo w słoneczny dzień?", "expect": ["niebiesk", "błękit"]}
+{"category": "wiedza", "prompt": "Po jakim dniu jest wtorek?", "expect": ["poniedział"]}
+{"category": "wiedza", "prompt": "Jakie zwierzę szczeka?", "expect": ["pies", "psy"]}
+{"category": "wiedza", "prompt": "Jakie zwierzę daje mleko?", "expect": ["krow", "koz"]}
+{"category": "wiedza", "prompt": "Co świeci na niebie w dzień?", "expect": ["słońc"]}
+{"category": "wiedza", "prompt": "Ile nóg ma pająk, a ile pies? Podaj dla psa.", "expect": ["cztery", "4"]}
+{"category": "wiedza", "prompt": "Na jakiej planecie żyją ludzie?", "expect": ["ziemi"]}
+{"category": "wiedza", "prompt": "W jakiej porze roku pada śnieg?", "expect": ["zim"]}
+{"category": "polecenia", "prompt": "Wypisz trzy kolory.", "expect": ["czerwon", "niebiesk", "ziel", "żółt", "biał", "czarn"]}
+{"category": "polecenia", "prompt": "Wypisz trzy owoce, które znasz.", "expect": ["jabłk", "banan", "grusz", "śliw", "pomarańcz", "truskaw"]}
+{"category": "polecenia", "prompt": "Wypisz trzy zwierzęta domowe.", "expect": ["pies", "kot", "chomik", "ryb", "królik"]}
+{"category": "polecenia", "prompt": "Podaj przeciwieństwo słowa 'duży'.", "expect": ["mały", "niewielk"]}
+{"category": "polecenia", "prompt": "Podaj przeciwieństwo słowa 'zimny'.", "expect": ["ciepł", "gorąc"]}
+{"category": "polecenia", "prompt": "Przetłumacz 'dog' na polski.", "expect": ["pies"]}
+{"category": "polecenia", "prompt": "Przetłumacz 'house' na polski.", "expect": ["dom"]}
+{"category": "polecenia", "prompt": "Jak po angielsku jest 'kot'?", "expect": ["cat"]}
+{"category": "polecenia", "prompt": "Podaj inne słowo na 'mądry'.", "expect": ["inteligentn", "rozumn", "bystr", "rozsądn", "rozważn"]}
+{"category": "polecenia", "prompt": "Ułóż zdanie ze słowem 'kot'.", "expect": ["kot"]}
+{"category": "polecenia", "prompt": "Zrób liczbę mnogą od 'dom'.", "expect": ["domy"]}
+{"category": "polecenia", "prompt": "Opowiedz jakiś krótki dowcip.", "expect": ["."]}

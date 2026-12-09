@@ -1,7 +1,9 @@
+from minigpt.autograd.tensor import Tensor
 from minigpt.autograd.tensor_layers import Linear, LayerNorm
 
 from minigpt.transformer.embedding import GPTEmbedding
 from minigpt.transformer.block import TransformerBlock
+from minigpt.transformer.kv_cache import KVCache
 
 
 class GPT:
@@ -42,11 +44,26 @@ class GPT:
         self.norm = LayerNorm(embedding_dim)
         self.lm_head = Linear(embedding_dim, vocab_size)
 
-    def forward(self, indices):
-        x = self.embedding(indices)
-        
-        for block in self.blocks:
-            x = block(x)
+    def new_cache(self) -> KVCache:
+        return KVCache(len(self.blocks), self.context_length)
+
+    def forward(self, indices, cache: KVCache | None = None):
+        """Return logits for every position.
+
+        With a cache, ``indices`` holds only the tokens the cache has not seen
+        yet and the result covers just the last position.
+        """
+        if cache is None:
+            x = self.embedding(indices)
+
+            for block in self.blocks:
+                x = block(x)
+        else:
+            x = self.embedding(indices, cache.length)
+
+            for block, layer_cache in zip(self.blocks, cache.layers):
+                x = block(x, layer_cache)
+            x = Tensor(x.data[:, -1:])
             
         norm = self.norm(x)
         logits = self.lm_head(norm)
@@ -73,8 +90,8 @@ class GPT:
             for p in self.parameters()
         ]
 
-    def __call__(self, indices):
-        return self.forward(indices)
+    def __call__(self, indices, cache: KVCache | None = None):
+        return self.forward(indices, cache)
 
     def set_training(self, mode: bool):
         for block in self.blocks:

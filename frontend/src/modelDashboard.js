@@ -1,4 +1,4 @@
-const numberFormatter = new Intl.NumberFormat('en-US');
+const numberFormatter = new Intl.NumberFormat('pl-PL');
 
 export function formatModelCount(value) {
   return Number.isFinite(value) && value >= 0 ? numberFormatter.format(value) : '—';
@@ -14,7 +14,7 @@ export function dashboardStatusText(status, connection) {
 export function tokenizerLabel(tokenizerType) {
   if (!tokenizerType) return '—';
   if (tokenizerType.toLowerCase() === 'bpe') return 'BPE';
-  if (tokenizerType.toLowerCase() === 'char') return 'Character';
+  if (tokenizerType.toLowerCase() === 'char') return 'Znakowy';
   return tokenizerType;
 }
 

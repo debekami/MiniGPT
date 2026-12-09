@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 import sys
 import time
 from contextlib import contextmanager
@@ -31,9 +32,11 @@ FINETUNE_DATASET_ID = "/kaggle/working/my_sft.jsonl"
 FINETUNE_MAX_EXAMPLES = 5500
 FINETUNE_MAX_TEXT_CHARACTERS = 1_500
 FINETUNE_CONTEXT_LENGTH = 256
-FINETUNE_BATCH_SIZE = 4
-FINETUNE_EPOCHS = 5
-FINETUNE_LEARNING_RATE = 1e-5
+FINETUNE_BATCH_SIZE = 16
+FINETUNE_EPOCHS = 3
+FINETUNE_LEARNING_RATE = 2e-4  # szczyt; potem spada jak w pretrainingu
+FINETUNE_MATH_EXAMPLES = 30_000  # działania z generatora; 0 wyłącza
+FINETUNE_CHAT_REPEATS = 4  # ile razy na epokę powtórzyć rozmowy
 FINETUNE_PATIENCE = 2
 
 VOCAB_SIZE = 4096  # razem z EOS
@@ -68,6 +71,7 @@ from minigpt.data.corpus import (
 )
 from minigpt.data.dataloader import DataLoader
 from minigpt.data.dataset import TextDataset
+from minigpt.data.math_sft import generate_math_rows, is_held_out
 from minigpt.generation.generator import generate
 from minigpt.models.gpt import GPT
 from minigpt.serialization.checkpoint import load_checkpoint, load_training_checkpoint
@@ -209,7 +213,7 @@ def resolve_lr_plan(progress, optimizer_step, batches_per_epoch):
         "batches_per_epoch": batches_per_epoch,
     }, EPOCHS
 
-def make_lr_schedule(plan):
+def make_lr_schedule(plan, peak=None):
     total_steps = plan["total_steps"]
     warmup_steps = min(WARMUP_STEPS, total_steps // 20)
 
@@ -217,7 +221,7 @@ def make_lr_schedule(plan):
         return warmup_cosine(
             optimizer_step - plan["start_step"],
             total_steps,
-            LEARNING_RATE,
+            LEARNING_RATE if peak is None else peak,
             warmup_steps,
             MIN_LR_RATIO,
         )
@@ -260,15 +264,44 @@ def extend_model_context(model, context_length):
     model.context_length = context_length
     model.embedding.context_length = context_length
 
+def load_sft_dataset():
+    if not FINETUNE_DATASET_ID.endswith((".jsonl", ".json")):
+        from datasets import load_dataset
+
+        return load_dataset(FINETUNE_DATASET_ID, split="train")
+    path = Path(FINETUNE_DATASET_ID)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Nie znaleziono danych SFT: {path}. Wgraj tam plik my_sft.jsonl "
+            "albo popraw FINETUNE_DATASET_ID."
+        )
+    with path.open(encoding="utf-8-sig") as sft_file:
+        return [json.loads(line) for line in sft_file if line.strip()]
+
+def is_held_out_row(row):
+    """Calculations reserved for evaluation must not be trained on."""
+    match = re.search(r"(\d+) ?([+-]) ?(\d+)", row["prompt"])
+    return bool(match) and is_held_out(match[2], int(match[1]), int(match[3]))
+
+def mix_sft_rows(chat_rows):
+    """Split conversations and add arithmetic; return (training, validation)."""
+    # All rows with one prompt go to the same side.
+    prompts = sorted({row["prompt"].casefold() for row in chat_rows})
+    np.random.default_rng(42).shuffle(prompts)
+    validation_prompts = set(prompts[:max(1, len(prompts) // 10)])
+    training, validation = [], []
+    for row in chat_rows:
+        if row["prompt"].casefold() in validation_prompts:
+            validation.append(row)
+        elif not is_held_out_row(row):
+            training.extend([row] * max(1, FINETUNE_CHAT_REPEATS))
+    if FINETUNE_MATH_EXAMPLES:
+        training += generate_math_rows(FINETUNE_MATH_EXAMPLES, seed=42)
+        validation += generate_math_rows(len(validation), seed=43, held_out=True)
+    return training, validation
+
 def run_finetune():
     run_started = time.perf_counter()
-    try:
-        from datasets import load_dataset
-    except ImportError as error:
-        raise RuntimeError(
-            "Brakuje pakietu datasets. Zainstaluj go poleceniem: "
-                ".venv\\Scripts\\python.exe -m pip install -e \".[corpus]\""
-        ) from error
 
     if not Path(CHECKPOINT_PATH, "config.json").exists():
         raise FileNotFoundError(
@@ -277,12 +310,7 @@ def run_finetune():
 
     print(f"Pobieranie zbioru {FINETUNE_DATASET_ID}...")
     with measure_time("pobranie lub odczyt zbioru SFT z cache"):
-        # dataset = load_dataset(FINETUNE_DATASET_ID, split="train")
-        dataset = load_dataset(
-            "json",
-            data_files=FINETUNE_DATASET_ID,
-            split="train"
-        )
+        dataset = load_sft_dataset()
     with measure_time("odczyt i wstępne filtrowanie przykładów SFT"):
         rows = []
         rejected_format = 0
@@ -338,20 +366,14 @@ def run_finetune():
         raise ValueError("Zbiór musi zawierać co najmniej dwa przykłady")
 
     with measure_time("podział przykładów SFT na train/val"):
-        indices = np.arange(len(rows))
-        np.random.default_rng(42).shuffle(indices)
-        validation_size = max(1, int(len(indices) * 0.1))
-        validation_rows = [
-            rows[int(index)] for index in indices[:validation_size]
-        ]
-        training_rows = [
-            rows[int(index)] for index in indices[validation_size:]
-        ]
+        training_rows, validation_rows = mix_sft_rows(rows)
 
     with measure_time("wczytanie bazowego checkpointu"):
         model, tokenizer = load_checkpoint(CHECKPOINT_PATH)
     with measure_time("rozszerzenie kontekstu modelu"):
         extend_model_context(model, FINETUNE_CONTEXT_LENGTH)
+    if getattr(tokenizer, "split_chunks", False):
+        tokenizer.use_single_digits()
 
     from minigpt.data.instruction_dataset import (
         InstructionDataLoader,
@@ -420,6 +442,13 @@ def run_finetune():
             profile_batches=PROFILE_BATCHES,
             resume_checkpoint_path=str(resume_checkpoint_path),
             log_every=LOG_EVERY,
+            lr_schedule=make_lr_schedule(
+                {
+                    "start_step": 0,
+                    "total_steps": FINETUNE_EPOCHS * len(training_loader),
+                },
+                peak=FINETUNE_LEARNING_RATE,
+            ),
         )
 
     print(f"Najlepsza epoka: {history.get('best_epoch')}")
@@ -427,18 +456,18 @@ def run_finetune():
 
     with measure_time("wczytanie najlepszego checkpointu SFT"):
         model, tokenizer = load_checkpoint(FINETUNE_CHECKPOINT_PATH)
-    prompt = "<|user|>: Cześć. Przedstaw się krótko.\n<|assistant|>:"
-    print("\nPrzykładowa odpowiedź:\n")
-    with measure_time("przykładowa generacja", sync_gpu=True):
-        result = generate(
+    print("\nPrzykładowe odpowiedzi:")
+    for question in ("Cześć!", "Kim jesteś?", "Ile to 12 + 7?", "Ile to 6 * 8?"):
+        prompt = f"<|user|>: {question}\n<|assistant|>:"
+        answer = generate(
             model,
             tokenizer,
             prompt,
             max_new_tokens=64,
-            temperature=0.7,
-            top_k=10,
-        )
-    print(result)
+            repetition_penalty=1.3,
+        )[len(prompt):]
+        print(f"  {question} -> {answer.strip()}")
+    print(f"Pełna ocena: python -m minigpt.evaluation --checkpoint {FINETUNE_CHECKPOINT_PATH} --device gpu")
     print(f"Czas całego fine-tuningu: {format_time(time.perf_counter() - run_started)}")
 
 def build_parser():

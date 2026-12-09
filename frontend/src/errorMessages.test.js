@@ -11,4 +11,5 @@ assert.match(serverError, /Model nie wygenerował odpowiedzi/);
 assert.doesNotMatch(serverError, /Text generation failed/);
 assert.match(userFacingError(new ApiError(500, 'Text generation failed'), 'create'), /Serwer napotkał problem/);
 assert.match(userFacingError(new ApiError(422, 'validation detail'), 'send'), /API odrzuciło wiadomość/);
+assert.match(userFacingError(new ApiError(429, 'queue full'), 'send'), /Poczekaj chwilę/);
 console.log('✓ connection, HTTP and generation errors are translated to clear messages');

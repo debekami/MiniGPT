@@ -133,6 +133,7 @@ CPU działa bez CuPy i CUDA. `MINIGPT_DEVICE` przyjmuje `cpu` albo `gpu`; wybór
 | `MINIGPT_MAX_NEW_TOKENS` | `96` | Domyślna liczba nowych tokenów |
 | `MINIGPT_TEMPERATURE` | `0.0` | Domyślna temperatura; zero oznacza greedy decoding |
 | `MINIGPT_TOP_K` | `10` | Domyślne top-k; ustaw `none`, aby wyłączyć |
+| `MINIGPT_REPETITION_PENALTY` | `1.3` | Kara za powtarzanie tokenów; `1` wyłącza |
 | `MINIGPT_MAX_ALLOWED_NEW_TOKENS` | `512` | Maksimum dozwolone w pojedynczym żądaniu |
 
 Uruchom serwer:

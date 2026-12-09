@@ -45,6 +45,12 @@ def build_parser():
         default=10,
         help="Losowanie spośród maksymalnie K najbardziej prawdopodobnych tokenów",
     )
+    parser.add_argument(
+        "--repetition-penalty",
+        type=float,
+        default=1.3,
+        help="Kara za powtarzanie tokenów; 1 wyłącza (domyślnie: 1.3)",
+    )
     return parser
 
 
@@ -58,6 +64,8 @@ def main():
         parser.error("--temperature nie może być ujemne")
     if args.top_k <= 0:
         parser.error("--top-k musi być większe od zera")
+    if not 1 <= args.repetition_penalty < float("inf"):
+        parser.error("--repetition-penalty musi wynosić co najmniej 1")
 
     checkpoint_path = Path(args.checkpoint)
     required_files = ("config.json", "tokenizer.json", "weights.npz")
@@ -84,6 +92,7 @@ def main():
                 max_new_tokens=args.max_new_tokens,
                 temperature=args.temperature,
                 top_k=args.top_k,
+                repetition_penalty=args.repetition_penalty,
             ),
         )
     except RuntimeError as error:

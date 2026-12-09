@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {
   DEFAULT_GENERATION_SETTINGS, DEFAULT_MAX_ALLOWED_NEW_TOKENS,
-  generationOverride, resetGenerationSettings, updateGenerationSetting,
+  generationOverride, resetGenerationSettings, sanitizeGenerationOverrides,
+  serverGenerationDefaults, updateGenerationSetting,
 } from './generationSettings.js';
 
 const cases = [];
@@ -48,6 +49,23 @@ test('settings remain independent from conversation selection changes', () => {
   assert.equal(selectedConversation, 'second');
   assert.equal(settings.top_k, 18);
   assert.deepEqual(generationOverride(settings), { ...settings });
+});
+
+test('values equal to the built-in defaults are sent when the server differs', () => {
+  const { defaults, maxAllowed } = serverGenerationDefaults({ generation_defaults: {
+    temperature: 0.7, top_k: null, max_new_tokens: 32, max_allowed_new_tokens: 64,
+  } });
+  assert.deepEqual(defaults, { temperature: 0.7, top_k: null, max_new_tokens: 32 });
+  assert.equal(maxAllowed, 64);
+  assert.equal(generationOverride({ ...defaults }, defaults), undefined);
+  assert.equal(generationOverride({ ...defaults, temperature: 0 }, defaults).temperature, 0);
+  assert.equal(serverGenerationDefaults(null).defaults, DEFAULT_GENERATION_SETTINGS);
+});
+
+test('saved settings are checked before use', () => {
+  assert.deepEqual(sanitizeGenerationOverrides({ temperature: 0.5, top_k: null, max_new_tokens: 9999, x: 1 }), { temperature: 0.5, top_k: null });
+  assert.deepEqual(sanitizeGenerationOverrides({ temperature: '0.5', top_k: -1 }), {});
+  for (const bad of [null, 5, 'x', []]) assert.deepEqual(sanitizeGenerationOverrides(bad), {});
 });
 
 let failures = 0;

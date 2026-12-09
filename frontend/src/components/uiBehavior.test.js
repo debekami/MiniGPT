@@ -16,11 +16,12 @@ dom.window.HTMLElement.prototype.scrollTo = function scrollTo() {};
 const { act, cleanup, fireEvent, render, screen } = await import('@testing-library/react');
 const { createServer } = await import('vite');
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
-const [{ default: Composer }, { default: MessageList }, { default: Sidebar }, { default: ChatPanel }] = await Promise.all([
+const [{ default: Composer }, { default: MessageList }, { default: Sidebar }, { default: ChatPanel }, { default: GenerationSettings }] = await Promise.all([
   vite.ssrLoadModule('/src/components/Composer.jsx'),
   vite.ssrLoadModule('/src/components/MessageList.jsx'),
   vite.ssrLoadModule('/src/components/Sidebar.jsx'),
   vite.ssrLoadModule('/src/components/ChatPanel.jsx'),
+  vite.ssrLoadModule('/src/components/GenerationSettings.jsx'),
 ]);
 
 const cases = [];
@@ -69,6 +70,48 @@ test('Composer is disabled during an in-flight operation and retains text after 
   delete globalThis.finishComposerSend;
 });
 
+test('GenerationSettings uses sliders and remembers Top-K while it is off', () => {
+  let settings = { temperature: 0.7, top_k: 25, max_new_tokens: 96 };
+  const element = () => React.createElement(GenerationSettings, {
+    settings, maxAllowedTokens: 256, onReset: noop,
+    onChange: (name, value) => { settings = { ...settings, [name]: value }; },
+  });
+  const view = render(element());
+  const slide = (label, value) => {
+    fireEvent.change(screen.getByRole('slider', { name: label }), { target: { value } });
+    view.rerender(element());
+  };
+  slide('Temperatura', '0');
+  slide('Długość odpowiedzi', '999');
+  slide('Top-K', '40');
+  assert.deepEqual(settings, { temperature: 0, top_k: 40, max_new_tokens: 256 });
+
+  const toggle = screen.getByRole('switch', { name: 'Włącz Top-K' });
+  fireEvent.click(toggle);
+  view.rerender(element());
+  assert.equal(settings.top_k, null);
+  assert.equal(screen.getByRole('slider', { name: 'Top-K' }).disabled, true);
+  fireEvent.click(toggle);
+  assert.equal(settings.top_k, 40);
+});
+
+test('Composer keeps one draft per conversation and works before the first one', async () => {
+  const at = (draftKey) => React.createElement(Composer, { isSending: false, draftKey, onSend: async () => false });
+  const view = render(at(undefined));
+  const input = screen.getByRole('textbox', { name: 'Wiadomość' });
+  assert.equal(input.disabled, false);
+  fireEvent.change(input, { target: { value: 'pierwsza' } });
+  view.rerender(at('A'));
+  assert.equal(input.value, 'pierwsza');
+  view.rerender(at('B'));
+  assert.equal(input.value, '');
+  fireEvent.change(input, { target: { value: 'druga' } });
+  view.rerender(at('A'));
+  assert.equal(input.value, 'pierwsza');
+  await act(async () => fireEvent.keyDown(input, { key: 'Enter' }));
+  assert.equal(input.value, 'pierwsza');
+});
+
 test('MessageList displays both roles and its empty conversation state', () => {
   const messages = [
     { id: 'm-user', role: 'user', content: 'Pytanie użytkownika' },
@@ -84,6 +127,15 @@ test('MessageList displays both roles and its empty conversation state', () => {
     messages: [], isSending: false, modelName: 'MiniGPT', onSuggestion: noop, hasConversation: true,
   }));
   assert.match(screen.getByText(/Rozpocznij rozmowę z MiniGPT/).textContent, /Rozpocznij rozmowę/);
+});
+
+test('MessageList shows the answer while it is being written', () => {
+  render(React.createElement(MessageList, {
+    messages: [{ id: 'm-user', role: 'user', content: 'Pytanie', pending: true }],
+    isSending: true, streamingText: 'Stolicą Pol', modelName: 'MiniGPT', onSuggestion: noop,
+  }));
+  assert.ok(screen.getByText('Stolicą Pol'));
+  assert.equal(screen.queryByLabelText('Model odpowiada'), null);
 });
 
 test('MessageList displays the waiting indicator while the assistant is generating', () => {
@@ -111,6 +163,17 @@ test('Sidebar displays saved conversations and the empty-list state', () => {
   assert.ok(screen.getByText('Druga', { exact: true }));
   view.rerender(React.createElement(Sidebar, sidebarProps()));
   assert.ok(screen.getByText('Brak zapisanych rozmów'));
+});
+
+test('Sidebar shows total and current token usage once it is known', () => {
+  const counts = (input, output) => ({ input_tokens: input, output_tokens: output, total_tokens: input + output });
+  const view = render(React.createElement(Sidebar, sidebarProps()));
+  assert.equal(screen.queryByLabelText('Zużyte tokeny'), null);
+  view.rerender(React.createElement(Sidebar, sidebarProps({
+    activeConversationId: 'c1', usage: { total: counts(12000, 345), conversations: { c1: counts(60, 7) } },
+  })));
+  const text = screen.getByLabelText('Zużyte tokeny').textContent.replace(/\s/g, ' ');
+  for (const part of ['12 345', 'Ta rozmowa67', 'Przeczytane12 000', 'Napisane345']) assert.ok(text.includes(part), text);
 });
 
 test('Sidebar disables only actions for the operation in progress', () => {

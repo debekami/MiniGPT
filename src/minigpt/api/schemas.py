@@ -80,6 +80,34 @@ class ChatResponse(BaseModel):
     message: AssistantMessage
 
 
+class TokenCounts(BaseModel):
+    """Tokens read by the model (prompts with history) and written by it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    total_tokens: int = Field(ge=0)
+
+
+class UsageResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total: TokenCounts
+    conversations: dict[str, TokenCounts]
+
+
+class GenerationDefaults(BaseModel):
+    """What the server uses for options that a request leaves out."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    max_new_tokens: int
+    temperature: float
+    top_k: int | None
+    max_allowed_new_tokens: int
+
+
 class ModelInfo(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -90,6 +118,7 @@ class ModelInfo(BaseModel):
     parameter_count: int = Field(ge=0)
     tokenizer_type: str
     device: Literal["cpu", "gpu"]
+    generation_defaults: GenerationDefaults | None = None
 
 
 class ModelListItem(BaseModel):

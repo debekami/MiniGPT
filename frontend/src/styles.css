@@ -192,13 +192,6 @@ button { color: inherit; }
 .setting-control { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
 .setting-title { display: flex; justify-content: space-between; gap: 8px; color: #d3d0db; font-size: 10px; font-weight: 600; }
 .setting-title output { color: #b8a5e5; font-variant-numeric: tabular-nums; }
-.setting-control > input, .top-k-control input[type="number"] { width: 100%; height: 31px; padding: 0 8px; color: #e5e2eb; background: #121317; border: 1px solid #35363e; border-radius: 6px; outline: none; font-size: 10px; }
-.setting-control > input:focus, .top-k-control input[type="number"]:focus { border-color: #75658e; }
-.setting-control input:disabled { opacity: .4; }
-.top-k-control { display: flex; align-items: center; gap: 7px; }
-.top-k-control input[type="checkbox"] { accent-color: #bda9ef; }
-.top-k-control label { flex: 1; color: #a7a5ae; font-size: 9px; }
-.top-k-control input[type="number"] { max-width: 100px; }
 .dashboard-panel-wrap { width: min(100% - 68px, 840px); align-self: center; padding: 14px 0 0; }
 .model-dashboard { padding: 14px; background: #191b1d; border: 1px solid #303735; border-radius: 11px; box-shadow: 0 14px 34px #0003; }
 .dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 11px; border-bottom: 1px solid #2e3431; }
@@ -306,8 +299,6 @@ body { height: 100dvh; overflow: hidden; font-size: 16px; }
 .dashboard-metric strong { font-size: 14px; }
 .settings-heading span { font-size: 10px; }
 .setting-title { font-size: 12px; }
-.setting-control > input, .top-k-control input[type="number"] { height: 36px; font-size: 13px; }
-.top-k-control label { font-size: 11px; }
 .reset-settings { padding: 8px 11px; font-size: 11px; }
 .welcome-state { width: min(100%, 700px); }
 .welcome-state h1 { font-size: clamp(38px, 4.4vw, 54px); }
@@ -365,3 +356,55 @@ body { height: 100dvh; overflow: hidden; font-size: 16px; }
   .composer-disclaimer { font-size: 9px; }
   .error-banner, .notice-banner { width: calc(100% - 24px); }
 }
+
+/* The welcome screen scrolls when an open panel leaves it little room. */
+.conversation-area.is-empty { justify-content: flex-start; overflow-y: auto; }
+.conversation-area.is-empty > .welcome-state { margin-block: auto; }
+
+/* Generation settings: sliders and the Top-K switch. */
+.setting-control > .slider-field { margin-top: auto; }
+.setting-title { align-items: center; min-height: 20px; }
+.setting-title output { font: 500 13px 'DM Mono', monospace; }
+.top-k-state { display: flex; align-items: center; gap: 9px; }
+.slider-field { display: flex; flex-direction: column; gap: 3px; }
+.slider-scale { display: flex; justify-content: space-between; color: #6f6f79; font: 10px 'DM Mono', monospace; }
+
+.slider { width: 100%; height: 24px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.slider::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(90deg, #8d78c4, #bda9ef) 0 / var(--slider-fill) 100% no-repeat #2b2b33; border-radius: 999px; }
+.slider::-moz-range-track { height: 5px; background: #2b2b33; border-radius: 999px; }
+.slider::-moz-range-progress { height: 5px; background: linear-gradient(90deg, #8d78c4, #bda9ef); border-radius: 999px; }
+.slider::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -5.5px; background: #e6defb; border: 3px solid #8d78c4; border-radius: 50%; -webkit-appearance: none; transition: box-shadow .15s; }
+.slider::-moz-range-thumb { box-sizing: border-box; width: 16px; height: 16px; background: #e6defb; border: 3px solid #8d78c4; border-radius: 50%; transition: box-shadow .15s; }
+.slider:hover::-webkit-slider-thumb { box-shadow: 0 0 0 5px #bda9ef24; }
+.slider:hover::-moz-range-thumb { box-shadow: 0 0 0 5px #bda9ef24; }
+.slider:focus, .switch:focus { outline: none; }
+.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 5px #bda9ef4d; }
+.slider:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 5px #bda9ef4d; }
+.slider:disabled { opacity: .35; cursor: not-allowed; }
+
+.switch { position: relative; flex: none; width: 32px; height: 18px; margin: 0; background: #2b2b33; border: 1px solid #3c3b45; border-radius: 999px; appearance: none; -webkit-appearance: none; cursor: pointer; transition: background .15s, border-color .15s; }
+.switch::before { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; content: ''; background: #8b8a94; border-radius: 50%; transition: transform .15s, background .15s; }
+.switch:checked { background: #6f5ca3; border-color: #8d78c4; }
+.switch:checked::before { background: #f0ebfd; transform: translateX(14px); }
+.switch:focus-visible { box-shadow: 0 0 0 4px #bda9ef4d; }
+
+/* The answer while the model is writing it. */
+.message-text.streaming::after { display: inline-block; width: 8px; height: 1em; margin-left: 3px; content: ''; background: #bda9ef; border-radius: 2px; vertical-align: -2px; animation: caret 1s steps(2, jump-none) infinite; }
+@keyframes caret { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .message-text.streaming::after { animation: none; } }
+
+/* Token counter in the sidebar. */
+.token-usage { margin-top: 9px; padding: 11px 12px; background: #191a1f; border: 1px solid #28292f; border-radius: 9px; }
+.token-usage-total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.token-usage-total strong { color: #cdbdf5; font: 500 17px 'DM Mono', monospace; }
+.token-usage dl { display: flex; flex-direction: column; gap: 4px; margin: 9px 0 0; padding-top: 9px; border-top: 1px solid #28292f; }
+.token-usage dl > div { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; }
+.token-usage dt { color: #81828c; }
+.token-usage dd { margin: 0; color: #b9b7c2; font-family: 'DM Mono', monospace; }
+
+/* A long conversation list scrolls instead of covering the cards below it. */
+.sidebar > * { flex-shrink: 0; }
+.sidebar > .conversation-section { display: flex; min-height: 84px; flex: 0 1 auto; flex-direction: column; }
+.conversation-section > * { flex-shrink: 0; }
+.conversation-section > .conversation-list { min-height: 0; flex-shrink: 1; }
+@media (max-height: 620px) { .sidebar { overflow-y: auto; } }

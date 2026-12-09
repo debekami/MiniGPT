@@ -1,51 +1,72 @@
+import { useRef } from 'react';
 import { DEFAULT_GENERATION_SETTINGS, DEFAULT_MAX_ALLOWED_NEW_TOKENS } from '../generationSettings.js';
+import SliderField from './SliderField.jsx';
 
-export default function GenerationSettings({ settings, onChange, onReset }) {
+// Comfortable slider ranges. A larger value set on the server extends them.
+const MAX_TEMPERATURE = 2;
+const MAX_TOP_K = 100;
+
+export default function GenerationSettings({
+  settings, maxAllowedTokens = DEFAULT_MAX_ALLOWED_NEW_TOKENS, onChange, onReset,
+}) {
+  const topKEnabled = settings.top_k !== null;
+  // Turning Top-K off and on again brings the previous value back.
+  const lastTopKRef = useRef(DEFAULT_GENERATION_SETTINGS.top_k);
+  if (topKEnabled) lastTopKRef.current = settings.top_k;
+  const topK = lastTopKRef.current;
+
   return (
-    <section className="generation-settings" aria-label="Generation Settings">
+    <section className="generation-settings" aria-label="Ustawienia generowania">
       <div className="settings-heading">
         <div>
-          <strong>Generation Settings</strong>
+          <strong>Ustawienia generowania</strong>
           <span>Zmiany dotyczą kolejnych odpowiedzi.</span>
         </div>
-        <button type="button" className="reset-settings" onClick={onReset}>Reset to defaults</button>
+        <button type="button" className="reset-settings" onClick={onReset}>Przywróć domyślne</button>
       </div>
-
-      <label className="setting-control">
-        <span className="setting-title">Temperature <output>{settings.temperature}</output></span>
-        <span className="setting-description">Kontroluje losowość odpowiedzi. 0 oznacza wybór najbardziej prawdopodobnego tokenu.</span>
-        <input
-          type="number" min="0" step="any" value={settings.temperature}
-          onChange={(event) => onChange('temperature', event.target.value)}
-        />
-      </label>
 
       <div className="setting-control">
-        <label className="setting-title" htmlFor="setting-top-k">Top-K {settings.top_k === null ? <output>wyłączone</output> : <output>{settings.top_k}</output>}</label>
-        <span className="setting-description">Ogranicza losowanie do K najbardziej prawdopodobnych tokenów.</span>
-        <div className="top-k-control">
-          <input
-            id="setting-top-k-enabled" type="checkbox" checked={settings.top_k !== null}
-            onChange={(event) => onChange('top_k', event.target.checked ? (settings.top_k ?? DEFAULT_GENERATION_SETTINGS.top_k) : null)}
-          />
-          <label htmlFor="setting-top-k-enabled">Włącz Top-K</label>
-          <input
-            id="setting-top-k" aria-label="Top-K" type="number" min="1" step="1"
-            value={settings.top_k ?? ''} disabled={settings.top_k === null}
-            onChange={(event) => onChange('top_k', event.target.value)}
-          />
+        <div className="setting-title">
+          <label htmlFor="setting-temperature">Temperatura</label>
+          <output htmlFor="setting-temperature">{settings.temperature}</output>
         </div>
+        <span className="setting-description">Losowość odpowiedzi. 0 to zawsze najbardziej prawdopodobny token.</span>
+        <SliderField
+          id="setting-temperature" min={0} max={Math.max(MAX_TEMPERATURE, settings.temperature)} step={0.05}
+          value={settings.temperature}
+          onChange={(value) => onChange('temperature', value)}
+        />
       </div>
 
-      <label className="setting-control">
-        <span className="setting-title">Max new tokens <output>{settings.max_new_tokens}</output></span>
-        <span className="setting-description">Maksymalna długość nowej odpowiedzi. Limit serwera: {DEFAULT_MAX_ALLOWED_NEW_TOKENS} tokenów.</span>
-        <input
-          type="number" min="0" max={DEFAULT_MAX_ALLOWED_NEW_TOKENS} step="1"
-          value={settings.max_new_tokens}
-          onChange={(event) => onChange('max_new_tokens', event.target.value)}
+      <div className="setting-control">
+        <div className="setting-title">
+          <label htmlFor="setting-top-k">Top-K</label>
+          <span className="top-k-state">
+            <output htmlFor="setting-top-k">{topKEnabled ? topK : 'wyłączone'}</output>
+            <input
+              className="switch" type="checkbox" role="switch" aria-label="Włącz Top-K" checked={topKEnabled}
+              onChange={(event) => onChange('top_k', event.target.checked ? topK : null)}
+            />
+          </span>
+        </div>
+        <span className="setting-description">Losowanie tylko spośród K najbardziej prawdopodobnych tokenów.</span>
+        <SliderField
+          id="setting-top-k" min={1} max={Math.max(MAX_TOP_K, topK)} value={topK} disabled={!topKEnabled}
+          onChange={(value) => onChange('top_k', value)}
         />
-      </label>
+      </div>
+
+      <div className="setting-control">
+        <div className="setting-title">
+          <label htmlFor="setting-max-tokens">Długość odpowiedzi</label>
+          <output htmlFor="setting-max-tokens">{settings.max_new_tokens}</output>
+        </div>
+        <span className="setting-description">Maksymalna liczba nowych tokenów w odpowiedzi.</span>
+        <SliderField
+          id="setting-max-tokens" min={1} max={Math.max(1, maxAllowedTokens)} value={settings.max_new_tokens}
+          onChange={(value) => onChange('max_new_tokens', value)}
+        />
+      </div>
     </section>
   );
 }

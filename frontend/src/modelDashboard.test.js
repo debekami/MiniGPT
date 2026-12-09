@@ -5,7 +5,7 @@ const cases = [];
 const test = (name, run) => cases.push({ name, run });
 
 test('parameter counts are grouped for readability', () => {
-  assert.equal(formatModelCount(26400768), '26,400,768');
+  assert.equal(formatModelCount(26400768).replace(/\s/g, ' '), '26 400 768');
   assert.equal(formatModelCount(0), '0');
   assert.equal(formatModelCount(Number.NaN), '—');
 });
@@ -14,7 +14,7 @@ test('device and tokenizer labels reflect backend metadata', () => {
   assert.equal(deviceLabel('cpu'), 'CPU');
   assert.equal(deviceLabel('gpu'), 'GPU');
   assert.equal(tokenizerLabel('bpe'), 'BPE');
-  assert.equal(tokenizerLabel('char'), 'Character');
+  assert.equal(tokenizerLabel('char'), 'Znakowy');
   assert.equal(tokenizerLabel('SentencePiece'), 'SentencePiece');
 });
 

@@ -53,6 +53,11 @@ export const API_ENDPOINTS = Object.freeze([
     parameters: 'Parametr ścieżki: id; body wymagane: message; generation jest opcjonalne.',
     bodyExample: { message: 'Opowiedz coś krótkiego.' },
   },
+  {
+    method: 'GET', path: '/api/usage',
+    description: 'Zwraca liczbę zużytych tokenów: łącznie i dla każdej rozmowy.',
+    parameters: 'Brak parametrów i body.',
+  },
 ]);
 
 export function formatEndpointBody(endpoint) {

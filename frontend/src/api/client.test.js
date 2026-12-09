@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   ApiError, createConversation, deleteConversation, getConversation,
-  getConversations, getHealth, getModel, getModels, sendConversationMessage, updateConversation,
+  getConversations, isConnectionError, getHealth, getModel, getModels, sendConversationMessage, updateConversation,
 } from './client.js';
 
 const cases = [];
@@ -31,6 +31,52 @@ test('model list and detail requests use configured model ID and return backend 
   }, async () => {
     assert.deepEqual((await getModels()).data[0], { id: 'minigpt-prod', object: 'model' });
     assert.deepEqual(await getModel('minigpt-prod'), details);
+  });
+});
+
+test('a proxy answer without JSON means the backend is down; a JSON error does not', async () => {
+  const response = (status, json) => async () => ({ ok: false, status, json });
+  await withFetch(response(502, async () => { throw new Error('not JSON'); }), async () => {
+    await assert.rejects(getHealth(), isConnectionError);
+  });
+  await withFetch(response(503, async () => ({ detail: 'x' })), async () => {
+    await assert.rejects(getHealth(), (error) => error instanceof ApiError && !isConnectionError(error));
+  });
+});
+
+function streamResponse(chunks) {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({ start(controller) {
+    for (const chunk of chunks) controller.enqueue(typeof chunk === 'string' ? encoder.encode(chunk) : chunk);
+    controller.close();
+  } });
+  return new Response(body, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } });
+}
+
+test('a streamed answer is reported piece by piece however the bytes are split', async () => {
+  const bytes = new TextEncoder().encode('{"type":"delta","text":"Zaż"}\n{"type":"delta","text":"ółć"}\n{"type":"done","assistant_message":{"role":"assistant"}}\n');
+  for (const size of [1, 7, 1000]) {
+    const chunks = [];
+    for (let i = 0; i < bytes.length; i += size) chunks.push(bytes.slice(i, i + size));
+    const pieces = [];
+    await withFetch(async (_path, options) => {
+      assert.equal(options.headers.Accept, 'application/x-ndjson');
+      return streamResponse(chunks);
+    }, async () => {
+      const result = await sendConversationMessage('c', 'x', undefined, (text) => pieces.push(text));
+      assert.deepEqual(result, { assistant_message: { role: 'assistant' } });
+      assert.deepEqual(pieces, ['Zaż', 'ółć']);
+    });
+  }
+});
+
+test('a broken stream is a connection error and an error line keeps its status', async () => {
+  const send = () => sendConversationMessage('c', 'x', undefined, () => {});
+  await withFetch(async () => streamResponse(['{"type":"delta","text":"a"}\n']), async () => {
+    await assert.rejects(send(), isConnectionError);
+  });
+  await withFetch(async () => streamResponse(['{"type":"error","status":409,"detail":"x"}\n']), async () => {
+    await assert.rejects(send(), (error) => error instanceof ApiError && error.status === 409);
   });
 });
 

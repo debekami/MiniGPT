@@ -99,6 +99,17 @@ class ConversationStore:
                 )
                 """
             )
+            # No foreign key on purpose: deleting a conversation does not give
+            # back the tokens it used.
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS token_usage (
+                    conversation_id TEXT PRIMARY KEY,
+                    input_tokens INTEGER NOT NULL DEFAULT 0,
+                    output_tokens INTEGER NOT NULL DEFAULT 0
+                )
+                """
+            )
             connection.execute(
                 "CREATE INDEX IF NOT EXISTS idx_messages_conversation_id_id "
                 "ON messages(conversation_id, id)"
@@ -248,6 +259,29 @@ class ConversationStore:
                 assistant_timestamp,
             ),
         )
+
+    def record_usage(
+        self, conversation_id: str, input_tokens: int, output_tokens: int
+    ) -> None:
+        with self._connection(transaction=True) as connection:
+            connection.execute(
+                "INSERT INTO token_usage VALUES (?, ?, ?) "
+                "ON CONFLICT (conversation_id) DO UPDATE SET "
+                "input_tokens = input_tokens + excluded.input_tokens, "
+                "output_tokens = output_tokens + excluded.output_tokens",
+                (conversation_id, input_tokens, output_tokens),
+            )
+
+    def get_usage(self) -> dict[str, tuple[int, int]]:
+        """Return (input, output) tokens by conversation, deleted ones included."""
+        with self._connection() as connection:
+            rows = connection.execute(
+                "SELECT conversation_id, input_tokens, output_tokens FROM token_usage"
+            ).fetchall()
+        return {
+            row["conversation_id"]: (row["input_tokens"], row["output_tokens"])
+            for row in rows
+        }
 
     def get_messages(self, conversation_id: str) -> list[Message]:
         with self._connection() as connection:

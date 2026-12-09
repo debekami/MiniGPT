@@ -1,4 +1,4 @@
-import { ApiError } from './api/client.js';
+import { ApiError, isConnectionError } from './api/client.js';
 
 const operationLabels = {
   list: 'pobrać listę rozmów',
@@ -6,7 +6,7 @@ const operationLabels = {
   create: 'utworzyć rozmowę',
   rename: 'zmienić tytuł rozmowy',
   delete: 'usunąć rozmowę',
-  dashboard: 'pobrać informacje o modelu',
+  dashboard: 'pobrać informacji o modelu',
 };
 
 export function userFacingError(error, operation = 'general') {
@@ -27,6 +27,9 @@ export function userFacingError(error, operation = 'general') {
         ? 'API odrzuciło wiadomość lub ustawienia generowania. Sprawdź je i spróbuj ponownie.'
         : 'Podane dane są nieprawidłowe. Sprawdź je i spróbuj ponownie.';
     }
+    if (error.status === 429) {
+      return 'Model odpowiada już na kilka wiadomości. Poczekaj chwilę i spróbuj ponownie.';
+    }
     if (error.status === 500) {
       if (operation === 'send') {
         return 'Model nie wygenerował odpowiedzi. Tekst pozostał w polu wiadomości, więc możesz spróbować ponownie.';
@@ -39,7 +42,7 @@ export function userFacingError(error, operation = 'general') {
       : 'API zwróciło błąd. Spróbuj ponownie za chwilę.';
   }
 
-  if (error?.message?.includes('Nie można połączyć się z API')) {
+  if (isConnectionError(error)) {
     return 'Nie można połączyć się z API. Sprawdź, czy backend działa, i spróbuj ponownie.';
   }
   if (error instanceof Error && error.message) return error.message;

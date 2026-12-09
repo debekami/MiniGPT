@@ -1,3 +1,6 @@
+_ANSWER_END_MARKERS = ("\n<|user|>:", "\nUżytkownik:", "\nTy >")
+
+
 def format_history(history):
     """Format the CLI/API user-assistant turns as the model prompt."""
     parts = []
@@ -33,6 +36,24 @@ def fit_history_to_context(history, tokenizer, context_length: int) -> str | Non
 def extract_assistant_response(generated: str, prompt: str) -> str:
     """Extract the assistant portion using the established CLI rules."""
     answer = generated[len(prompt):]
-    for marker in ("\n<|user|>:", "\nUżytkownik:", "\nTy >"):
+    for marker in _ANSWER_END_MARKERS:
         answer = answer.split(marker, 1)[0]
     return answer.strip()
+
+
+def visible_partial_answer(text: str) -> str:
+    """Return the part of an unfinished answer that is safe to show already.
+
+    Text shown once is never taken back: a possible beginning of an end marker
+    and an incomplete character wait for the tokens that decide what they are.
+    """
+    for marker in _ANSWER_END_MARKERS:
+        text = text.split(marker, 1)[0]
+    text = text.rstrip("\ufffd")
+    for size in range(max(map(len, _ANSWER_END_MARKERS)) - 1, 0, -1):
+        if len(text) >= size and any(
+            marker.startswith(text[-size:]) for marker in _ANSWER_END_MARKERS
+        ):
+            text = text[:-size]
+            break
+    return text.strip()

@@ -9,25 +9,33 @@ _GELU_COEF = 0.7978845608028654
 _GELU_CUBIC = 0.044715
 
 
-def _gelu_forward_impl(x):
-    return 0.5 * x * (
-        1.0 + get_xp().tanh(_GELU_COEF * (x + _GELU_CUBIC * x ** 3))
-    )
+def _gelu_forward(x):
+    """Return (gelu(x), tanh part); the second value is reused in backward."""
+    xp = get_xp()
+    # x * x instead of x ** 2: a general power is much slower on a GPU.
+    tanh_inner = xp.tanh(_GELU_COEF * x * (1.0 + _GELU_CUBIC * (x * x)))
+    return 0.5 * x * (1.0 + tanh_inner), tanh_inner
 
 
-def _gelu_backward_impl(x, gradient):
-    inner = _GELU_COEF * (x + _GELU_CUBIC * x ** 3)
-    tanh_inner = get_xp().tanh(inner)
-    derivative = (
-        0.5 * (1.0 + tanh_inner)
-        + 0.5 * x * (1.0 - tanh_inner ** 2)
-        * _GELU_COEF * (1.0 + 3.0 * _GELU_CUBIC * x ** 2)
+def _gelu_backward(x, tanh_inner, gradient):
+    derivative = 0.5 * (1.0 + tanh_inner) + (
+        (0.5 * _GELU_COEF) * x
+        * (1.0 - tanh_inner * tanh_inner)
+        * (1.0 + (3.0 * _GELU_CUBIC) * (x * x))
     )
     return gradient * derivative
 
 
-_gelu_forward = _gelu_forward_impl
-_gelu_backward = _gelu_backward_impl
+def _split_heads(x, num_heads):
+    batch, length, width = x.shape
+    return get_xp().swapaxes(
+        x.reshape(batch, length, num_heads, width // num_heads), 1, 2
+    )
+
+
+def _join_heads(x):
+    batch, heads, length, width = x.shape
+    return get_xp().swapaxes(x, 1, 2).reshape(batch, length, heads * width)
 
 
 class Tensor:
@@ -43,15 +51,18 @@ class Tensor:
         axes=None,
         epsilon=None,
         loss_mask=None,
+        cache=None,
     ):
         if isinstance(data, get_xp().ndarray):
             self.data = data
         else:
             self.data = get_xp().array(data, dtype=get_xp().float32)
         grad_enabled = is_grad_enabled()
+        # Results of operations get their gradient in backward(); only leaves
+        # (parameters, inputs) need a buffer to accumulate into.
         self.grad = (
             get_xp().zeros(self.data.shape, dtype=get_xp().float32)
-            if grad_enabled
+            if grad_enabled and not parents
             else None
         )
         if grad_enabled:
@@ -67,6 +78,8 @@ class Tensor:
         self.axes = axes
         self.epsilon = epsilon
         self.loss_mask = loss_mask
+        # Forward results that backward would otherwise compute again.
+        self.cache = cache if grad_enabled else None
         
     def __add__(self, other):
         if not isinstance(other, Tensor):
@@ -137,22 +150,54 @@ class Tensor:
         )
 
     def linear(self, weights, bias):
+        # One large matrix product instead of one per example in the batch.
+        inputs = self.data
+        flat = inputs.reshape(-1, inputs.shape[-1]) if inputs.ndim > 2 else inputs
+        output = flat @ weights.data + bias.data
         return Tensor(
-            self.data @ weights.data + bias.data,
+            output.reshape(*inputs.shape[:-1], output.shape[-1]),
             parents=(self, weights, bias),
             op="linear"
+        )
+
+    def attention(self, key, value, num_heads, mask=None):
+        """Multi-head scaled dot-product attention, with self as the query.
+
+        Same maths as the separate reshape / matmul / softmax operations, but
+        as one graph node, so no gradients are computed for constants.
+        """
+        xp = get_xp()
+        queries = _split_heads(self.data, num_heads)
+        keys = _split_heads(key.data, num_heads)
+        values = _split_heads(value.data, num_heads)
+
+        weights = queries @ xp.swapaxes(keys, -1, -2)
+        weights *= queries.shape[-1] ** -0.5
+        if mask is not None:
+            weights += mask
+        weights -= xp.max(weights, axis=-1, keepdims=True)
+        xp.exp(weights, out=weights)
+        weights /= xp.sum(weights, axis=-1, keepdims=True)
+
+        return Tensor(
+            _join_heads(weights @ values),
+            parents=(self, key, value),
+            op="attention",
+            cache=(queries, keys, values, weights),
         )
 
     def layer_norm(self, gamma, beta, eps=1e-5):
         mean = get_xp().mean(self.data, axis=-1, keepdims=True)
         centered = self.data - mean
-        variance = get_xp().mean(centered ** 2, axis=-1, keepdims=True)
-        normalized = centered / get_xp().sqrt(variance + eps)
+        variance = get_xp().mean(centered * centered, axis=-1, keepdims=True)
+        inverse_std = 1.0 / get_xp().sqrt(variance + eps)
+        normalized = centered * inverse_std
         return Tensor(
             normalized * gamma.data + beta.data,
             parents=(self, gamma, beta),
             op="layer_norm",
-            epsilon=eps
+            epsilon=eps,
+            cache=(normalized, inverse_std),
         )
     
     def compute_gradients(self):
@@ -219,25 +264,38 @@ class Tensor:
 
         elif self.op == "linear":
             inputs, weights, bias = self.parents
-            grad_inputs = self.grad @ get_xp().swapaxes(weights.data, -1, -2)
-            grad_weights = get_xp().swapaxes(inputs.data, -1, -2) @ self.grad
-            weight_axes = tuple(range(grad_weights.ndim - 2))
-            if weight_axes:
-                grad_weights = get_xp().sum(grad_weights, axis=weight_axes)
-            bias_axes = tuple(range(self.grad.ndim - 1))
-            if bias_axes:
-                grad_bias = get_xp().sum(self.grad, axis=bias_axes)
-            else:
-                grad_bias = self.grad
+            flat_grad = self.grad.reshape(-1, self.grad.shape[-1])
+            flat_inputs = inputs.data.reshape(-1, inputs.data.shape[-1])
+            grad_inputs = (flat_grad @ weights.data.T).reshape(inputs.data.shape)
+            grad_weights = flat_inputs.T @ flat_grad
+            grad_bias = get_xp().sum(flat_grad, axis=0)
             return (grad_inputs, grad_weights, grad_bias)
+
+        elif self.op == "attention":
+            xp = get_xp()
+            queries, keys, values, weights = self.cache
+            gradient = _split_heads(self.grad, queries.shape[1])
+
+            grad_values = xp.swapaxes(weights, -1, -2) @ gradient
+            # Gradient of the output w.r.t. the weights, then through softmax.
+            grad_scores = gradient @ xp.swapaxes(values, -1, -2)
+            grad_scores -= xp.sum(grad_scores * weights, axis=-1, keepdims=True)
+            grad_scores *= weights
+            grad_scores *= queries.shape[-1] ** -0.5
+            grad_queries = grad_scores @ keys
+            grad_keys = xp.swapaxes(grad_scores, -1, -2) @ queries
+            return (
+                _join_heads(grad_queries),
+                _join_heads(grad_keys),
+                _join_heads(grad_values),
+            )
+
+        elif self.op == "dropout":
+            return (self.grad * self.cache,)
 
         elif self.op == "layer_norm":
             inputs, gamma, beta = self.parents
-            mean = get_xp().mean(inputs.data, axis=-1, keepdims=True)
-            centered = inputs.data - mean
-            variance = get_xp().mean(centered ** 2, axis=-1, keepdims=True)
-            inverse_std = 1.0 / get_xp().sqrt(variance + self.epsilon)
-            normalized = centered * inverse_std
+            normalized, inverse_std = self.cache
             grad_normalized = self.grad * gamma.data
             grad_sum = get_xp().sum(grad_normalized, axis=-1, keepdims=True)
             grad_normalized_sum = get_xp().sum(
@@ -261,7 +319,7 @@ class Tensor:
             return (grad_inputs, grad_gamma, grad_beta)
 
         elif self.op == "gelu":
-            return (_gelu_backward(self.parents[0].data, self.grad),)
+            return (_gelu_backward(self.parents[0].data, self.cache, self.grad),)
 
         elif self.op == "softmax":
             grad_sum = get_xp().sum(
@@ -280,28 +338,18 @@ class Tensor:
             return (self.grad - get_xp().exp(self.data) * grad_sum,)
 
         elif self.op == "sparse_cross_entropy":
-            logits = self.parents[0].data
-            maximum = get_xp().max(logits, axis=-1, keepdims=True)
-            exps = get_xp().exp(logits - maximum)
-            probabilities = exps / get_xp().sum(exps, axis=-1, keepdims=True)
-            indices = self.indices[..., None]
-            selected = get_xp().take_along_axis(
-                probabilities,
-                indices,
-                axis=-1
-            )
-            get_xp().put_along_axis(
-                probabilities,
-                indices,
-                selected - 1.0,
-                axis=-1
-            )
+            # d(loss)/d(logits) = (probabilities - one_hot(target)) * scale
             if self.loss_mask is None:
-                denominator = self.indices.size
+                scale = self.grad / self.indices.size
             else:
-                probabilities *= self.loss_mask[..., None]
-                denominator = get_xp().sum(self.loss_mask)
-            return (probabilities * (self.grad / denominator),)
+                scale = self.loss_mask[..., None] * (
+                    self.grad / get_xp().sum(self.loss_mask)
+                )
+            gradient = self.cache * scale
+            indices = self.indices[..., None]
+            selected = get_xp().take_along_axis(gradient, indices, axis=-1)
+            get_xp().put_along_axis(gradient, indices, selected - scale, axis=-1)
+            return (gradient,)
 
         elif self.op == "cross_entropy":
             logits, targets = self.parents
@@ -430,8 +478,8 @@ class Tensor:
                 stack.append((parent, False))
 
         for node in topo:
-            if node is not self and node.parents:
-                node.grad = get_xp().zeros(node.data.shape, dtype=get_xp().float32)
+            if node.parents:
+                node.grad = None
 
         self.grad = get_xp().ones(self.data.shape, dtype=get_xp().float32)
 
@@ -450,9 +498,24 @@ class Tensor:
                         f"Expected {parent.data.shape}, got {gradient.shape}"
                     )
 
+                if parent.parents:
+                    # May alias another node's gradient, so it is never
+                    # modified in place.
+                    if gradient.dtype != get_xp().float32:
+                        gradient = gradient.astype(get_xp().float32)
+                    parent.grad = (
+                        gradient if parent.grad is None
+                        else parent.grad + gradient
+                    )
+                    continue
+
                 if parent.grad is None:
                     parent.grad = get_xp().zeros(parent.data.shape, dtype=get_xp().float32)
                 parent.grad += gradient
+
+            # Already passed on to the parents: give the memory back.
+            if node.parents and node is not self:
+                node.grad = None
                 
     def sum(self, axis=None, keepdims=False):
         return Tensor(
@@ -508,11 +571,15 @@ class Tensor:
         if not training or p == 0.0:
             return self
         
-        mask_data = get_xp().random.rand(*self.data.shape) > p
-        mask_tensor = Tensor(mask_data.astype(get_xp().float32))
-        scale = get_xp().array(1.0 / (1.0 - p), dtype=get_xp().float32)
-        
-        return self * mask_tensor * scale
+        mask = (get_xp().random.rand(*self.data.shape) > p).astype(get_xp().float32)
+        mask *= 1.0 / (1.0 - p)
+
+        return Tensor(
+            self.data * mask,
+            parents=(self,),
+            op="dropout",
+            cache=mask,
+        )
         
     def tanh(self):
         return Tensor(
@@ -522,10 +589,12 @@ class Tensor:
         )
         
     def gelu(self):
+        data, tanh_inner = _gelu_forward(self.data)
         return Tensor(
-            _gelu_forward(self.data),
+            data,
             parents=(self,),
-            op="gelu"
+            op="gelu",
+            cache=tanh_inner,
         )
         
     def exp(self):

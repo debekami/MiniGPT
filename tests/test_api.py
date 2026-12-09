@@ -499,6 +499,12 @@ class ApiTests(unittest.TestCase):
                         "parameter_count": 30,
                         "tokenizer_type": "char",
                         "device": "cpu",
+                        "generation_defaults": {
+                            "max_new_tokens": 96,
+                            "temperature": 0.0,
+                            "top_k": 10,
+                            "max_allowed_new_tokens": 512,
+                        },
                     },
                 )
                 response_text = listing.text + detail.text

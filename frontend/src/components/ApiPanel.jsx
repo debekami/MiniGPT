@@ -14,7 +14,7 @@ export default function ApiPanel() {
   }
 
   return (
-    <section className="api-panel" aria-label="API Panel">
+    <section className="api-panel" aria-label="Panel API">
       <div className="api-panel-heading">
         <div>
           <strong>MiniGPT API</strong>

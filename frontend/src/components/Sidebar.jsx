@@ -1,3 +1,5 @@
+import TokenUsage from './TokenUsage.jsx';
+
 function Mark() {
   return (
     <div className="brand-mark" aria-hidden="true">
@@ -12,7 +14,7 @@ function Mark() {
 export default function Sidebar({
   modelName, connection, conversations, activeConversationId, loadingConversations,
   conversationListError, loadingConversationId, creatingConversation, conversationOperations,
-  onNewChat, onRetry, onRetryConversations, onOpen, onRename, onDelete, mobileOpen, onClose,
+  sendingConversations = {}, usage = null, onNewChat, onRetry, onRetryConversations, onOpen, onRename, onDelete, mobileOpen, onClose,
 }) {
   const connectionText = {
     checking: 'Sprawdzanie połączenia',
@@ -28,13 +30,13 @@ export default function Sidebar({
         <Mark />
         <div>
           <div className="brand-name">MiniGPT <span>Studio</span></div>
-          <div className="brand-caption">LOCAL INTELLIGENCE</div>
+          <div className="brand-caption">LOKALNY MODEL JĘZYKOWY</div>
         </div>
       </div>
 
       <button className="new-chat-button" onClick={onNewChat} disabled={creatingConversation}>
         <span className="plus-icon" aria-hidden="true">+</span>
-        {creatingConversation ? 'Tworzenie rozmowy…' : 'New Chat'}
+        {creatingConversation ? 'Tworzenie rozmowy…' : 'Nowa rozmowa'}
       </button>
 
       <div className="conversation-section">
@@ -61,7 +63,9 @@ export default function Sidebar({
             </div>
           )}
           <nav className="conversation-list" aria-label="Zapisane rozmowy">
-            {conversations.map((conversation) => (
+            {conversations.map((conversation) => {
+              const busy = loadingConversationId === conversation.id || Boolean(sendingConversations[conversation.id]);
+              return (
               <div className={`conversation-item ${conversation.id === activeConversationId ? 'active' : ''}`} key={conversation.id}>
                 <button
                   className="conversation-open"
@@ -69,13 +73,14 @@ export default function Sidebar({
                   disabled={loadingConversationId === conversation.id}
                   onClick={() => { onOpen(conversation.id); onClose?.(); }}
                 >
-                  <span className={`conversation-icon ${loadingConversationId === conversation.id ? 'loading' : ''}`} aria-hidden="true">{loadingConversationId === conversation.id ? '◌' : '◷'}</span>
+                  <span className={`conversation-icon ${busy ? 'loading' : ''}`} aria-hidden="true">{busy ? '◌' : '◷'}</span>
                   <span>{conversation.title}</span>
                 </button>
                 <button className="conversation-action" title={conversationOperations[conversation.id] === 'renaming' ? 'Zmiana tytułu…' : 'Zmień tytuł'} aria-label={`Zmień tytuł: ${conversation.title}`} disabled={Boolean(conversationOperations[conversation.id])} onClick={() => onRename(conversation)}>{conversationOperations[conversation.id] === 'renaming' ? '…' : '✎'}</button>
                 <button className="conversation-action delete" title={conversationOperations[conversation.id] === 'deleting' ? 'Usuwanie…' : 'Usuń rozmowę'} aria-label={`Usuń rozmowę: ${conversation.title}`} disabled={Boolean(conversationOperations[conversation.id])} onClick={() => onDelete(conversation)}>{conversationOperations[conversation.id] === 'deleting' ? '…' : '×'}</button>
               </div>
-            ))}
+              );
+            })}
           </nav>
           </>
         )}
@@ -90,6 +95,8 @@ export default function Sidebar({
         </div>
         <span className="model-indicator" aria-hidden="true" />
       </div>
+
+      <TokenUsage usage={usage} conversationId={activeConversationId} />
 
       <div className="sidebar-spacer" />
       <div className="sidebar-footer">

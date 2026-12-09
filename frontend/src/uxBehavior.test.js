@@ -10,7 +10,7 @@ const [composer, composerSubmission, sidebar, chatPanel, hook] = await Promise.a
   read('./hooks/useChat.js'),
 ]);
 
-assert.match(composer, /submittingRef\.current\s*\|\|\s*isSending/);
+assert.match(composer, /submittingRef\.current\.has\(draftKey\)\s*\|\|\s*isSending/);
 assert.match(composer, /submitComposerMessage\(submitted, onSend, setText\)/);
 assert.match(composerSubmission, /if\s*\(!success\)\s*restoreDraft\(submitted\)/);
 assert.match(composer, /resetKey/);
@@ -24,7 +24,7 @@ assert.match(chatPanel, /ModelDashboard/);
 assert.match(chatPanel, /GenerationSettings/);
 assert.match(chatPanel, /sendNeedsReconciliation/);
 assert.match(chatPanel, /onReconcileSend/);
-assert.match(chatPanel, /disabled=\{!hasConversation \|\| loadingHistory \|\| sendNeedsReconciliation\}/);
+assert.match(chatPanel, /disabled=\{loadingHistory \|\| sendNeedsReconciliation\}/);
 assert.match(hook, /setCreatingConversation\(true\)/);
 assert.match(hook, /beginConversationOperation\(id, 'deleting'\)/);
 assert.match(hook, /beginConversationOperation\(id, 'renaming'\)/);

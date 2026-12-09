@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { submitComposerMessage } from './composerSubmission.js';
 
-export default function Composer({ isSending, disabled = false, resetKey = 0, onSend }) {
-  const [text, setText] = useState('');
+export const NEW_CONVERSATION_DRAFT = 'new';
+
+export default function Composer({
+  isSending, disabled = false, resetKey = 0, draftKey = NEW_CONVERSATION_DRAFT, onSend,
+}) {
+  // One draft per conversation, so switching never mixes or loses text.
+  const [drafts, setDrafts] = useState({});
+  const text = drafts[draftKey] ?? '';
+  const setText = (value) => setDrafts((current) => ({ ...current, [draftKey]: value }));
   const textareaRef = useRef(null);
-  const submittingRef = useRef(false);
+  const submittingRef = useRef(new Set());
   const previousResetKeyRef = useRef(resetKey);
 
   useEffect(() => {
@@ -15,6 +22,23 @@ export default function Composer({ isSending, disabled = false, resetKey = 0, on
   }, [resetKey]);
 
   useEffect(() => {
+    // Text typed before the conversation existed follows the user into it.
+    if (draftKey === NEW_CONVERSATION_DRAFT) return;
+    setDrafts((current) => {
+      const unsent = current[NEW_CONVERSATION_DRAFT];
+      if (!unsent || current[draftKey]) return current;
+      return { ...current, [draftKey]: unsent, [NEW_CONVERSATION_DRAFT]: '' };
+    });
+  }, [draftKey, drafts]);
+
+  useEffect(() => {
+    // Ready to type, except on touch screens, where it would open the keyboard.
+    const focused = document.activeElement?.tagName;
+    if (isSending || disabled || focused === 'INPUT') return;
+    if (window.matchMedia?.('(pointer: fine)').matches) textareaRef.current?.focus();
+  }, [isSending, disabled, draftKey]);
+
+  useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     textarea.style.height = 'auto';
@@ -22,13 +46,12 @@ export default function Composer({ isSending, disabled = false, resetKey = 0, on
   }, [text]);
 
   async function submit() {
-    if (submittingRef.current || isSending || disabled || !text.trim()) return;
-    submittingRef.current = true;
+    if (submittingRef.current.has(draftKey) || isSending || disabled || !text.trim()) return;
+    submittingRef.current.add(draftKey);
     const submitted = text;
     setText('');
-    let success;
-    try { success = await submitComposerMessage(submitted, onSend, setText); }
-    finally { submittingRef.current = false; }
+    try { await submitComposerMessage(submitted, onSend, setText); }
+    finally { submittingRef.current.delete(draftKey); }
   }
 
   function onKeyDown(event) {
@@ -50,7 +73,6 @@ export default function Composer({ isSending, disabled = false, resetKey = 0, on
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
           disabled={isSending || disabled}
-          title={disabled ? 'Najpierw utwórz lub wybierz rozmowę' : undefined}
         />
         <div className="composer-bottom">
           <span className="composer-hint"><kbd>Enter</kbd> wyślij <span>·</span> <kbd>Shift + Enter</kbd> nowa linia</span>

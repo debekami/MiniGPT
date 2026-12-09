@@ -12,10 +12,10 @@ function Metric({ label, value }) {
 export default function ModelDashboard({ status, connection, modelInfo, error }) {
   const ready = status === 'ready' && modelInfo;
   return (
-    <section className="model-dashboard" aria-label="Model Dashboard">
+    <section className="model-dashboard" aria-label="Informacje o modelu">
       <div className="dashboard-heading">
         <div>
-          <strong>Model Dashboard</strong>
+          <strong>Informacje o modelu</strong>
           <span className={`dashboard-status ${connection}`}><i />{dashboardStatusText(status, connection)}</span>
         </div>
         {ready && <span className="dashboard-model-id">{modelInfo.id}</span>}

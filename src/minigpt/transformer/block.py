@@ -19,8 +19,8 @@ class TransformerBlock:
         self.dropout = dropout
         self.training = True
 
-    def forward(self, inputs: Tensor):
-        x = inputs + self.attention(self.norm1(inputs)).dropout(self.dropout, training=self.training)
+    def forward(self, inputs: Tensor, cache=None):
+        x = inputs + self.attention(self.norm1(inputs), cache).dropout(self.dropout, training=self.training)
         x = x + self.feed_forward(self.norm2(x)).dropout(self.dropout, training=self.training)
 
         return x
@@ -33,5 +33,5 @@ class TransformerBlock:
             self.feed_forward.parameters()
         )
 
-    def __call__(self, inputs):
-        return self.forward(inputs)
+    def __call__(self, inputs, cache=None):
+        return self.forward(inputs, cache)

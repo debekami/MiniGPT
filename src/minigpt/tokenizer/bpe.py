@@ -11,6 +11,10 @@ from collections import Counter
 _CHUNK_PATTERN = re.compile(
     r" ?[^\W\d_]+| ?\d+| ?[^\s\w]+| ?_+|\s+(?!\S)|\s+"
 )
+# The same, but every digit stands alone, which makes arithmetic learnable.
+_SINGLE_DIGIT_PATTERN = re.compile(
+    _CHUNK_PATTERN.pattern.replace(r" ?\d+", r" ?\d")
+)
 _MAX_CACHED_CHUNKS = 1_000_000
 _MAX_SIMPLE_CHUNK_BYTES = 64
 
@@ -60,6 +64,7 @@ class BPETokenizer:
         # Set by fit_chunks(); tokenizers saved before that keep both off.
         self.split_chunks = False
         self.eos_id: int | None = None
+        self.single_digits = False
         self._chunk_cache: dict[str, tuple[int, ...]] = {}
 
     @property
@@ -185,6 +190,16 @@ class BPETokenizer:
         self.split_chunks = True
         self._set_eos(len(self.vocab))
 
+    def use_single_digits(self) -> None:
+        """Encode every digit as its own token from now on.
+
+        The vocabulary stays the same, so a trained model keeps working.
+        """
+        if not self.split_chunks:
+            raise ValueError("Single digits need a tokenizer trained on chunks")
+        self.single_digits = True
+        self._chunk_cache.clear()
+
     def _set_eos(self, eos_id: int) -> None:
         if eos_id != len(self.vocab):
             raise ValueError("EOS must be the last id in the vocabulary")
@@ -297,7 +312,8 @@ class BPETokenizer:
 
         cache = self._chunk_cache
         result: list[int] = []
-        for chunk in _CHUNK_PATTERN.findall(text):
+        pattern = _SINGLE_DIGIT_PATTERN if self.single_digits else _CHUNK_PATTERN
+        for chunk in pattern.findall(text):
             tokens = cache.get(chunk)
             if tokens is None:
                 tokens = self._encode_chunk(chunk)
@@ -322,6 +338,8 @@ class BPETokenizer:
         }
         if self.split_chunks:
             data["split"] = "chunks"
+        if self.single_digits:
+            data["digits"] = "single"
         if self.eos_id is not None:
             data["eos_id"] = self.eos_id
         return data
@@ -344,6 +362,11 @@ class BPETokenizer:
         if split not in (None, "chunks"):
             raise ValueError(f"Unsupported BPE split: {split!r}")
         tokenizer.split_chunks = split == "chunks"
+        digits = data.get("digits")
+        if digits not in (None, "single"):
+            raise ValueError(f"Unsupported BPE digits: {digits!r}")
+        if digits == "single":
+            tokenizer.use_single_digits()
         if data.get("eos_id") is not None:
             tokenizer._set_eos(data["eos_id"])
         return tokenizer

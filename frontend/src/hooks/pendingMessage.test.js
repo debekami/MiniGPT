@@ -3,6 +3,7 @@ import {
   appendPendingMessage, makePendingMessage, rejectPendingMessage, resolvePendingMessage,
 } from './pendingMessage.js';
 import { createKeyedOperationGate, createSingleFlightGate } from './singleFlight.js';
+import { titleFromMessage } from '../conversationTitle.js';
 import { submitComposerMessage } from '../components/composerSubmission.js';
 
 const cases = [];
@@ -75,6 +76,19 @@ test('keyed operation gate prevents duplicate actions for one conversation but a
   assert.equal(gate.tryEnter('chat-a'), true);
   gate.leave('chat-a');
   gate.leave('chat-b');
+});
+
+test('a history refresh during the send does not duplicate the saved pair', () => {
+  const user = { id: 2, role: 'user', content: 'P' };
+  const assistant = { id: 3, role: 'assistant', content: 'O' };
+  assert.deepEqual(resolvePendingMessage([user, assistant], 'gone', user, assistant), [user, assistant]);
+});
+
+test('titles come from the first message', () => {
+  assert.equal(titleFromMessage('  Kim\n jesteś? '), 'Kim jesteś?');
+  const long = titleFromMessage('Opowiedz mi proszę bardzo długą historię o małym robocie');
+  assert.equal(long, 'Opowiedz mi proszę bardzo długą historię…');
+  assert.equal([...titleFromMessage('x'.repeat(99))].length, 41);
 });
 
 let failures = 0;
