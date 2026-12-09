@@ -1,0 +1,23 @@
+# Zwierzęta: nazwa | odgłos | młode | liczba nóg | co je ("-" pomija).
+pies | szczeka | szczeniak | 4 | Pies je głównie mięso i karmę.
+kot | miauczy | kociak | 4 | Kot je głównie mięso.
+krowa | muczy | cielę | 4 | Krowa je trawę i siano.
+koń | rży | źrebię | 4 | Koń je trawę, siano i owies.
+świnia | chrumka | prosię | 4 | Świnia je prawie wszystko.
+owca | beczy | jagnię | 4 | Owca je trawę.
+koza | meczy | koźlę | 4 | Koza je trawę i liście.
+kura | gdacze | kurczak | 2 | Kura je ziarno i robaki.
+kaczka | kwacze | kaczątko | 2 | Kaczka je rośliny i małe zwierzęta wodne.
+gęś | gęga | gąska | 2 | Gęś je trawę i ziarno.
+kogut | pieje | - | 2 | Kogut je ziarno i robaki.
+lew | ryczy | lwiątko | 4 | Lew je mięso.
+wilk | wyje | wilczek | 4 | Wilk je mięso.
+żaba | kumka | kijanka | 4 | Żaba je owady.
+pszczoła | bzyczy | - | 6 | Pszczoła je nektar i pyłek kwiatów.
+mysz | piszczy | - | 4 | Mysz je ziarno.
+słoń | trąbi | słoniątko | 4 | Słoń je trawę, liście i owoce.
+pająk | - | - | 8 | Pająk je głównie owady.
+mucha | bzyczy | - | 6 | -
+mrówka | - | - | 6 | -
+królik | - | - | 4 | Królik je trawę, siano i warzywa.
+bocian | klekocze | - | 2 | Bocian je żaby, myszy i owady.

@@ -1,0 +1,61 @@
+# Kraje: nazwa | dopełniacz | stolica | gdzie leży | język urzędowy ("-" pomija). "+" przed nazwą oznacza liczbę mnogą (Niemcy, Włochy).
+Polska | Polski | Warszawa | w Europie Środkowej | polski
++Niemcy | Niemiec | Berlin | w Europie, na zachód od Polski | niemiecki
+Francja | Francji | Paryż | w Europie Zachodniej | francuski
+Hiszpania | Hiszpanii | Madryt | w południowo-zachodniej Europie | hiszpański
+Portugalia | Portugalii | Lizbona | w południowo-zachodniej Europie | portugalski
++Włochy | Włoch | Rzym | w południowej Europie | włoski
+Grecja | Grecji | Ateny | w południowej Europie | grecki
+Wielka Brytania | Wielkiej Brytanii | Londyn | na wyspach w północno-zachodniej Europie | -
+Irlandia | Irlandii | Dublin | na wyspie w północno-zachodniej Europie | irlandzki i angielski
+Islandia | Islandii | Reykjavík | na wyspie na północnym Atlantyku | islandzki
+Norwegia | Norwegii | Oslo | w północnej Europie | norweski
+Szwecja | Szwecji | Sztokholm | w północnej Europie | szwedzki
+Finlandia | Finlandii | Helsinki | w północnej Europie | fiński i szwedzki
+Dania | Danii | Kopenhaga | w północnej Europie | duński
+Holandia | Holandii | Amsterdam | w Europie Zachodniej | niderlandzki
+Belgia | Belgii | Bruksela | w Europie Zachodniej | -
+Luksemburg | Luksemburga | Luksemburg | w Europie Zachodniej | -
+Szwajcaria | Szwajcarii | Berno | w Europie, w Alpach | -
+Austria | Austrii | Wiedeń | w Europie Środkowej | niemiecki
++Czechy | Czech | Praga | w Europie Środkowej | czeski
+Słowacja | Słowacji | Bratysława | w Europie Środkowej | słowacki
++Węgry | Węgier | Budapeszt | w Europie Środkowej | węgierski
+Słowenia | Słowenii | Lublana | w Europie Środkowej | słoweński
+Chorwacja | Chorwacji | Zagrzeb | w południowej Europie, nad Adriatykiem | chorwacki
+Serbia | Serbii | Belgrad | w południowo-wschodniej Europie | serbski
+Rumunia | Rumunii | Bukareszt | w południowo-wschodniej Europie | rumuński
+Bułgaria | Bułgarii | Sofia | w południowo-wschodniej Europie | bułgarski
+Albania | Albanii | Tirana | w południowo-wschodniej Europie | albański
+Ukraina | Ukrainy | Kijów | w Europie Wschodniej | ukraiński
+Białoruś | Białorusi | Mińsk | w Europie Wschodniej | białoruski i rosyjski
+Litwa | Litwy | Wilno | w Europie, nad Morzem Bałtyckim | litewski
+Łotwa | Łotwy | Ryga | w Europie, nad Morzem Bałtyckim | łotewski
+Estonia | Estonii | Tallinn | w Europie, nad Morzem Bałtyckim | estoński
+Rosja | Rosji | Moskwa | w Europie i w Azji | rosyjski
+Turcja | Turcji | Ankara | w Azji i częściowo w Europie | turecki
+Egipt | Egiptu | Kair | w północno-wschodniej Afryce | arabski
+Maroko | Maroka | Rabat | w północno-zachodniej Afryce | -
+Kenia | Kenii | Nairobi | we wschodniej Afryce | suahili i angielski
+Nigeria | Nigerii | Abudża | w zachodniej Afryce | angielski
+Etiopia | Etiopii | Addis Abeba | we wschodniej Afryce | -
++Chiny | Chin | Pekin | we wschodniej Azji | chiński
+Japonia | Japonii | Tokio | na wyspach we wschodniej Azji | japoński
+Korea Południowa | Korei Południowej | Seul | we wschodniej Azji | koreański
++Indie | Indii | Nowe Delhi | w południowej Azji | hindi i angielski
+Tajlandia | Tajlandii | Bangkok | w południowo-wschodniej Azji | tajski
+Wietnam | Wietnamu | Hanoi | w południowo-wschodniej Azji | wietnamski
+Mongolia | Mongolii | Ułan Bator | w Azji, między Rosją a Chinami | mongolski
+Kazachstan | Kazachstanu | Astana | w Azji Środkowej | -
++Stany Zjednoczone | Stanów Zjednoczonych | Waszyngton | w Ameryce Północnej | -
+USA | USA | Waszyngton | w Ameryce Północnej | -
+Kanada | Kanady | Ottawa | w Ameryce Północnej | angielski i francuski
+Meksyk | Meksyku | Meksyk | w Ameryce Północnej | -
+Kuba | Kuby | Hawana | na wyspie na Morzu Karaibskim | hiszpański
+Brazylia | Brazylii | Brasília | w Ameryce Południowej | portugalski
+Argentyna | Argentyny | Buenos Aires | w Ameryce Południowej | -
+Chile | Chile | Santiago | w Ameryce Południowej | -
+Peru | Peru | Lima | w Ameryce Południowej | -
+Kolumbia | Kolumbii | Bogota | w Ameryce Południowej | -
+Australia | Australii | Canberra | na półkuli południowej, na kontynencie o tej samej nazwie | -
+Nowa Zelandia | Nowej Zelandii | Wellington | na wyspach na Oceanie Spokojnym | -

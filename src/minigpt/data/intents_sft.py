@@ -4,7 +4,7 @@ A small model that sees every situation once only learns "this sentence ->
 that answer". With a dozen phrasings of one situation it can learn what
 the situation is, and answer a phrasing it has never seen.
 
-The files in ``intents/`` hold blocks separated by a blank line:
+The files in ``sft_data/sytuacje/`` hold blocks separated by a blank line:
 
     message | another way to say it | ...
     answer | another answer | ...
@@ -18,16 +18,16 @@ import re
 from pathlib import Path
 
 from minigpt.data.chat_sft import key, vary_prompt
-
-INTENT_DIR = Path(__file__).with_name("intents")
+from minigpt.data.sft_files import sft_data_dir
 
 # Statements about the user's life; people often start them like this.
 _STATEMENT_FILES = {"emocje", "wydarzenia", "codzienne", "zainteresowania"}
 _OPENERS = ("Słuchaj, ", "Wiesz co? ", "Hej, ", "No więc ", "Powiem Ci, że ")
 
 
-def load_intents(directory=INTENT_DIR) -> list[dict]:
+def load_intents(directory=None) -> list[dict]:
     """Return [{"source", "prompts", "answers"}] in file order."""
+    directory = sft_data_dir() / "sytuacje" if directory is None else directory
     intents = []
     for path in sorted(Path(directory).glob("*.txt")):
         lines = [
@@ -67,7 +67,7 @@ def intent_rows(
     repeats: int = 3,
     validation_share: float = 0.1,
     seed: int = 42,
-    directory=INTENT_DIR,
+    directory=None,
 ) -> tuple[list[dict], list[dict]]:
     """Return (training rows, validation rows).
 

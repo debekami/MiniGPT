@@ -1,0 +1,39 @@
+# Miejsca: nazwa | odpowiedź na pytanie, gdzie leży.
+Warszawa | Warszawa leży w środkowej Polsce, nad Wisłą.
+Kraków | Kraków leży na południu Polski, nad Wisłą.
+Gdańsk | Gdańsk leży na północy Polski, nad Morzem Bałtyckim.
+Gdynia | Gdynia leży na północy Polski, nad Morzem Bałtyckim.
+Sopot | Sopot leży na północy Polski, nad Morzem Bałtyckim.
+Poznań | Poznań leży w zachodniej Polsce, nad Wartą.
+Wrocław | Wrocław leży w południowo-zachodniej Polsce, nad Odrą.
+Łódź | Łódź leży w środkowej Polsce.
+Szczecin | Szczecin leży w północno-zachodniej Polsce, nad Odrą.
+Lublin | Lublin leży we wschodniej Polsce.
+Białystok | Białystok leży w północno-wschodniej Polsce.
+Katowice | Katowice leżą na południu Polski, na Śląsku.
+Rzeszów | Rzeszów leży w południowo-wschodniej Polsce.
+Toruń | Toruń leży w północnej Polsce, nad Wisłą.
+Bydgoszcz | Bydgoszcz leży w północnej Polsce.
+Olsztyn | Olsztyn leży w północno-wschodniej Polsce.
+Kielce | Kielce leżą w południowo-środkowej Polsce.
+Opole | Opole leży w południowo-zachodniej Polsce, nad Odrą.
+Zakopane | Zakopane leży na południu Polski, w Tatrach.
+Częstochowa | Częstochowa leży na południu Polski.
+Nowy Jork | Nowy Jork leży w Stanach Zjednoczonych.
+Barcelona | Barcelona leży w Hiszpanii.
+Mediolan | Mediolan leży we Włoszech.
+Wenecja | Wenecja leży we Włoszech.
+Monachium | Monachium leży w Niemczech.
+Wieża Eiffla | Wieża Eiffla stoi w Paryżu.
+Koloseum | Koloseum stoi w Rzymie.
+Big Ben | Big Ben stoi w Londynie.
+Statua Wolności | Statua Wolności stoi w Nowym Jorku.
+Wawel | Wawel znajduje się w Krakowie.
+Giewont | Giewont znajduje się w Tatrach.
+Mount Everest | Mount Everest znajduje się w Himalajach, w Azji.
+Sahara | Sahara leży w północnej Afryce.
+Antarktyda | Antarktyda leży wokół bieguna południowego.
+Grenlandia | Grenlandia leży w Ameryce Północnej, na dalekiej północy.
+Morze Bałtyckie | Morze Bałtyckie leży na północy Europy.
+Bałtyk | Bałtyk to morze na północy Europy.
+Śląsk | Śląsk leży w południowo-zachodniej Polsce.

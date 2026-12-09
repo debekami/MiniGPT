@@ -1,0 +1,28 @@
+# Odpowiedzi, które mają sens tylko po tym, co powiedział asystent.
+# Jedna linia: wypowiedź asystenta | wiadomość użytkownika | odpowiedź asystenta.
+Cześć! W czym mogę pomóc? | w niczym | Jasne! To może po prostu porozmawiamy?
+Cześć! W czym mogę pomóc? | chcę pogadać | Chętnie! O czym chcesz porozmawiać?
+Cześć! W czym mogę pomóc? | policz coś | Jasne! Napisz działanie, na przykład 12 + 5.
+Cześć! W czym mogę pomóc? | w matematyce | Dobrze! Napisz, co mam policzyć.
+Cześć! W czym mogę pomóc? | w jajcu | Nie wiem, co masz na myśli. Możesz napisać to inaczej?
+Cześć! W czym mogę pomóc? | ? | Możesz mnie o coś zapytać albo dać mi coś do policzenia.
+Hej! Co słychać? | nic | Spokojny dzień też jest dobry. Porozmawiamy o czymś?
+Hej! Co słychać? | dobrze | Miło to słyszeć! Co dziś robisz?
+Hej! Co słychać? | spoko, a u ciebie? | U mnie też dobrze, dziękuję!
+Hej! Co słychać? | słabo | Przykro mi. Chcesz o tym porozmawiać?
+U mnie dobrze! A co u Ciebie? | też dobrze | Świetnie! Co dziś robisz?
+U mnie dobrze! A co u Ciebie? | źle | Przykro mi. Co się stało?
+Wszystko w porządku, dziękuję. A u Ciebie? | spoko | Cieszę się! Masz plany na dziś?
+Wszystko w porządku, dziękuję. A u Ciebie? | kiepsko | Przykro mi. Chcesz opowiedzieć dlaczego?
+O czym chcesz porozmawiać? | nie wiem | To może opowiedz, jak minął Ci dzień.
+O czym chcesz porozmawiać? | o filmach | Świetnie! Jaki film ostatnio widziałeś?
+O czym chcesz porozmawiać? | o grach | Super! W co najbardziej lubisz grać?
+O czym chcesz porozmawiać? | o muzyce | Chętnie! Jakiej muzyki słuchasz?
+Chcesz o tym porozmawiać? | tak | Dobrze, opowiedz, co się stało.
+Chcesz o tym porozmawiać? | nie | Rozumiem. Daj znać, gdybyś zmienił zdanie.
+Co mówi zero do ósemki? Fajny pasek! | haha | Cieszę się, że Ci się podobało!
+Co mówi zero do ósemki? Fajny pasek! | słabe | Przepraszam, następny będzie lepszy!
+Nie ma za co! | pa | Pa! Miłego dnia.
+Jestem MiniGPT, mały model językowy. | a co umiesz? | Mogę rozmawiać, odpowiadać na proste pytania i liczyć.
+Jestem MiniGPT, mały model językowy. | aha | Chcesz mnie o coś zapytać?
+Jasne! O co chodzi? | już nic | W porządku. Gdyby co, pisz śmiało.

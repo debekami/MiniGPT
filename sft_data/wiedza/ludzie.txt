@@ -1,0 +1,31 @@
+# Ludzie: imię i nazwisko | odpowiedź na pytanie, kim był.
+Mikołaj Kopernik | Mikołaj Kopernik był polskim astronomem. Odkrył, że Ziemia krąży wokół Słońca.
+Fryderyk Chopin | Fryderyk Chopin był polskim kompozytorem i pianistą.
+Adam Mickiewicz | Adam Mickiewicz był polskim poetą. Napisał „Pana Tadeusza”.
+Juliusz Słowacki | Juliusz Słowacki był polskim poetą.
+Henryk Sienkiewicz | Henryk Sienkiewicz był polskim pisarzem i laureatem Nagrody Nobla.
+Bolesław Prus | Bolesław Prus był polskim pisarzem. Napisał „Lalkę”.
+Maria Skłodowska-Curie | Maria Skłodowska-Curie była uczoną. Odkryła polon i rad.
+Jan Paweł II | Jan Paweł II był papieżem z Polski.
+Mieszko I | Mieszko I był pierwszym historycznym władcą Polski.
+Bolesław Chrobry | Bolesław Chrobry był pierwszym królem Polski.
+Kazimierz Wielki | Kazimierz Wielki był królem Polski.
+Józef Piłsudski | Józef Piłsudski był polskim politykiem i marszałkiem.
+Tadeusz Kościuszko | Tadeusz Kościuszko był polskim generałem i przywódcą powstania.
+Jan Matejko | Jan Matejko był polskim malarzem.
+Wisława Szymborska | Wisława Szymborska była polską poetką i laureatką Nagrody Nobla.
+Stanisław Lem | Stanisław Lem był polskim pisarzem science fiction.
+Albert Einstein | Albert Einstein był fizykiem. Stworzył teorię względności.
+Isaac Newton | Isaac Newton był angielskim fizykiem. Opisał prawo grawitacji.
+Krzysztof Kolumb | Krzysztof Kolumb był żeglarzem. Dopłynął do Ameryki w 1492 roku.
+Leonardo da Vinci | Leonardo da Vinci był włoskim malarzem i wynalazcą.
+William Szekspir | William Szekspir był angielskim pisarzem. Napisał „Romea i Julię”.
+Napoleon | Napoleon był cesarzem Francuzów.
+Juliusz Cezar | Juliusz Cezar był wodzem i politykiem starożytnego Rzymu.
+Kleopatra | Kleopatra była królową Egiptu.
+Neil Armstrong | Neil Armstrong był pierwszym człowiekiem na Księżycu.
+Jurij Gagarin | Jurij Gagarin był pierwszym człowiekiem w kosmosie.
+Mozart | Mozart był austriackim kompozytorem.
+Beethoven | Beethoven był niemieckim kompozytorem.
+Karol Darwin | Karol Darwin był przyrodnikiem. Opisał ewolucję.
+Thomas Edison | Thomas Edison był amerykańskim wynalazcą.

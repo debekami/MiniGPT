@@ -1,0 +1,2 @@
+# Miesiące: mianownik|miejscownik|narzędnik, rozdzielone średnikiem.
+styczeń|styczniu|styczniem;luty|lutym|lutym;marzec|marcu|marcem;kwiecień|kwietniu|kwietniem;maj|maju|majem;czerwiec|czerwcu|czerwcem;lipiec|lipcu|lipcem;sierpień|sierpniu|sierpniem;wrzesień|wrześniu|wrześniem;październik|październiku|październikiem;listopad|listopadzie|listopadem;grudzień|grudniu|grudniem

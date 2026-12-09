@@ -1,0 +1,2 @@
+# Dni tygodnia: mianownik|miejscownik|narzędnik (po "po" i "przed"), rozdzielone średnikiem.
+poniedziałek|poniedziałku|poniedziałkiem;wtorek|wtorku|wtorkiem;środa|środzie|środą;czwartek|czwartku|czwartkiem;piątek|piątku|piątkiem;sobota|sobocie|sobotą;niedziela|niedzieli|niedzielą

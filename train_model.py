@@ -33,7 +33,8 @@ DATA_PATH = "/kaggle/working/corpus"
 CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2"
 FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT2"
 # FINETUNE_DATASET_ID = "shefowl/polish-sft-synthetic"
-FINETUNE_DATASET_ID = "/kaggle/working/my_sft.jsonl"
+# Plik z repozytorium; można też podać nazwę zbioru z Hugging Face.
+FINETUNE_DATASET_ID = str(Path(__file__).resolve().parent / "sft_data" / "my_sft.jsonl")
 FINETUNE_MAX_EXAMPLES = 5500
 FINETUNE_MAX_TEXT_CHARACTERS = 1_500
 FINETUNE_CONTEXT_LENGTH = 256
@@ -42,7 +43,7 @@ FINETUNE_EPOCHS = 3
 FINETUNE_LEARNING_RATE = 2e-4  # szczyt; potem spada jak w pretrainingu
 FINETUNE_MATH_EXAMPLES = 40_000  # działania z generatora; 0 wyłącza
 FINETUNE_CHAT_REPEATS = 2  # ile razy na epokę powtórzyć rozmowy (więcej = wkuwanie zdań)
-# Sytuacje z src/minigpt/data/intents/ (wiele sformułowań każdej); 0 wyłącza.
+# Sytuacje z sft_data/sytuacje/ (wiele sformułowań każdej); 0 wyłącza.
 FINETUNE_INTENT_REPEATS = 3
 FINETUNE_KNOWLEDGE_REPEATS = 3  # ile razy na epokę powtórzyć wiedzę ogólną; 0 wyłącza
 FINETUNE_MULTI_TURN = 6_000  # rozmowy z kilkoma wiadomościami
@@ -325,8 +326,8 @@ def load_sft_dataset():
     path = Path(FINETUNE_DATASET_ID)
     if not path.exists():
         raise FileNotFoundError(
-            f"Nie znaleziono danych SFT: {path}. Wgraj tam plik my_sft.jsonl "
-            "albo popraw FINETUNE_DATASET_ID."
+            f"Nie znaleziono danych SFT: {path}. Plik my_sft.jsonl powinien "
+            "leżeć w sft_data/ repozytorium; albo popraw FINETUNE_DATASET_ID."
         )
     with path.open(encoding="utf-8-sig") as sft_file:
         return [json.loads(line) for line in sft_file if line.strip()]

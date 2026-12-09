@@ -2,7 +2,7 @@
 
 MiniGPT to edukacyjny model językowy GPT napisany od podstaw. Projekt zawiera własny autograd, transformer, tokenizer BPE, optymalizator AdamW, trening na CPU przez NumPy oraz opcjonalne obliczenia GPU przez CuPy.
 
-Repozytorium zawiera kod, ale nie zawiera modelu, checkpointów, wag ani właściwych datasetów treningowych. Plik `datasets/gollem-corpus-16b-pl_source.txt` jest krótką notatką o źródle i ustawieniach próbkowania, a nie zawartością datasetu. Do korzystania z CLI, API i MiniGPT Studio potrzebujesz własnego, kompatybilnego checkpointu MiniGPT. Projekt nie udostępnia linku ani automatycznego mechanizmu pobierania modelu.
+Repozytorium zawiera kod i dane do fine-tuningu (`sft_data/`), ale nie zawiera modelu, checkpointów, wag ani korpusu pretrainingu. Plik `datasets/gollem-corpus-16b-pl_source.txt` jest krótką notatką o źródle i ustawieniach próbkowania, a nie zawartością datasetu. Do korzystania z CLI, API i MiniGPT Studio potrzebujesz własnego, kompatybilnego checkpointu MiniGPT. Projekt nie udostępnia linku ani automatycznego mechanizmu pobierania modelu.
 
 ## Wymagania
 
@@ -85,9 +85,17 @@ Tryb `continue` wczytuje checkpoint bazowy i stan optymalizatora, jeśli są dos
 python train_model.py finetune
 ```
 
-Aktualny `train_model.py` oczekuje dla SFT lokalnego pliku JSONL ze ścieżki `/kaggle/working/my_sft.jsonl`; nie pobiera automatycznie datasetu z Hugging Face. Wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv2` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv2_SFT2` (`FINETUNE_CHECKPOINT_PATH`). Są to ścieżki środowiska Kaggle, a nie pliki dostarczane w repozytorium. Dane i model bazowy trzeba przygotować osobno.
+Wszystkie dane SFT pisane ręcznie leżą w repozytorium w folderze `sft_data/` (opis niżej), więc na Kaggle nie trzeba ich wgrywać osobno. Skrypt wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv2` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv2_SFT2` (`FINETUNE_CHECKPOINT_PATH`). Są to ścieżki środowiska Kaggle; model bazowy trzeba przygotować osobno.
 
-Oprócz rozmów z pliku JSONL skrypt dokłada do zbioru SFT przykłady z generatorów w `src/minigpt/data/`: działania matematyczne (`FINETUNE_MATH_EXAMPLES`), wiedzę ogólną (`FINETUNE_KNOWLEDGE_REPEATS`) i rozmowy wieloturowe (`FINETUNE_MULTI_TURN`). Ustawienie `0` wyłącza dany generator. Rozmowy codzienne pochodzą też z plików w `src/minigpt/data/intents/` (`FINETUNE_INTENT_REPEATS`): każda sytuacja — smutek, sukces, pożegnanie, pytania o model — jest tam zapisana wieloma sformułowaniami, z odpowiedziami pasującymi do każdego z nich. Część sformułowań każdej sytuacji trafia tylko do walidacji, więc ocena epoki sprawdza, czy model rozumie sytuację, a nie tylko zapamiętane zdanie. Nowe sytuacje dopisuje się jako blok: linia wiadomości i linia odpowiedzi, rozdzielone ` | `. Kod `InstructionDataset` przetwarza przykłady `user`/`assistant` i odrzuca te, które nie mieszczą się w kontekście. Po zakończeniu fine-tuningu skrypt uruchamia ocenę modelu na pytaniach z `evaluation/questions.jsonl`.
+| Plik lub folder w `sft_data/` | Zawartość | Ustawienie |
+| --- | --- | --- |
+| `my_sft.jsonl` | rozmowy `{"prompt", "answer"}` | `FINETUNE_DATASET_ID`, `FINETUNE_CHAT_REPEATS` |
+| `rozmowy/krotkie.txt` | krótkie wiadomości: „hej”, „ok”, „dzięki”, „pa” | zawsze |
+| `rozmowy/odpowiedzi_na_odpowiedz.txt` | odpowiedzi na wypowiedź asystenta | `FINETUNE_MULTI_TURN` |
+| `sytuacje/*.txt` | sytuacje (smutek, sukces, pytania o model…) w wielu sformułowaniach | `FINETUNE_INTENT_REPEATS` |
+| `wiedza/*.txt` | kraje, miejsca, zwierzęta, słówka, fakty | `FINETUNE_KNOWLEDGE_REPEATS` |
+
+Każdy plik zaczyna się komentarzem (`#`) z opisem formatu. Kod w `src/minigpt/data/` tylko zamienia te dane na przykłady treningowe: układa pytania o fakty z szablonów, dodaje warianty pisowni („czesc”, bez kropki) i rozmowy wieloturowe, a działania matematyczne (`FINETUNE_MATH_EXAMPLES`) generuje sam, bo wyniki muszą być policzone. Ustawienie `0` wyłącza dany rodzaj danych. W plikach sytuacji część sformułowań każdej sytuacji trafia tylko do walidacji, więc ocena epoki sprawdza, czy model rozumie sytuację, a nie tylko zapamiętane zdanie. Pytania z `evaluation/questions.jsonl` nigdy nie trafiają do treningu. Kod `InstructionDataset` przetwarza przykłady `user`/`assistant` i odrzuca te, które nie mieszczą się w kontekście. Po zakończeniu fine-tuningu skrypt uruchamia ocenę modelu na pytaniach z `evaluation/questions.jsonl`.
 
 Opcja `--profile-batches` mierzy przygotowanie i czas `train_step` dla pierwszych batchy:
 
@@ -283,7 +291,8 @@ tests/             testy jednostkowe
 experiments/       małe eksperymenty edukacyjne
 evaluation/        pytania kontrolne do oceny modelu po treningu
 frontend/          MiniGPT Studio (React + Vite)
-datasets/          lokalne dane i cache; w repo jest tylko notatka o źródle GoLLeM
+sft_data/          dane do fine-tuningu pisane ręcznie (rozmowy, sytuacje, fakty)
+datasets/          lokalne dane i cache pretrainingu; w repo jest tylko notatka o źródle GoLLeM
 checkpoints/       lokalne checkpointy; nie są publikowane w repo
 train_model.py     punkt wejścia do pretrainingu i SFT
 ```
@@ -296,6 +305,6 @@ pytest tests/ -q
 
 ## Dane i licencje
 
-Kod pretrainingu pobiera strumieniowo próbkę z konfiguracji `default` zbioru GoLLeM. Aktualny kod SFT oczekuje lokalnego pliku JSONL; nie dostarcza go ani nie pobiera automatycznie. Korpusy, cache, datasety SFT, checkpointy i wagi nie są częścią repozytorium. Przed rozpowszechnianiem danych lub checkpointów sprawdź warunki źródeł, z których pochodzą.
+Kod pretrainingu pobiera strumieniowo próbkę z konfiguracji `default` zbioru GoLLeM. Dane SFT w `sft_data/` są częścią repozytorium; część z nich powstała z pomocą modeli AI. Korpusy pretrainingu, cache, checkpointy i wagi nie są częścią repozytorium. Przed rozpowszechnianiem danych lub checkpointów sprawdź warunki źródeł, z których pochodzą.
 
 Kod projektu jest udostępniony na licencji MIT — szczegóły w pliku [`LICENSE`](LICENSE).
