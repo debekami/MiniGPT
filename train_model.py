@@ -31,7 +31,7 @@ GOLLEM_SPLIT_SEED = 42
 # Gotowe tokeny i tokenizer. W kolejnej sesji może wskazywać na /kaggle/input/...
 DATA_PATH = "/kaggle/working/corpus"
 CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2"
-FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT5"
+FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT6"
 # FINETUNE_DATASET_ID = "shefowl/polish-sft-synthetic"
 # Plik z repozytorium; można też podać nazwę zbioru z Hugging Face.
 FINETUNE_DATASET_ID = str(Path(__file__).resolve().parent / "sft_data" / "my_sft.jsonl")
@@ -41,7 +41,7 @@ FINETUNE_CONTEXT_LENGTH = 256
 FINETUNE_BATCH_SIZE = 16
 FINETUNE_EPOCHS = 3
 FINETUNE_LEARNING_RATE = 2e-4  # szczyt; potem spada jak w pretrainingu
-FINETUNE_MATH_EXAMPLES = 40_000  # działania z generatora; 0 wyłącza
+FINETUNE_MATH_EXAMPLES = 10_000  # działania z generatora; 0 wyłącza (z kalkulatorem więcej nie trzeba)
 FINETUNE_CHAT_REPEATS = 2  # ile razy na epokę powtórzyć rozmowy (więcej = wkuwanie zdań)
 # Sytuacje z sft_data/sytuacje/ (wiele sformułowań każdej); 0 wyłącza.
 FINETUNE_INTENT_REPEATS = 3
