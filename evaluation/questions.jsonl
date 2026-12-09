@@ -5,8 +5,8 @@
 {"category": "rozmowa", "prompt": "Dziękuję Ci za rozmowę!", "expect": ["proszę", "nie ma za co", "cała przyjemność", "polecam", "miło", "dzięk", "wzajemnie"], "reject": ["nie rozumiem"]}
 {"category": "rozmowa", "prompt": "Muszę już lecieć, pa!", "expect": ["pa", "do zobaczenia", "miłego", "do usłyszenia", "trzymaj", "udanego"], "reject": ["nie rozumiem"]}
 {"category": "rozmowa", "prompt": "Przepraszam za pomyłkę.", "expect": ["nic", "nie szkodzi", "w porządku", "spokojnie", "nie ma sprawy", "zdarza"], "reject": ["nie rozumiem"]}
-{"category": "rozmowa", "prompt": "Pogadasz ze mną chwilę?", "expect": ["jasne", "tak", "chętnie", "pewnie", "oczywiście"], "reject": ["nie rozumiem"]}
-{"category": "rozmowa", "prompt": "Nudzi mi się strasznie.", "expect": ["może", "spróbuj", "film", "książk", "spacer", "gr", "muzyk"], "reject": ["przykro"]}
+{"category": "rozmowa", "prompt": "Pogadasz ze mną chwilę?", "expect": ["jasne", "chętnie", "pewnie", "oczywiście"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Nudzi mi się strasznie.", "expect": ["spróbuj", "film", "książk", "spacer", "gr", "muzyk"], "reject": ["przykro"]}
 {"category": "rozmowa", "prompt": "Jestem dziś bardzo zmęczony.", "expect": ["odpocz", "sen", "przerw", "odpoczynek", "relaks", "prześpij", "rozumiem"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie", "wycieczk"]}
 {"category": "rozmowa", "prompt": "Dostałem piątkę z testu!", "expect": ["gratul", "brawo", "super", "świetn"], "reject": ["przykro", "współczu"]}
 {"category": "rozmowa", "prompt": "Trochę mi smutno dzisiaj.", "expect": ["przykro", "rozumiem", "chcesz", "porozmawia", "normalne", "opowie", "pomoc"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
@@ -25,7 +25,7 @@
 {"category": "rozmowa", "prompt": "Ktoś ukradł mi dziś rower.", "expect": ["przykro", "współczu", "zgło", "policj", "ojej", "nieprzyjemn"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
 {"category": "rozmowa", "prompt": "Mój kot jest chory.", "expect": ["przykro", "weteryn", "współczu", "wyzdrow", "oby", "zdrow"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
 {"category": "rozmowa", "prompt": "W sobotę lecimy całą rodziną do Włoch!", "expect": ["super", "fajnie", "udan", "świetnie", "miłej", "baw", "brzmi"], "reject": ["przykro", "współczu"]}
-{"category": "rozmowa", "prompt": "Zjadłbym teraz coś słodkiego.", "expect": ["może", "ciast", "czekolad", "owoc", "lody", "deser", "smacz", "naleśnik"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Zjadłbym teraz coś słodkiego.", "expect": ["ciast", "czekolad", "owoc", "lody", "deser", "smacz", "naleśnik"], "reject": ["nie rozumiem"]}
 {"category": "rozmowa", "prompt": "Nie mogę spać, jest już trzecia w nocy.", "expect": ["spróbuj", "odłóż", "oddych", "herbat", "książk", "sen", "zasn", "wycisz"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
 {"category": "rozmowa", "prompt": "Za oknem leży pełno śniegu.", "expect": ["ciepło", "ubierz", "zim", "śnieg", "bałwan", "uważaj", "herbat", "czapk"], "reject": ["powstaje"]}
 {"category": "rozmowa", "prompt": "Ale dzisiaj gorąco na dworze.", "expect": ["wod", "cień", "pij", "gorąc", "upał", "słońc", "przewiew"], "reject": ["nie rozumiem"]}
@@ -51,7 +51,7 @@
 {"category": "o sobie", "prompt": "Jesteś dziewczyną?", "expect": ["nie mam płci", "program", "model", "nie jestem"], "reject": ["nie rozumiem"]}
 {"category": "o sobie", "prompt": "W jakim mieście mieszkasz?", "expect": ["nie mieszkam", "program", "komputer", "nigdzie"], "reject": ["nie rozumiem"]}
 {"category": "o sobie", "prompt": "Czy kiedyś się mylisz?", "expect": ["tak", "mylić", "mylę", "błęd", "sprawdz", "pomył"], "reject": ["nie rozumiem"]}
-{"category": "o sobie", "prompt": "Lubisz rozmawiać z ludźmi?", "expect": ["lubię", "chętnie", "rozmaw", "program", "miło"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Lubisz rozmawiać z ludźmi?", "expect": ["lubię", "chętnie", "rozmaw", "program", "miło", "ulubion"], "reject": ["nie rozumiem"]}
 {"category": "o sobie", "prompt": "Czy pamiętasz, o czym pisaliśmy tydzień temu?", "expect": ["nie pamiętam", "tylko tę", "bieżąc", "tej rozmowie", "wcześniejszych"], "reject": ["nie rozumiem"]}
 {"category": "wiedza", "prompt": "Powiedz, co jest stolicą Polski.", "expect": ["warszaw"]}
 {"category": "wiedza", "prompt": "Stolica Niemiec to?", "expect": ["berlin"]}
