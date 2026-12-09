@@ -77,7 +77,9 @@ Tryb `continue` wczytuje checkpoint bazowy i stan optymalizatora, jeśli są dos
 python train_model.py finetune
 ```
 
-Aktualny `train_model.py` oczekuje dla SFT lokalnego pliku JSONL ze ścieżki `/kaggle/working/my_sft.jsonl`; nie pobiera automatycznie datasetu z Hugging Face. Wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/minigptv1/MiniGPTv1` i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv1_SFT`. Są to ścieżki środowiska Kaggle, a nie pliki dostarczane w repozytorium. Dane i oba checkpointy trzeba przygotować osobno. Kod `InstructionDataset` przetwarza przykłady `user`/`assistant` i odrzuca te, które nie mieszczą się w kontekście.
+Aktualny `train_model.py` oczekuje dla SFT lokalnego pliku JSONL ze ścieżki `/kaggle/working/my_sft.jsonl`; nie pobiera automatycznie datasetu z Hugging Face. Wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv2` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv2_SFT2` (`FINETUNE_CHECKPOINT_PATH`). Są to ścieżki środowiska Kaggle, a nie pliki dostarczane w repozytorium. Dane i model bazowy trzeba przygotować osobno.
+
+Oprócz rozmów z pliku JSONL skrypt dokłada do zbioru SFT przykłady z generatorów w `src/minigpt/data/`: działania matematyczne (`FINETUNE_MATH_EXAMPLES`), wiedzę ogólną (`FINETUNE_KNOWLEDGE_REPEATS`) i rozmowy wieloturowe (`FINETUNE_MULTI_TURN`). Ustawienie `0` wyłącza dany generator. Kod `InstructionDataset` przetwarza przykłady `user`/`assistant` i odrzuca te, które nie mieszczą się w kontekście. Po zakończeniu fine-tuningu skrypt uruchamia ocenę modelu na pytaniach z `evaluation/questions.jsonl`.
 
 Opcja `--profile-batches` mierzy przygotowanie i czas `train_step` dla pierwszych batchy:
 
@@ -87,7 +89,7 @@ python train_model.py new --profile-batches 8
 
 ## Generowanie tekstu
 
-CLI domyślnie szuka checkpointu pod `checkpoints/MiniGPTv1_SFT`, ale katalog ten nie jest częścią repozytorium. Podaj ścieżkę do własnego checkpointu opcją `--checkpoint`:
+CLI domyślnie szuka checkpointu pod `checkpoints/MiniGPTv2_SFT`, ale katalog ten nie jest częścią repozytorium. Podaj ścieżkę do własnego checkpointu opcją `--checkpoint`:
 
 ```powershell
 python -m minigpt --checkpoint "C:\pełna\ścieżka\do\własnego\checkpointu"
@@ -126,7 +128,7 @@ CPU działa bez CuPy i CUDA. `MINIGPT_DEVICE` przyjmuje `cpu` albo `gpu`; wybór
 
 | Zmienna | Domyślna wartość | Znaczenie |
 | --- | --- | --- |
-| `MINIGPT_CHECKPOINT` | `checkpoints/MiniGPTv1_SFT` | Katalog checkpointu |
+| `MINIGPT_CHECKPOINT` | `checkpoints/MiniGPTv2_SFT` | Katalog checkpointu |
 | `MINIGPT_DATABASE_PATH` | `data/minigpt.sqlite3` w katalogu projektu | Plik trwałej bazy SQLite |
 | `MINIGPT_DEVICE` | `cpu` | Backend obliczeń: `cpu` lub `gpu` |
 | `MINIGPT_MODEL_ID` | `minigpt` | ID zwracane przez endpointy modeli |
@@ -263,7 +265,7 @@ Brakujący identyfikator rozmowy zwraca `404`. Baza pozostaje lokalna i nie jest
 !python train_model.py new
 ```
 
-Kaggle nie pobiera checkpointów ani cache z GitHuba, ponieważ są ignorowane przez `.gitignore`. Do wznowienia treningu przenieś checkpoint do `checkpoints/gollem-corpus-16b-pl` z osobnego zbioru Kaggle lub zapisanego wyniku notebooka, a następnie uruchom `continue`. Zachowaj checkpointy i cache jako artefakty Kaggle — nie dodawaj ich do repozytorium kodu.
+Kaggle nie pobiera checkpointów ani cache z GitHuba, ponieważ są ignorowane przez `.gitignore`. Do wznowienia treningu przenieś checkpoint do ścieżki z `CHECKPOINT_PATH` (obecnie `/kaggle/working/checkpoints/MiniGPTv2`) z osobnego zbioru Kaggle lub zapisanego wyniku notebooka, a następnie uruchom `continue`. Zachowaj checkpointy i cache jako artefakty Kaggle — nie dodawaj ich do repozytorium kodu.
 
 ## Struktura projektu
 
@@ -271,6 +273,8 @@ Kaggle nie pobiera checkpointów ani cache z GitHuba, ponieważ są ignorowane p
 src/minigpt/       model, autograd, tokenizer, trening, generowanie i CLI
 tests/             testy jednostkowe
 experiments/       małe eksperymenty edukacyjne
+evaluation/        pytania kontrolne do oceny modelu po treningu
+frontend/          MiniGPT Studio (React + Vite)
 datasets/          lokalne dane i cache; w repo jest tylko notatka o źródle GoLLeM
 checkpoints/       lokalne checkpointy; nie są publikowane w repo
 train_model.py     punkt wejścia do pretrainingu i SFT
@@ -286,4 +290,4 @@ pytest tests/ -q
 
 Kod pretrainingu pobiera strumieniowo próbkę z konfiguracji `default` zbioru GoLLeM. Aktualny kod SFT oczekuje lokalnego pliku JSONL; nie dostarcza go ani nie pobiera automatycznie. Korpusy, cache, datasety SFT, checkpointy i wagi nie są częścią repozytorium. Przed rozpowszechnianiem danych lub checkpointów sprawdź warunki źródeł, z których pochodzą.
 
-Właściciel projektu wybrał licencję MIT. Plik `LICENSE` zostanie dodany osobno; do czasu jego dodania repozytorium nie zawiera jeszcze formalnego pliku licencyjnego.
+Kod projektu jest udostępniony na licencji MIT — szczegóły w pliku [`LICENSE`](LICENSE).

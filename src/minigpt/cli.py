@@ -8,7 +8,7 @@ from minigpt.conversation import (
 )
 
 
-DEFAULT_CHECKPOINT = "checkpoints/MiniGPTv1_SFT"
+DEFAULT_CHECKPOINT = "checkpoints/MiniGPTv2_SFT"
 
 
 def build_parser():

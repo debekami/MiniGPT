@@ -239,7 +239,7 @@ class ApiTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             settings = AppSettings.from_env()
 
-        self.assertEqual(settings.checkpoint, Path("checkpoints/MiniGPTv1_SFT"))
+        self.assertEqual(settings.checkpoint, Path("checkpoints/MiniGPTv2_SFT"))
         self.assertEqual(settings.database_path, DEFAULT_DATABASE_PATH)
         self.assertEqual(settings.device, "cpu")
         self.assertEqual(settings.model_id, "minigpt")
