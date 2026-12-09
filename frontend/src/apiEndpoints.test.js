@@ -13,6 +13,7 @@ const expectedRoutes = [
   ['PATCH', '/api/conversations/{id}'],
   ['DELETE', '/api/conversations/{id}'],
   ['POST', '/api/conversations/{id}/chat'],
+  ['POST', '/api/conversations/{id}/stop'],
   ['GET', '/api/usage'],
 ];
 

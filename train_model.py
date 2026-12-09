@@ -1,5 +1,6 @@
 import argparse
 import json
+import random
 import re
 import sys
 import time
@@ -26,7 +27,7 @@ GOLLEM_SPLIT_SEED = 42
 # Gotowe tokeny i tokenizer. W kolejnej sesji może wskazywać na /kaggle/input/...
 DATA_PATH = "/kaggle/working/corpus"
 CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2"
-FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT"
+FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT2"
 # FINETUNE_DATASET_ID = "shefowl/polish-sft-synthetic"
 FINETUNE_DATASET_ID = "/kaggle/working/my_sft.jsonl"
 FINETUNE_MAX_EXAMPLES = 5500
@@ -35,8 +36,10 @@ FINETUNE_CONTEXT_LENGTH = 256
 FINETUNE_BATCH_SIZE = 16
 FINETUNE_EPOCHS = 3
 FINETUNE_LEARNING_RATE = 2e-4  # szczyt; potem spada jak w pretrainingu
-FINETUNE_MATH_EXAMPLES = 30_000  # działania z generatora; 0 wyłącza
+FINETUNE_MATH_EXAMPLES = 40_000  # działania z generatora; 0 wyłącza
 FINETUNE_CHAT_REPEATS = 4  # ile razy na epokę powtórzyć rozmowy
+FINETUNE_KNOWLEDGE_REPEATS = 3  # ile razy na epokę powtórzyć wiedzę ogólną; 0 wyłącza
+FINETUNE_MULTI_TURN = 6_000  # rozmowy z kilkoma wiadomościami
 FINETUNE_PATIENCE = 2
 
 VOCAB_SIZE = 4096  # razem z EOS
@@ -71,6 +74,8 @@ from minigpt.data.corpus import (
 )
 from minigpt.data.dataloader import DataLoader
 from minigpt.data.dataset import TextDataset
+from minigpt.data.chat_sft import key, multi_turn_rows, small_talk_rows, vary_prompt
+from minigpt.data.knowledge_sft import knowledge_rows
 from minigpt.data.math_sft import generate_math_rows, is_held_out
 from minigpt.generation.generator import generate
 from minigpt.models.gpt import GPT
@@ -284,21 +289,74 @@ def is_held_out_row(row):
     return bool(match) and is_held_out(match[2], int(match[1]), int(match[3]))
 
 def mix_sft_rows(chat_rows):
-    """Split conversations and add arithmetic; return (training, validation)."""
-    # All rows with one prompt go to the same side.
-    prompts = sorted({row["prompt"].casefold() for row in chat_rows})
+    """Return (training, chat validation, arithmetic validation) rows."""
+    # All spellings of one prompt go to the same side. Everyday messages are
+    # too important to be held out.
+    small_talk = small_talk_rows()
+    knowledge, knowledge_validation = [], []
+    if FINETUNE_KNOWLEDGE_REPEATS:
+        from minigpt import evaluation
+
+        knowledge, knowledge_validation = knowledge_rows(excluded=[
+            row["prompt"] for row in
+            evaluation.load_questions(evaluation.DEFAULT_QUESTIONS) + small_talk
+        ])
+    # A question taught here must not get another answer from my_sft.jsonl.
+    essential = {
+        key(row["prompt"]) for row in small_talk + knowledge + knowledge_validation
+    }
+    prompts = sorted({key(row["prompt"]) for row in chat_rows} - essential)
     np.random.default_rng(42).shuffle(prompts)
     validation_prompts = set(prompts[:max(1, len(prompts) // 10)])
-    training, validation = [], []
+    rng = random.Random(42)
+    single, training, chat_validation, math_validation = list(small_talk), [], [], []
     for row in chat_rows:
-        if row["prompt"].casefold() in validation_prompts:
-            validation.append(row)
-        elif not is_held_out_row(row):
-            training.extend([row] * max(1, FINETUNE_CHAT_REPEATS))
+        prompt = key(row["prompt"])
+        if prompt in validation_prompts:
+            chat_validation.append(row)
+        elif prompt not in essential and not is_held_out_row(row):
+            single.append(row)
+    for row in single:
+        # Once as it is, then the way people really type.
+        training.append(row)
+        for _ in range(FINETUNE_CHAT_REPEATS - 1):
+            training.append({**row, "prompt": vary_prompt(row["prompt"], rng)})
+    for row in knowledge:
+        training.append(row)
+        for _ in range(FINETUNE_KNOWLEDGE_REPEATS - 1):
+            training.append({**row, "prompt": vary_prompt(row["prompt"], rng)})
+    chat_validation += knowledge_validation
+    history = list(training)
     if FINETUNE_MATH_EXAMPLES:
-        training += generate_math_rows(FINETUNE_MATH_EXAMPLES, seed=42)
-        validation += generate_math_rows(len(validation), seed=43, held_out=True)
-    return training, validation
+        math_rows = generate_math_rows(FINETUNE_MATH_EXAMPLES, seed=42)
+        training += math_rows
+        math_validation = generate_math_rows(800, seed=43, held_out=True)
+        # Tables are never held out; they would only raise the score.
+        math_validation = [r for r in math_validation if not re.search(r"[*/]", r["answer"])]
+        history += math_rows[:2_000]
+    if FINETUNE_MULTI_TURN:
+        # Small talk is what people mix into a conversation.
+        training += multi_turn_rows(
+            history + small_talk * 6, FINETUNE_MULTI_TURN, seed=44
+        )
+    return training, chat_validation, math_validation
+
+
+def answer_accuracy(model, loader):
+    """Return (token accuracy, share of answers right from start to end)."""
+    from minigpt.autograd.grad_mode import no_grad
+
+    tokens = right_tokens = answers = right_answers = 0
+    model.set_training(False)
+    with no_grad():
+        for inputs, targets, mask in loader:
+            right = model(inputs).data.argmax(axis=-1) == targets
+            active = mask > 0
+            tokens += int(active.sum())
+            right_tokens += int((right & active).sum())
+            answers += len(inputs)
+            right_answers += int((right | ~active).all(axis=1).sum())
+    return right_tokens / tokens, right_answers / answers
 
 def run_finetune():
     run_started = time.perf_counter()
@@ -366,7 +424,7 @@ def run_finetune():
         raise ValueError("Zbiór musi zawierać co najmniej dwa przykłady")
 
     with measure_time("podział przykładów SFT na train/val"):
-        training_rows, validation_rows = mix_sft_rows(rows)
+        training_rows, chat_rows, math_rows = mix_sft_rows(rows)
 
     with measure_time("wczytanie bazowego checkpointu"):
         model, tokenizer = load_checkpoint(CHECKPOINT_PATH)
@@ -387,10 +445,18 @@ def run_finetune():
             model.context_length,
         )
         validation_dataset = InstructionDataset(
-            validation_rows,
+            chat_rows + math_rows,
             tokenizer,
             model.context_length,
         )
+        # Scored apart: one mixed loss once picked the epoch that could not count.
+        score_loaders = [
+            InstructionDataLoader(
+                InstructionDataset(part, tokenizer, model.context_length),
+                FINETUNE_BATCH_SIZE, shuffle=False, use_gpu=USE_GPU,
+            )
+            for part in (chat_rows, math_rows)
+        ]
     if not training_dataset or not validation_dataset:
         raise ValueError("Nie udało się przygotować przykładów SFT")
 
@@ -430,6 +496,16 @@ def run_finetune():
         f"{training_dataset.dropped_answers + validation_dataset.dropped_answers}"
     )
 
+    def epoch_score():
+        chat = answer_accuracy(model, score_loaders[0])[0]
+        if not len(score_loaders[1]):
+            return chat, f"Ocena epoki | rozmowy: {chat:.1%} tokenów"
+        math = answer_accuracy(model, score_loaders[1])[1]
+        return (chat + math) / 2, (
+            f"Ocena epoki | rozmowy: {chat:.1%} tokenów | "
+            f"nowe działania: {math:.1%} dobrze"
+        )
+
     trainer = GPTTrainer(model, optimizer, max_grad_norm=MAX_GRAD_NORM)
     with measure_time("trening SFT wraz z walidacją i checkpointami", sync_gpu=True):
         history = trainer.fit(
@@ -449,15 +525,17 @@ def run_finetune():
                 },
                 peak=FINETUNE_LEARNING_RATE,
             ),
+            epoch_score=epoch_score,
         )
 
     print(f"Najlepsza epoka: {history.get('best_epoch')}")
-    print(f"Najlepszy val loss: {history.get('best_val_loss')}")
 
     with measure_time("wczytanie najlepszego checkpointu SFT"):
         model, tokenizer = load_checkpoint(FINETUNE_CHECKPOINT_PATH)
     print("\nPrzykładowe odpowiedzi:")
-    for question in ("Cześć!", "Kim jesteś?", "Ile to 12 + 7?", "Ile to 6 * 8?"):
+    for question in (
+        "siema", "czesc", "Kim jesteś?", "w jajcu", "?", "Gdzie leży Polska?", "2+2", "Ile to 12 + 7?", "Ile to 6 * 8?",
+    ):
         prompt = f"<|user|>: {question}\n<|assistant|>:"
         answer = generate(
             model,
@@ -467,7 +545,12 @@ def run_finetune():
             repetition_penalty=1.3,
         )[len(prompt):]
         print(f"  {question} -> {answer.strip()}")
-    print(f"Pełna ocena: python -m minigpt.evaluation --checkpoint {FINETUNE_CHECKPOINT_PATH} --device gpu")
+    from minigpt import evaluation
+
+    evaluation.main([
+        "--checkpoint", FINETUNE_CHECKPOINT_PATH,
+        "--device", "gpu" if USE_GPU else "cpu",
+    ])
     print(f"Czas całego fine-tuningu: {format_time(time.perf_counter() - run_started)}")
 
 def build_parser():

@@ -39,6 +39,21 @@ test('Composer accepts input and submits it once', async () => {
   assert.equal(input.value, '');
 });
 
+test('Stop button appears only while the model is answering', () => {
+  let stops = 0;
+  const show = (props) => React.createElement(MessageList, {
+    messages: [{ id: 1, role: 'user', content: 'Hej' }], modelName: 'm', onSuggestion: noop,
+    onStop: () => { stops += 1; }, isSending: false, ...props,
+  });
+  const view = render(show());
+  assert.equal(screen.queryByRole('button', { name: 'Stop' }), null);
+  view.rerender(show({ isSending: true, streamingText: 'Cześć' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+  assert.equal(stops, 1);
+  view.rerender(show({ isSending: true, isStopping: true }));
+  assert.equal(screen.getByRole('button', { name: 'Zatrzymuję…' }).disabled, true);
+});
+
 test('Composer is disabled during an in-flight operation and retains text after failure', async () => {
   let sendCount = 0;
   const pending = new Promise((resolve) => { globalThis.finishComposerSend = resolve; });

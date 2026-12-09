@@ -97,16 +97,18 @@ def generate_math_rows(count: int, seed: int = 42, held_out: bool = False) -> li
     rows = []
     while len(rows) < count:
         kind = rng.random()
-        if kind < 0.08:
-            sign, limit, build = rng.choice("+-"), 20, _story
-        elif kind < 0.26:
+        # Subtraction and long numbers are the hardest, so they come most often.
+        plus_minus = rng.choices("+-", weights=(4, 6))[0]
+        if kind < 0.06:
+            sign, limit, build = plus_minus, 20, _story
+        elif kind < 0.16:
             sign, limit, build = rng.choice("*/"), 10, _plain
-        elif kind < 0.36:
-            sign, limit, build = rng.choice("+-"), 20, _plain
-        elif kind < 0.78:
-            sign, limit, build = rng.choice("+-"), 100, _plain
+        elif kind < 0.26:
+            sign, limit, build = plus_minus, 20, _plain
+        elif kind < 0.58:
+            sign, limit, build = plus_minus, 100, _plain
         else:
-            sign, limit, build = rng.choice("+-"), 1000, _plain
+            sign, limit, build = plus_minus, 1000, _plain
         a, b = _draw(rng, sign, limit)
         if sign in "+-" and is_held_out(sign, a, b) != held_out:
             continue

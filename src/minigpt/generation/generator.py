@@ -30,12 +30,13 @@ def generate(
     temperature: float = 0.0,
     top_k: int | None = None,
     repetition_penalty: float = 1.0,
-    on_text: Callable[[str], None] | None = None,
+    on_text: Callable[[str], bool | None] | None = None,
 ):
     """Return the prompt with its continuation.
 
     ``on_text`` is called after every new token with the whole continuation so
     far. Its last character can be incomplete (U+FFFD) until the next token.
+    Returning True from it ends the generation there.
     """
     if isinstance(max_new_tokens, bool) or not isinstance(max_new_tokens, numbers.Integral):
         raise ValueError("max_new_tokens must be a non-negative integer")
@@ -105,8 +106,10 @@ def generate(
                     tokenizer.decode([next_token]).strip().isdigit()
                 ):
                     penalized.append(next_token)
-                if on_text is not None:
-                    on_text(tokenizer.decode(generated[prompt_length:]))
+                if on_text is not None and on_text(
+                    tokenizer.decode(generated[prompt_length:])
+                ) is True:
+                    break
     finally:
         for block, training in zip(blocks, training_states):
             if training is not None:

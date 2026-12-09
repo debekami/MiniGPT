@@ -47,6 +47,35 @@ async function withHook(fetchMock, run) {
   }
 }
 
+test('stopping before the first word gives the message back without an error', async () => {
+  const chat = deferred();
+  const calls = [];
+  await withHook(async (path) => {
+    calls.push(path);
+    if (path === '/api/conversations') return jsonResponse({ data: [{ id: 'A', title: 'Rozmowa A' }] });
+    if (path === '/api/conversations/A') return jsonResponse(conversation('A'));
+    if (path === '/api/conversations/A/chat') return chat.promise;
+    if (path === '/api/conversations/A/stop') {
+      chat.resolve(jsonResponse({ detail: 'Generation stopped' }, 499));
+      return { ok: true, status: 204 };
+    }
+    throw new Error(`Unexpected request: ${path}`);
+  }, async (result) => {
+    await act(async () => { await result.current.openConversation('A'); });
+    await act(async () => { await result.current.stopGeneration(); });
+    assert.ok(!calls.includes('/api/conversations/A/stop'));
+    let sending;
+    await act(async () => { sending = result.current.sendMessage('Hej'); });
+    let sent;
+    await act(async () => { await result.current.stopGeneration(); sent = await sending; });
+    assert.equal(sent, false);
+    assert.equal(result.current.error, '');
+    assert.equal(result.current.isSending, false);
+    assert.equal(result.current.isStopping, false);
+    assert.equal(result.current.messages.length, 1);
+  });
+});
+
 test('opening one conversation returns the tagged current result and applies its history', async () => {
   await withHook(async (path) => {
     if (path === '/api/conversations') return jsonResponse({ data: [{ id: 'A', title: 'Rozmowa A' }] });

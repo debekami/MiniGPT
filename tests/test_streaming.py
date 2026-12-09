@@ -9,11 +9,13 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import numpy as np
 from fastapi.testclient import TestClient
 
 from minigpt.api.app import create_app
 from minigpt.api.settings import AppSettings
 from minigpt.conversation import extract_assistant_response, visible_partial_answer
+from minigpt.generation.generator import generate
 from minigpt.runtime import GenerationConfig
 
 STREAM = {"Accept": "application/x-ndjson"}
@@ -36,8 +38,8 @@ class FakeRuntime:
         text = ""
         for piece in self.pieces:
             text += piece
-            if on_text is not None:
-                on_text(text)
+            if on_text is not None and on_text(text) is True:
+                break
             if self.wait is not None and not self.wait.wait(5):
                 raise TimeoutError
         if self.failure is not None:
@@ -156,6 +158,59 @@ class StreamingApiTests(unittest.TestCase):
         self.assertTrue(seen.is_set())
         self.assertEqual([e["type"] for e in self.lines(response)],
                          ["delta", "delta", "done"])
+
+    def stop_after_first_piece(self, pieces):
+        runtime = FakeRuntime(pieces)
+        client = self.open(runtime)
+        generate = runtime.generate_text
+
+        def stopping(prompt, generation=None, on_text=None):
+            def stop_then_report(text):
+                # As if the user clicked while the model was writing.
+                self.assertEqual(client.post(self.path + "/stop").status_code, 204)
+                return on_text(text)
+
+            return generate(prompt, generation, stop_then_report)
+
+        runtime.generate_text = stopping
+        return client, client.post(self.path + "/chat", json={"message": "P"}, headers=STREAM)
+
+    def test_stopping_saves_what_was_written(self):
+        client, response = self.stop_after_first_piece([" Pierwsze\ufffd", " drugie"])
+        self.assertEqual([e["type"] for e in self.lines(response)], ["delta", "done"])
+        saved = client.get(self.path).json()["messages"]
+        self.assertEqual([m["content"] for m in saved], ["P", "Pierwsze"])
+        self.assertGreater(client.get("/api/usage").json()["total"]["total_tokens"], 0)
+
+    def test_stopping_before_any_text_saves_nothing(self):
+        client, response = self.stop_after_first_piece([" ", " drugie"])
+        self.assertEqual(response.status_code, 499)
+        self.assertEqual(client.get(self.path).json()["messages"], [])
+
+    def test_stopping_nothing_is_harmless(self):
+        client = self.open(FakeRuntime([" a", " b"]))
+        self.assertEqual(client.post(self.path + "/stop").status_code, 204)
+        response = client.post(self.path + "/chat", json={"message": "P"}, headers=STREAM)
+        self.assertEqual(self.lines(response)[-1]["assistant_message"]["content"], "a b")
+
+    def test_generator_stops_when_told(self):
+        tokenizer = mock.Mock(
+            spec=["encode", "decode", "vocab_size"], encode=lambda text: [0],
+            decode=lambda tokens: "x" * len(tokens), vocab_size=3,
+        )
+
+        class Model:
+            context_length = 8
+
+            def set_training(self, mode):
+                pass
+
+            def __call__(self, inputs):
+                return mock.Mock(data=np.zeros((1, inputs.shape[1], 3)))
+
+        text = generate(Model(), tokenizer, "x", max_new_tokens=6,
+                        on_text=lambda answer: len(answer) == 2)
+        self.assertEqual(text, "xxx")
 
     def test_early_errors_are_http_errors_and_late_ones_end_the_stream(self):
         client = self.open(FakeRuntime([], failure=ValueError("x")))

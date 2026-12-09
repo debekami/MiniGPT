@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getHealth, getModel, getModels, getUsage } from './api/client.js';
+import ConversationDialog from './components/ConversationDialog.jsx';
 import ChatPanel from './components/ChatPanel.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import { useChat } from './hooks/useChat.js';
@@ -161,16 +162,13 @@ export default function App() {
     setGenerationOverrides({});
   }, []);
 
-  const deleteConversation = useCallback((conversation) => {
-    if (window.confirm(`Usunąć rozmowę „${conversation.title}”? Tej operacji nie można cofnąć.`)) {
-      chat.removeConversation(conversation.id);
-    }
-  }, [chat.removeConversation]);
-
-  const renameConversation = useCallback((conversation) => {
-    const title = window.prompt('Nowy tytuł rozmowy:', conversation.title);
-    if (title !== null && title.trim()) chat.renameConversation(conversation.id, title);
-  }, [chat.renameConversation]);
+  // The open question about a conversation: { kind: 'rename' | 'delete', conversation }.
+  const [dialog, setDialog] = useState(null);
+  const confirmDialog = (title) => {
+    const { kind, conversation } = dialog;
+    if (kind === 'delete') chat.removeConversation(conversation.id);
+    else if (title.trim() !== conversation.title) chat.renameConversation(conversation.id, title);
+  };
 
   const createConversation = useCallback(() => {
     setSidebarOpen(false);
@@ -198,8 +196,8 @@ export default function App() {
         onRetry={retryApi}
         onRetryConversations={chat.refreshConversations}
         onOpen={chat.openConversation}
-        onRename={renameConversation}
-        onDelete={deleteConversation}
+        onRename={(conversation) => setDialog({ kind: 'rename', conversation })}
+        onDelete={(conversation) => setDialog({ kind: 'delete', conversation })}
         mobileOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
@@ -207,6 +205,8 @@ export default function App() {
         messages={chat.messages}
         isSending={chat.isSending}
         streamingText={chat.streamingText}
+        isStopping={chat.isStopping}
+        onStop={chat.stopGeneration}
         loadingHistory={chat.loadingHistory}
         conversationId={chat.activeConversationId}
         modelName={modelName}
@@ -229,6 +229,7 @@ export default function App() {
         onReconcileSend={chat.reconcileUncertainSend}
         composerResetKey={chat.composerResetKey}
       />
+      {dialog && <ConversationDialog {...dialog} onConfirm={confirmDialog} onClose={() => setDialog(null)} />}
     </div>
   );
 }

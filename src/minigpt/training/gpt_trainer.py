@@ -105,7 +105,16 @@ class GPTTrainer:
         checkpoint_metadata: dict | None = None,
         lr_schedule=None,
         eval_every: int = 0,
+        epoch_score=None,
     ):
+        """Train the model.
+
+        ``epoch_score()`` returns (score, description) after each epoch; the
+        highest score then decides about the best model instead of the
+        validation loss, and history["best_val_loss"] is the negated score.
+        """
+        if epoch_score is not None and eval_every:
+            raise ValueError("epoch_score cannot be combined with eval_every")
         if epochs <= 0:
             raise ValueError("epochs must be greater than zero")
         if profile_batches < 0:
@@ -389,6 +398,11 @@ class GPTTrainer:
                 )
                 
                 val_loss = metrics["loss"]
+                if epoch_score is not None:
+                    score, description = epoch_score()
+                    val_loss = -score
+                    if verbose:
+                        print(description, flush=True)
 
                 if val_loss < best_val_loss:
                     best_val_loss = val_loss
@@ -424,7 +438,7 @@ class GPTTrainer:
                     
             should_stop = False
             if early_stopping is not None:
-                early_stopping.step(metrics["loss"])
+                early_stopping.step(val_loss)
 
                 if verbose:
                     print(

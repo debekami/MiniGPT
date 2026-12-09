@@ -95,6 +95,18 @@ class InstructionDataLoader:
             rng = np.random if seed is None else np.random.default_rng(seed)
             rng.shuffle(indices)
 
+            # Put examples of similar length into one batch: padding is wasted
+            # time. Small groups keep conversations and arithmetic mixed.
+            group = 16 * self.batch_size
+            lengths = [int(sample[2].nonzero()[0][-1]) for sample in self.dataset.samples]
+            parts = []
+            for begin in range(0, len(indices) - group + 1, group):
+                part = sorted(indices[begin : begin + group], key=lengths.__getitem__)
+                batches = np.array(part).reshape(-1, self.batch_size)
+                parts.append(batches[rng.permutation(len(batches))].ravel())
+            rest = indices[len(parts) * group :]
+            indices = np.concatenate([*parts, rest])
+
         for start in range(
             start_batch * self.batch_size, len(indices), self.batch_size
         ):

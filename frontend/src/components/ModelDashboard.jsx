@@ -18,7 +18,6 @@ export default function ModelDashboard({ status, connection, modelInfo, error })
           <strong>Informacje o modelu</strong>
           <span className={`dashboard-status ${connection}`}><i />{dashboardStatusText(status, connection)}</span>
         </div>
-        {ready && <span className="dashboard-model-id">{modelInfo.id}</span>}
       </div>
       {status === 'loading' ? (
         <div className="dashboard-state" role="status">Pobieranie danych modelu…</div>

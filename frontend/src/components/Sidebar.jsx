@@ -1,3 +1,4 @@
+import Icon from './Icon.jsx';
 import TokenUsage from './TokenUsage.jsx';
 
 function Mark() {
@@ -35,7 +36,7 @@ export default function Sidebar({
       </div>
 
       <button className="new-chat-button" onClick={onNewChat} disabled={creatingConversation}>
-        <span className="plus-icon" aria-hidden="true">+</span>
+        <span className="plus-icon" aria-hidden="true"><Icon name="plus" /></span>
         {creatingConversation ? 'Tworzenie rozmowy…' : 'Nowa rozmowa'}
       </button>
 
@@ -73,11 +74,11 @@ export default function Sidebar({
                   disabled={loadingConversationId === conversation.id}
                   onClick={() => { onOpen(conversation.id); onClose?.(); }}
                 >
-                  <span className={`conversation-icon ${busy ? 'loading' : ''}`} aria-hidden="true">{busy ? '◌' : '◷'}</span>
-                  <span>{conversation.title}</span>
+                  <span className={`conversation-icon ${busy ? 'loading' : ''}`} aria-hidden="true">{busy ? null : <Icon name="chat" />}</span>
+                  <span className="conversation-title">{conversation.title}</span>
                 </button>
-                <button className="conversation-action" title={conversationOperations[conversation.id] === 'renaming' ? 'Zmiana tytułu…' : 'Zmień tytuł'} aria-label={`Zmień tytuł: ${conversation.title}`} disabled={Boolean(conversationOperations[conversation.id])} onClick={() => onRename(conversation)}>{conversationOperations[conversation.id] === 'renaming' ? '…' : '✎'}</button>
-                <button className="conversation-action delete" title={conversationOperations[conversation.id] === 'deleting' ? 'Usuwanie…' : 'Usuń rozmowę'} aria-label={`Usuń rozmowę: ${conversation.title}`} disabled={Boolean(conversationOperations[conversation.id])} onClick={() => onDelete(conversation)}>{conversationOperations[conversation.id] === 'deleting' ? '…' : '×'}</button>
+                <button className="conversation-action" title={conversationOperations[conversation.id] === 'renaming' ? 'Zmiana tytułu…' : 'Zmień tytuł'} aria-label={`Zmień tytuł: ${conversation.title}`} disabled={Boolean(conversationOperations[conversation.id])} onClick={() => onRename(conversation)}>{conversationOperations[conversation.id] === 'renaming' ? '…' : <Icon name="edit" />}</button>
+                <button className="conversation-action delete" title={conversationOperations[conversation.id] === 'deleting' ? 'Usuwanie…' : 'Usuń rozmowę'} aria-label={`Usuń rozmowę: ${conversation.title}`} disabled={Boolean(conversationOperations[conversation.id])} onClick={() => onDelete(conversation)}>{conversationOperations[conversation.id] === 'deleting' ? '…' : <Icon name="trash" />}</button>
               </div>
               );
             })}
@@ -91,9 +92,9 @@ export default function Sidebar({
         <div className="model-glyph" aria-hidden="true">M</div>
         <div className="model-meta">
           <span className="model-label">AKTYWNY MODEL</span>
-          <span className="model-name" title={modelName}>{modelName}</span>
+          <span className="model-name" title={modelName}>{modelName !== '—' ? modelName : connection === 'checking' ? 'Ładowanie…' : 'Brak modelu'}</span>
         </div>
-        <span className="model-indicator" aria-hidden="true" />
+        <span className={`model-indicator connection-dot ${connection}`} aria-hidden="true" />
       </div>
 
       <TokenUsage usage={usage} conversationId={activeConversationId} />
@@ -109,7 +110,7 @@ export default function Sidebar({
             </button>
           )}
         </div>
-        <div className="local-note"><span aria-hidden="true">◈</span> Twoje rozmowy pozostają lokalne</div>
+        <div className="local-note"><span aria-hidden="true"><Icon name="lock" /></span> Twoje rozmowy pozostają lokalne</div>
         <div className="version-label">MINIGPT STUDIO <span>·</span> 0.1</div>
       </div>
     </aside>

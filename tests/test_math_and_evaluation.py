@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import random
 import re
 import sys
 import tempfile
@@ -16,10 +17,13 @@ import numpy as np
 
 import train_model
 from minigpt import evaluation
+from minigpt.conversation import format_history
+from minigpt.data import chat_sft
 from minigpt.autograd import xp as backend
 from minigpt.autograd.grad_mode import no_grad
 from minigpt.autograd.tensor_losses import sparse_cross_entropy
 from minigpt.data.instruction_dataset import InstructionDataLoader, InstructionDataset
+from minigpt.data.knowledge_sft import knowledge_rows
 from minigpt.data.math_sft import compute, generate_math_rows, is_held_out, plural
 from minigpt.generation.generator import generate
 from minigpt.models.gpt import GPT
@@ -129,7 +133,8 @@ class FinetuneSetupTests(unittest.TestCase):
             f"Ile to {a} + 1?" for a in range(999) if is_held_out("+", a, 1)
         ), "answer": "x"})
         with mock.patch.multiple(train_model, FINETUNE_MATH_EXAMPLES=100):
-            training, validation = train_model.mix_sft_rows(chat)
+            training, validation, math_rows = train_model.mix_sft_rows(chat)
+        self.assertTrue(math_rows)
         seen = {row["prompt"] for row in training}
         chat_validation = [r for r in validation if r["prompt"].startswith("Pytanie")]
         self.assertTrue(chat_validation)
@@ -154,6 +159,8 @@ class FinetuneSetupTests(unittest.TestCase):
                     kwargs["lr_schedule"](t) for t in range(3 * len(loader))
                 ]
                 next(iter(loader))
+                score, _ = kwargs["epoch_score"]()
+                self.assertTrue(0 <= score <= 1)
                 save_checkpoint(trainer.model, kwargs["tokenizer"], output)
                 return {}
 
@@ -163,16 +170,90 @@ class FinetuneSetupTests(unittest.TestCase):
                     train_model, USE_GPU=False, CHECKPOINT_PATH=str(base),
                     FINETUNE_CHECKPOINT_PATH=str(output),
                     FINETUNE_DATASET_ID=str(data), FINETUNE_CONTEXT_LENGTH=128,
-                    FINETUNE_MATH_EXAMPLES=200,
+                    FINETUNE_MATH_EXAMPLES=200, FINETUNE_MULTI_TURN=50,
                 ),
                 mock.patch.object(GPTTrainer, "fit", fake_fit),
+                mock.patch.object(evaluation, "main") as full_evaluation,
                 contextlib.redirect_stdout(printed),
             ):
                 train_model.run_finetune()
             _, saved = load_checkpoint(str(output))
         self.assertTrue(saved.single_digits)
+        self.assertIn(str(output), full_evaluation.call_args[0][0])
         self.assertAlmostEqual(max(captured["rates"]), 2e-4)
         self.assertIn("Ile to 12 + 7?", printed.getvalue())
+
+
+class ChatRowsTests(unittest.TestCase):
+    def test_history_is_written_like_in_a_real_conversation(self):
+        prompt = chat_sft.join_turns([("siema", "Cześć!"), ("2+2", "4.")], "pa")
+        self.assertEqual(
+            f"<|user|>: {prompt}\n<|assistant|>:",
+            format_history([["siema", "Cześć!"], ["2+2", "4."], ["pa", None]]),
+        )
+
+    def test_small_talk_is_clean_and_never_an_evaluation_question(self):
+        rows = chat_sft.small_talk_rows()
+        prompts = [row["prompt"] for row in rows]
+        self.assertEqual(len(prompts), len(set(prompts)))
+        self.assertTrue(all(row["prompt"] and row["answer"] for row in rows))
+        self.assertTrue({"?", "xd", "siema", "okej"} <= set(prompts))
+        asked = {chat_sft.key(q["prompt"])
+                 for q in evaluation.load_questions(evaluation.DEFAULT_QUESTIONS)}
+        self.assertFalse(asked & {chat_sft.key(p) for p in prompts})
+
+    def test_variants_keep_the_message(self):
+        rng = random.Random(1)
+        for prompt in ("Cześć, co słychać?", "?", "Ile to 2 + 2?"):
+            variants = {chat_sft.vary_prompt(prompt, rng) for _ in range(50)}
+            self.assertEqual({chat_sft.key(v) for v in variants}, {chat_sft.key(prompt)})
+        self.assertNotEqual(chat_sft.vary_prompt("?", rng), "")
+
+    def test_epoch_visits_every_example_once(self):
+        rows = [{"prompt": "kot " * (i % 7 + 1), "answer": f"Ile {i}"} for i in range(150)]
+        dataset = InstructionDataset(rows, make_tokenizer(), 128)
+        loader = InstructionDataLoader(dataset, 4)
+        seen = [tuple(t[m > 0]) for _, ts, ms in loader.iter_epoch(seed=3)
+                for t, m in zip(ts, ms)]
+        self.assertEqual(sorted(seen), sorted(tuple(t[m > 0]) for _, t, m in dataset.samples))
+        resumed = list(loader.iter_epoch(seed=3, start_batch=20))
+        full = list(loader.iter_epoch(seed=3))[20:]
+        self.assertTrue(all(np.array_equal(a[0], b[0]) for a, b in zip(resumed, full)))
+
+    def test_best_epoch_follows_the_score_not_the_loss(self):
+        trainer = GPTTrainer(mock.Mock(), mock.Mock())
+        scores = iter((0.2, 0.6, 0.5))
+        with (
+            mock.patch.object(trainer, "train_step", return_value=(np.float32(1), 1, 1)),
+            mock.patch.object(trainer, "evaluate", side_effect=[
+                {"loss": x, "accuracy": 0, "perplexity": 1} for x in (1.0, 2.0, 3.0)]),
+            mock.patch("minigpt.training.gpt_trainer.save_checkpoint") as save,
+        ):
+            history = trainer.fit(
+                [(0, 0)], epochs=3, verbose=False, validation_loader=[0],
+                checkpoint_path="x", tokenizer=mock.Mock(),
+                epoch_score=lambda: (next(scores), ""),
+            )
+        self.assertEqual(history["best_epoch"], 2)
+        self.assertEqual(save.call_count, 2)
+
+
+class KnowledgeTests(unittest.TestCase):
+    def test_each_question_has_one_answer_and_is_not_an_evaluation_question(self):
+        asked = [q["prompt"] for q in evaluation.load_questions(evaluation.DEFAULT_QUESTIONS)]
+        training, validation = knowledge_rows(excluded=asked)
+        keys = [chat_sft.key(row["prompt"]) for row in training + validation]
+        self.assertGreater(len(keys), 2000)
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertFalse(set(keys) & {chat_sft.key(prompt) for prompt in asked})
+        # Validation asks about taught facts in wordings that were not taught.
+        self.assertLessEqual({r["answer"] for r in validation}, {r["answer"] for r in training})
+        for row in training + validation:
+            self.assertNotRegex(row["prompt"] + row["answer"], r"[{}|+]|  ")
+        answers = {row["prompt"]: row["answer"] for row in training + validation}
+        self.assertEqual(answers["Gdzie leży Polska?"], "Polska leży w Europie Środkowej.")
+        self.assertEqual(answers["Gdzie leżą Niemcy?"], "Niemcy leżą w Europie, na zachód od Polski.")
+        self.assertEqual(answers["Jaki dzień jest po niedzieli?"], "Po niedzieli jest poniedziałek.")
 
 
 class EvaluationTests(unittest.TestCase):

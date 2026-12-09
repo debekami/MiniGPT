@@ -54,6 +54,11 @@ export const API_ENDPOINTS = Object.freeze([
     bodyExample: { message: 'Opowiedz coś krótkiego.' },
   },
   {
+    method: 'POST', path: '/api/conversations/{id}/stop',
+    description: 'Zatrzymuje pisaną właśnie odpowiedź. Napisany już tekst zostaje zapisany.',
+    parameters: 'Parametr ścieżki: id.',
+  },
+  {
     method: 'GET', path: '/api/usage',
     description: 'Zwraca liczbę zużytych tokenów: łącznie i dla każdej rozmowy.',
     parameters: 'Brak parametrów i body.',

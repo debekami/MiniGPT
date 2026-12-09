@@ -85,6 +85,32 @@ class _ConversationLockPool:
                     self._locks[conversation_id] = (current_lock, users - 1)
 
 
+class _ActiveTurns:
+    """Turns being generated, so that the user can stop them."""
+
+    def __init__(self) -> None:
+        self._guard = threading.Lock()
+        self._turns: dict[str, list[threading.Event]] = {}
+
+    def start(self, conversation_id: str) -> threading.Event:
+        stop = threading.Event()
+        with self._guard:
+            self._turns.setdefault(conversation_id, []).append(stop)
+        return stop
+
+    def finish(self, conversation_id: str, stop: threading.Event) -> None:
+        with self._guard:
+            turns = self._turns[conversation_id]
+            turns.remove(stop)
+            if not turns:
+                del self._turns[conversation_id]
+
+    def stop(self, conversation_id: str) -> None:
+        with self._guard:
+            for stop in self._turns.get(conversation_id, ()):
+                stop.set()
+
+
 def _conversation_response(conversation: Conversation) -> ConversationResponse:
     return ConversationResponse(
         id=conversation.id,
@@ -172,7 +198,13 @@ def _run_conversation_turn(
     conversation_locks,
     generation,
     on_text=None,
+    stop=None,
 ):
+    def is_stopped():
+        return stop is not None and stop.is_set()
+
+    # Not a standard status: the client asked to stop before any text came.
+    stopped_without_text = HTTPException(status_code=499, detail="Generation stopped")
     try:
         with _generation_request(runtime):
             with conversation_locks.hold(conversation_id):
@@ -183,6 +215,9 @@ def _run_conversation_turn(
                 history = _stored_messages_to_history(store.get_messages(conversation_id))
                 history.append([message, None])
                 prompt = _fit_prompt(history, runtime)
+                if is_stopped():
+                    # Stopped while waiting in the queue.
+                    raise stopped_without_text
 
                 try:
                     generated_text = runtime.generate_text(
@@ -191,9 +226,14 @@ def _run_conversation_turn(
                         **({} if on_text is None else {"on_text": on_text}),
                     )
                     answer = extract_assistant_response(generated_text, prompt)
+                    if is_stopped():
+                        # May be cut in the middle of a character.
+                        answer = visible_partial_answer(answer)
+                        if not answer:
+                            raise stopped_without_text
                     if not answer:
                         raise ValueError("Model returned an empty response")
-                except GenerationQueueFullError:
+                except (GenerationQueueFullError, HTTPException):
                     raise
                 except Exception as error:
                     logger.exception("Conversation generation failed")
@@ -245,32 +285,36 @@ def _run_conversation_turn(
     )
 
 
-def _stream_turn(run_turn):
+def _stream_turn(run_turn, stop, on_finish):
     """Run a turn in a thread and send its text as JSON lines while it grows.
 
     Lines: {"type": "delta", "text": ...}, then one {"type": "done", ...} with
     the usual response, or {"type": "error", "status": ..., "detail": ...}.
     Errors before the first text are ordinary HTTP errors. The turn finishes
-    and is saved even if the client goes away.
+    and is saved even if the client goes away. Setting ``stop`` ends the answer
+    early; what was written so far is saved as usual.
     """
     events = queue.SimpleQueue()
     sent = ""
 
-    def on_text(text: str) -> None:
+    def on_text(text: str) -> bool:
         nonlocal sent
         visible = visible_partial_answer(text)
         if len(visible) > len(sent) and visible.startswith(sent):
             events.put(("delta", visible[len(sent):]))
             sent = visible
+        return stop.is_set()
 
     def work() -> None:
         try:
-            events.put(("done", run_turn(on_text=on_text)))
+            events.put(("done", run_turn(on_text=on_text, stop=stop)))
         except HTTPException as error:
             events.put(("error", error))
         except Exception:
             logger.exception("Streaming conversation turn failed")
             events.put(("error", HTTPException(500, "Text generation failed")))
+        finally:
+            on_finish()
 
     threading.Thread(target=work, daemon=True).start()
     first = events.get()
@@ -355,6 +399,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     app.state.runtime = None
     app.state.conversation_store = None
     conversation_locks = _ConversationLockPool()
+    active_turns = _ActiveTurns()
 
     @app.get("/api/health", response_model=HealthResponse)
     def health(request: Request):
@@ -568,7 +613,16 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             )
 
         if STREAM_MEDIA_TYPE in request.headers.get("accept", ""):
-            return _stream_turn(run_turn)
+            stop = active_turns.start(conversation_id)
+            return _stream_turn(
+                run_turn, stop, lambda: active_turns.finish(conversation_id, stop)
+            )
         return run_turn()
+
+    @app.post("/api/conversations/{conversation_id}/stop", status_code=204)
+    def stop_generation(conversation_id: str):
+        """End the streamed answer being written; do nothing if there is none."""
+        active_turns.stop(conversation_id)
+        return None
 
     return app

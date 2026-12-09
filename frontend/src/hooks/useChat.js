@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ApiError, createConversation, deleteConversation, getConversation,
-  getConversations, isConnectionError, sendConversationMessage, updateConversation,
+  getConversations, isConnectionError, sendConversationMessage, stopConversation, updateConversation,
 } from '../api/client.js';
 import {
   classifyPersistedTurn, executeConversationTurn, PERSISTED_TURN_STATE,
@@ -27,6 +27,8 @@ export function useChat() {
   const [sendingConversations, setSendingConversations] = useState({});
   // Answers being written right now, by conversation.
   const [streamingTexts, setStreamingTexts] = useState({});
+  // Conversations whose answer the user has asked to stop.
+  const [stoppingConversations, setStoppingConversations] = useState({});
   const [sendNeedsReconciliation, setSendNeedsReconciliation] = useState(false);
   const [composerResetKey, setComposerResetKey] = useState(0);
   const [error, setError] = useState('');
@@ -343,6 +345,9 @@ export function useChat() {
           setActiveConversation(null);
           setMessages([]);
         }
+      } else if (outcome.error instanceof ApiError && outcome.error.status === 499) {
+        // Stopped before the first word: nothing was saved, the text goes back to the composer.
+        setMessages((items) => rejectPendingMessage(items, pendingId));
       } else {
         setMessages((items) => rejectPendingMessage(items, pendingId));
         reportError(userFacingError(outcome.error, 'send'));
@@ -362,8 +367,24 @@ export function useChat() {
       };
       setSendingConversations(withoutConversation);
       setStreamingTexts(withoutConversation);
+      setStoppingConversations(withoutConversation);
     }
   }, [createNewConversation, refreshConversations, refreshCurrentHistory]);
+
+  const stopGeneration = useCallback(async () => {
+    const id = activeIdRef.current;
+    if (!id || !inFlightMessagesRef.current.has(id)) return;
+    setStoppingConversations((current) => ({ ...current, [id]: true }));
+    try {
+      // The answer then ends by itself, like a finished one.
+      await stopConversation(id);
+    } catch (e) {
+      setStoppingConversations((current) => ({ ...current, [id]: false }));
+      setError(e instanceof ApiError && e.status === 404
+        ? 'Uruchom backend ponownie, aby przycisk Stop zaczął działać.'
+        : userFacingError(e, 'stop'));
+    }
+  }, []);
 
   const reconcileUncertainSend = useCallback(async () => {
     const pending = uncertainSendRef.current;
@@ -410,9 +431,10 @@ export function useChat() {
     creatingConversation, conversationOperations, error, notice,
     isSending: Boolean(activeConversation && sendingConversations[activeConversation.id]),
     sendingConversations,
+    isStopping: Boolean(activeConversation && stoppingConversations[activeConversation.id]),
     streamingText: (activeConversation && streamingTexts[activeConversation.id]) || '',
     sendNeedsReconciliation, composerResetKey,
     refreshConversations, openConversation, createNewConversation, renameConversation,
-    removeConversation, sendMessage, reconcileUncertainSend, dismissError, dismissNotice,
+    removeConversation, sendMessage, stopGeneration, reconcileUncertainSend, dismissError, dismissNotice,
   };
 }

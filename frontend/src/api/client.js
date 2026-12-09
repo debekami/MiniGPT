@@ -78,6 +78,8 @@ export const createConversation = (title) => request('/api/conversations', json(
 export const getConversation = (id) => request(conversationPath(id));
 export const updateConversation = (id, title) => request(conversationPath(id), json('PATCH', { title }));
 export const deleteConversation = (id) => request(conversationPath(id), { method: 'DELETE' });
+/** End the answer being written; what is already there gets saved. */
+export const stopConversation = (id) => request(`${conversationPath(id)}/stop`, { method: 'POST' });
 /** Send a message. With onDelta the answer is also reported piece by piece. */
 export const sendConversationMessage = (id, message, generation, onDelta) => request(
   `${conversationPath(id)}/chat`,

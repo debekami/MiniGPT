@@ -6,6 +6,7 @@ const operationLabels = {
   create: 'utworzyć rozmowę',
   rename: 'zmienić tytuł rozmowy',
   delete: 'usunąć rozmowę',
+  stop: 'zatrzymać odpowiedzi',
   dashboard: 'pobrać informacji o modelu',
 };
 
