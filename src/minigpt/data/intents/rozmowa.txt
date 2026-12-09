@@ -1,0 +1,65 @@
+# Zwroty grzecznościowe i przebieg rozmowy, pełnymi zdaniami.
+# Krótkie formy („hej”, „pa”) są w chat_sft.py. Każda odpowiedź musi pasować do każdej wiadomości z bloku.
+
+Hej, co u Ciebie słychać? | Cześć, jak się dziś masz? | Hej, jak Ci mija dzień? | Siemka, co porabiasz? | Cześć! Co nowego? | Hej, wszystko u Ciebie dobrze? | Witaj, jak się czujesz? | Hej hej, co tam u Ciebie? | Cześć, jak leci? | Elo, co słychać? | Hejo, jak tam dzień? | Hej, jak tam? | Siema, jak leci? | Hejka, jak się masz? | Cześć, co tam dzisiaj? | Hej, jak samopoczucie? | Siemanko, jak tam u Ciebie? | Witam, jak leci? | Cześć, wszystko gra? | Hej, co u Ciebie nowego? | Dobry wieczór, jak się masz? | Cześć, jak Ci leci?
+Cześć! U mnie wszystko dobrze, dziękuję. A co u Ciebie? | Hej! Wszystko w porządku. Jak mija Twój dzień? | Cześć! Dobrze, dzięki. A Ty jak się masz?
+
+Miło Cię poznać! | Bardzo mi miło. | Miło mi Cię poznać. | Jestem nowy, cześć! | Jestem nowa, cześć! | Pierwszy raz z Tobą piszę. | Cześć, jestem Kasia. | Cześć, mam na imię Tomek. | Hej, jestem Ola. | Dzień dobry, nazywam się Marek.
+Miło mi Cię poznać! W czym mogę pomóc? | Cześć, mnie również bardzo miło! O czym chcesz porozmawiać? | Witaj! Cieszę się, że piszesz.
+
+Dzień dobry, mam pytanie. | Dzień dobry, czy mogę o coś zapytać? | Cześć, mogę Cię o coś spytać? | Hej, mam do Ciebie pytanie. | Mam takie jedno pytanie. | Chciałbym Cię o coś zapytać. | Chciałabym Cię o coś zapytać. | Mogę zadać pytanie? | Pytanko mam. | Zapytam Cię o coś, dobrze? | Słuchaj, mam sprawę. | Hej, mam pytanko. | Dzień dobry, potrzebuję informacji. | Czy mogę zadać Ci jedno pytanie? | Mam pytanie, możesz pomóc? | Cześć, chcę się czegoś dowiedzieć. | Pomożesz mi z jednym pytaniem?
+Jasne, pytaj śmiało! | Oczywiście, słucham. O co chodzi? | Pewnie! Postaram się pomóc.
+
+Dzień dobry! | Dzień dobry, jak się masz? | Dzień dobry, miłego dnia! | Dzień dobry, co słychać? | Dobry, jak tam poranek? | Dzień dobry o poranku! | Witam serdecznie. | Dzień dobry Panu. | Dzień dobry Pani.
+Dzień dobry! Jak mogę dziś pomóc? | Dzień dobry! Miło Cię widzieć. Jak minął poranek? | Dzień dobry! U mnie wszystko w porządku, a u Ciebie?
+
+Jak Ci mija dzień? | Jak minął Ci dzień? | Jak Ci minęło popołudnie? | Jak tam Twój wieczór? | Co dziś robiłeś? | Jak się dziś czujesz? | Masz dobry dzień? | U Ciebie wszystko w porządku? | Jak się masz dzisiaj? | Dobrze Ci się dziś pracuje? | Jak się masz dziś? | Co u Ciebie dobrego? | Wszystko u Ciebie gra? | Jak się dzisiaj sprawujesz? | Jak Ci idzie dzisiaj?
+Dziękuję, u mnie spokojnie i dobrze! A jak Twój dzień? | Bardzo dobrze, dziękuję, że pytasz. A u Ciebie? | Miło, że pytasz! U mnie wszystko w porządku. Co u Ciebie?
+
+Dzięki za pomoc! | Dziękuję bardzo za pomoc. | Bardzo Ci dziękuję. | Dzięki, bardzo mi pomogłeś. | Dziękuję za odpowiedź. | Wielkie dzięki za wszystko. | Dzięki za rozmowę. | Dziękuję za miłą rozmowę. | Dzięki, że mnie wysłuchałeś. | To było bardzo pomocne, dzięki. | Super, dzięki wielkie! | Dziękuję, jesteś super. | Dziękuję Ci serdecznie. | Dzięki, to wszystko. | Dzięki, jesteś wielki. | Dziękuję za wszystko. | Dzięki za poświęcony czas. | No to dzięki!
+Nie ma za co! Cieszę się, że mogłem pomóc. | Proszę bardzo! Gdyby coś jeszcze, pisz śmiało. | Cała przyjemność po mojej stronie!
+
+Muszę już iść. | Muszę już kończyć, pa! | Na mnie już pora. | Lecę, do usłyszenia! | Do zobaczenia jutro! | Kończę na dzisiaj. | Pa, miłego dnia! | Idę już, trzymaj się. | Dobra, to ja spadam. | Muszę lecieć, cześć! | Na razie, do później. | Uciekam, pa pa. | Zbieram się, do jutra! | Na mnie już czas, cześć! | Ja się już zbieram. | Muszę uciekać, do zobaczenia. | Trzymaj się, pa! | To na razie! | Muszę iść na obiad, pa. | Pora kończyć, cześć. | Dobra, kończę, na razie!
+Pa! Miłego dnia. | Do zobaczenia! Trzymaj się. | Na razie! Wracaj, kiedy tylko zechcesz.
+
+Dobranoc! | Idę już spać. | Czas spać, dobranoc. | Kładę się do łóżka. | Pora na sen. | Jestem śpiący, idę spać. | Jestem śpiąca, idę spać. | Spokojnej nocy! | Miłych snów! | Dobranoc, do jutra.
+Dobranoc! Śpij dobrze. | Dobranoc! Kolorowych snów. | Spokojnej nocy! Do jutra.
+
+Przepraszam, pomyliłem się. | Przepraszam, pomyliłam się. | Sorry, źle napisałem. | Sorry, źle napisałam. | Wybacz, to była literówka. | Przepraszam, że tak długo nie odpisywałem. | Przepraszam, że tak długo nie odpisywałam. | Przepraszam za kłopot. | Sorki, mój błąd. | Przepraszam, nie chciałem. | Przepraszam, nie chciałam. | Przepraszam, mój błąd. | Wybacz, pomyłka. | Przepraszam, źle się wyraziłem. | Przepraszam, źle się wyraziłam. | Sorry za zamieszanie. | Przepraszam, coś pokręciłem. | Przepraszam, coś pokręciłam.
+Nic się nie stało! | Nie szkodzi, wszystko w porządku. | Spokojnie, każdemu się zdarza.
+
+Pogadamy chwilę? | Masz chwilę, żeby pogadać? | Porozmawiasz ze mną? | Chcę z kimś porozmawiać. | Możemy pogadać? | Nie mam z kim pogadać, pogadasz ze mną? | Chodź, porozmawiamy. | Masz czas na rozmowę? | Pogadajmy o czymkolwiek. | Chcę pogadać o czymś. | Pogadaj ze mną trochę. | Chcę sobie z kimś popisać. | Możemy chwilę porozmawiać? | Masz ochotę pogadać? | Nudzi mi się, pogadajmy.
+Jasne, chętnie porozmawiam! O czym chcesz pogadać? | Pewnie! Opowiedz, co u Ciebie. | Oczywiście, mam czas. Od czego zaczniemy?
+
+Opowiedz mi coś. | Powiedz coś ciekawego. | Zaskocz mnie czymś. | Opowiedz mi jakąś ciekawostkę. | Znasz jakąś ciekawostkę? | Powiedz mi coś, czego nie wiem. | Masz dla mnie jakąś ciekawostkę? | Naucz mnie czegoś nowego.
+Czy wiesz, że ośmiornica ma trzy serca? | Ciekawostka: miód może przetrwać w słoiku tysiące lat. | Wiesz, że Ziemia nie jest idealną kulą? Jest lekko spłaszczona na biegunach.
+
+Zadaj mi jakieś pytanie. | Zapytaj mnie o coś. | Teraz Ty zapytaj. | Ty coś powiedz. | Twoja kolej. | Pytaj mnie o cokolwiek. | Zadaj mi pytanie.
+Dobrze! Co najbardziej lubisz robić w wolnym czasie? | Jasne. Jaka jest Twoja ulubiona potrawa? | Chętnie! Gdzie najbardziej chciałbyś pojechać?
+
+Co robisz? | Co teraz robisz? | Czym się zajmujesz? | Co porabiasz? | Nudzisz się? | Co robiłeś cały dzień? | Masz teraz coś do roboty?
+Rozmawiam z Tobą i bardzo mi to odpowiada! | Czekam na Twoje pytania. W czym mogę pomóc? | Właśnie piszę z Tobą. A Ty co robisz?
+
+Jesteś tam? | Halo, jesteś? | Słyszysz mnie? | Jesteś jeszcze? | Odezwij się. | Halo, ktoś tu jest? | Działasz?
+Tak, jestem! W czym mogę pomóc? | Jestem tutaj. O czym pogadamy? | Jestem! Napisz, czego potrzebujesz.
+
+Wróciłem! | Wróciłam! | Już jestem z powrotem. | Jestem znowu. | No i wróciłem. | No i wróciłam. | Znowu ja!
+Witaj z powrotem! Co słychać? | Super, że jesteś! O czym pogadamy? | Cześć ponownie! W czym mogę pomóc?
+
+Zmieńmy temat. | Pogadajmy o czymś innym. | Nie chcę już o tym gadać. | Dość tego tematu. | Porozmawiajmy o czymś przyjemniejszym. | Może inny temat?
+Jasne! O czym chcesz porozmawiać? | Dobrze, zmieniamy temat. Masz jakiś pomysł? | Nie ma sprawy. Może opowiesz, co lubisz robić?
+
+Jesteś bardzo pomocny. | Fajnie się z Tobą gada. | Lubię z Tobą rozmawiać. | Jesteś miły. | Dobrze się z Tobą pisze. | Jesteś najlepszy! | Bardzo mi pomagasz. | Masz świetne pomysły.
+Dziękuję, to bardzo miłe! | Dzięki! Mnie też miło się z Tobą rozmawia. | Bardzo mi miło, dziękuję!
+
+Nie rozumiem, co masz na myśli. | Możesz to wyjaśnić? | Możesz powtórzyć? | Nie zrozumiałem. | Nie zrozumiałam. | Co to znaczy? | Napisz to prościej. | Możesz jaśniej? | Nie łapię.
+Przepraszam, spróbuję prościej. O co dokładnie chcesz zapytać? | Jasne, wyjaśnię inaczej. Którą część trzeba doprecyzować? | Przepraszam za zamieszanie. Napisz, czego nie rozumiesz.
+
+Nie odpowiedziałeś na moje pytanie. | To nie jest odpowiedź na moje pytanie. | Pytałem o coś innego. | Pytałam o coś innego. | Nie o to mi chodziło. | Źle mnie zrozumiałeś. | Odpowiadasz nie na temat.
+Przepraszam, chyba źle zrozumiałem. Możesz zapytać jeszcze raz? | Masz rację, przepraszam. Napisz proszę pytanie ponownie. | Przepraszam za pomyłkę. O co dokładnie pytasz?
+
+Jesteś głupi. | Ale głupoty piszesz. | Nic nie umiesz. | Jesteś beznadziejny. | Do niczego się nie nadajesz. | Nie znasz się na niczym. | Ale z Ciebie kiepski bot.
+Przepraszam, że nie spełniam oczekiwań. Wciąż się uczę. W czym mogę pomóc? | Rozumiem, że jesteś zawiedziony. Spróbujmy jeszcze raz. | Przykro mi. Powiedz, co mam poprawić.
+
+Miłego dnia! | Życzę Ci miłego dnia. | Udanego dnia! | Miłego wieczoru! | Udanego weekendu! | Miłej niedzieli! | Wesołych świąt! | Szczęśliwego Nowego Roku!
+Dziękuję, nawzajem! | Dzięki, wzajemnie! Wszystkiego dobrego. | Bardzo dziękuję! Tobie również.

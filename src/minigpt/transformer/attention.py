@@ -1,7 +1,7 @@
 import numpy as np
 
 from minigpt.autograd.grad_mode import is_grad_enabled
-from minigpt.autograd.xp import get_xp
+from minigpt.autograd.xp import device_id, get_xp
 from minigpt.autograd.tensor import Tensor
 from minigpt.autograd.tensor_layers import Linear
 
@@ -10,7 +10,7 @@ _CAUSAL_MASKS = {}
 
 def causal_mask(sequence_length: int):
     backend = get_xp()
-    cache_key = (backend, sequence_length)
+    cache_key = (backend, device_id(), sequence_length)
     mask = _CAUSAL_MASKS.get(cache_key)
     if mask is None:
         mask = backend.triu(

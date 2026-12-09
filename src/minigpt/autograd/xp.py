@@ -32,6 +32,17 @@ def set_gpu(use_gpu: bool) -> None:
     _USE_GPU = use_gpu
 
 
+def device_id():
+    """Number of the current GPU, or None on the CPU.
+
+    Arrays live on one GPU, so caches of backend arrays must be kept apart
+    per device when training on several cards.
+    """
+    if _USE_GPU and cp is not None:
+        return cp.cuda.Device().id
+    return None
+
+
 def get_xp():
     if _USE_GPU and cp is not None:
         return cp

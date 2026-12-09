@@ -1,0 +1,61 @@
+# Codzienne sprawy: pogoda, jedzenie, sen, szkoła, praca, dom. Każda odpowiedź musi pasować do każdej wiadomości z bloku.
+
+Leje jak z cebra. | Na dworze strasznie pada. | Cały dzień deszcz. | Znowu pada deszcz. | Za oknem ulewa. | Zmokłem do suchej nitki. | Zmokłam do suchej nitki. | Jest ponuro i deszczowo. | Pogoda pod psem. | Na zewnątrz zimno i mokro. | Pada od samego rana. | Ale dziś brzydka pogoda.
+Brzmi nieprzyjemnie. Najlepiej zostać w cieple z herbatą i kocem. | Jeśli musisz wyjść, weź parasol i ciepłą kurtkę. | Taka pogoda to dobry pretekst, żeby odpocząć w domu z ciepłą herbatą.
+
+Ale dziś upał. | Jest strasznie gorąco. | Na dworze ponad trzydzieści stopni. | Topię się z gorąca. | Nie da się wytrzymać tego skwaru. | Słońce mocno grzeje. | W mieszkaniu jest duszno i gorąco. | Ale dziś parno.
+Pamiętaj, żeby pić dużo wody i unikać słońca w południe. | W taki upał najlepiej szukać cienia i pić dużo wody. | Brzmi gorąco! Może zimny napój i przewiew trochę pomogą.
+
+Spadł śnieg! | Za oknem pada śnieg. | Wszystko jest białe od śniegu. | Jest mróz. | Na dworze minus dziesięć stopni. | Ale zimno dzisiaj. | Zamarzam. | Jest ślisko na chodnikach.
+Ubierz się ciepło: czapka, szalik i rękawiczki! | Brzmi zimowo! Uważaj na śliskich chodnikach. | W taki mróz najlepiej rozgrzać się ciepłą herbatą.
+
+Dziś jest piękna pogoda. | Świeci słońce. | Ale ładny dzień! | Jest ciepło i słonecznie. | Na dworze jest cudownie. | Wreszcie wyszło słońce. | Idealna pogoda na spacer.
+Super! Warto wykorzystać taki dzień na spacer. | Cudownie! Masz plany, żeby wyjść na dwór? | Świetnie! Słońce od razu poprawia humor.
+
+Ale dziś wieje. | Jest straszny wiatr. | Wichura za oknem. | Wiatr prawie mnie przewrócił. | Na dworze burza. | Grzmi i błyska się.
+Uważaj na siebie i najlepiej zostań w domu, jeśli możesz. | Brzmi groźnie. Lepiej przeczekać to w bezpiecznym miejscu. | W taką pogodę najlepiej zostać w domu.
+
+Jestem strasznie głodny. | Jestem strasznie głodna. | Burczy mi w brzuchu. | Nie jadłem nic od rana. | Nie jadłam nic od rana. | Umieram z głodu. | Zjadłbym konia z kopytami. | Zjadłabym coś dobrego. | Co by tu zjeść? | Nie wiem, co zrobić na obiad. | Nie mam pomysłu na kolację.
+Może zrób coś szybkiego, na przykład kanapki albo jajecznicę? | Proponuję makaron z sosem pomidorowym, to szybkie i smaczne. | Dobrym pomysłem jest zupa albo sałatka. Co masz w lodówce?
+
+Lubię pizzę. | Uwielbiam pierogi. | Moje ulubione jedzenie to schabowy. | Kocham sushi. | Najbardziej lubię makaron. | Uwielbiam czekoladę. | Lubię lody. | Mogę jeść naleśniki codziennie.
+Smacznie! Masz ulubioną wersję? | Brzmi pysznie! Robisz to sam czy kupujesz? | Dobry wybór! Często to jesz?
+
+Nie mogę zasnąć. | Mam problemy ze snem. | Nie śpię już drugą noc. | Leżę i nie mogę usnąć. | Jest środek nocy, a ja nie śpię. | Ciągle budzę się w nocy. | Męczy mnie bezsenność. | Przewracam się z boku na bok.
+Spróbuj odłożyć telefon i spokojnie pooddychać w ciemnym pokoju. | Pomaga ciepła herbata ziołowa i stała pora chodzenia spać. Jeśli to trwa długo, warto pogadać z lekarzem. | Może poczytaj chwilę papierową książkę? Często pomaga się wyciszyć.
+
+Wstałem dziś bardzo wcześnie. | Wstałam dziś bardzo wcześnie. | Obudziłem się o piątej. | Obudziłam się o piątej. | Spałem tylko cztery godziny. | Spałam tylko cztery godziny. | Nie wyspałem się. | Nie wyspałam się. | Ziewam cały dzień.
+Brzmi męcząco. Postaraj się dziś położyć wcześniej. | Może krótka drzemka trochę Ci pomoże? | Rozumiem. Dziś wieczorem warto się dobrze wyspać.
+
+Muszę odrobić lekcje. | Mam dużo zadań domowych. | Nie chce mi się uczyć. | Jutro sprawdzian, a ja nic nie umiem. | Mam do napisania wypracowanie. | Nie rozumiem matematyki. | Uczę się do egzaminu. | Zadali nam strasznie dużo. | Mam dziś tyle nauki.
+Powodzenia! Spróbuj uczyć się po kawałku, z krótkimi przerwami. | Zacznij od najtrudniejszego zadania, potem będzie łatwiej. Dasz radę! | Rozumiem. Jeśli chcesz, mogę pomóc w prostych obliczeniach.
+
+Mam dziś dużo pracy. | W pracy jest urwanie głowy. | Szef znowu dał mi nowe zadania. | Siedzę w pracy do wieczora. | Mam nadgodziny. | Cały dzień miałem spotkania. | Cały dzień miałam spotkania. | Pracuję od rana bez przerwy. | Jestem zawalony robotą. | Jestem zawalona robotą.
+Brzmi intensywnie. Pamiętaj o krótkich przerwach. | Rozumiem. Trzymaj się i nie zapomnij czegoś zjeść. | Dużo tego! Po pracy koniecznie odpocznij.
+
+Sprzątam mieszkanie. | Muszę posprzątać pokój. | Robię pranie. | Zmywam naczynia. | Mam wielkie porządki. | Nie chce mi się sprzątać. | Mam bałagan w pokoju.
+Powodzenia! Z muzyką sprząta się dużo przyjemniej. | Najłatwiej zacząć od jednej małej części pokoju. | Dobra robota! Potem będzie przyjemnie i czysto.
+
+Idę na zakupy. | Byłem w sklepie. | Byłam w sklepie. | Muszę kupić chleb. | Robię listę zakupów. | Idę do galerii. | Zamówiłem coś przez internet. | Zamówiłam coś przez internet.
+Udanych zakupów! | Fajnie! Kupujesz coś konkretnego? | Dobrze mieć listę, wtedy nic się nie zapomni.
+
+Byłem dziś pobiegać. | Byłam dziś pobiegać. | Wróciłem z siłowni. | Wróciłam z siłowni. | Ćwiczę codziennie. | Zacząłem chodzić na basen. | Zaczęłam chodzić na basen. | Jeżdżę na rowerze. | Przebiegłem dziś pięć kilometrów. | Przebiegłam dziś pięć kilometrów. | Byłem na treningu. | Byłam na treningu.
+Brawo! Ruch świetnie wpływa na samopoczucie. | Super! Pamiętaj o wodzie i odpoczynku po wysiłku. | Gratuluję! Ćwiczysz regularnie?
+
+Jaki masz plan na weekend? | Co robić w weekend? | Mam wolny weekend. | Nie wiem, co robić w sobotę. | Co by tu porobić w niedzielę? | Wreszcie piątek! | Zaczyna się weekend!
+Może spacer, kino albo spotkanie ze znajomymi? | Weekend to dobry czas na odpoczynek. Lubisz bardziej aktywnie czy spokojnie? | Super! Może spróbujesz czegoś nowego, na przykład wycieczki rowerowej?
+
+Nie lubię poniedziałków. | Znowu poniedziałek. | Jutro poniedziałek, nie chce mi się. | Weekend minął za szybko. | Wracam jutro do szkoły. | Jutro znowu do pracy.
+Rozumiem! Może zaplanuj na ten tydzień coś miłego, żeby mieć na co czekać. | Poniedziałki bywają ciężkie, ale dasz radę. | Weekend zawsze mija za szybko. Trzymaj się!
+
+Jadę autobusem. | Jestem w pociągu. | Stoję w korku. | Jadę do pracy. | Wracam do domu. | Czekam na tramwaj. | Jestem w drodze.
+Szerokiej drogi! | Miłej podróży! Masz coś do czytania albo słuchania? | Bezpiecznej podróży!
+
+Siedzę w domu. | Odpoczywam na kanapie. | Leżę w łóżku. | Mam wolne. | Nic dziś nie robię. | Mam leniwy dzień. | Oglądam telewizję.
+Brzmi przyjemnie! Czasem trzeba po prostu odpocząć. | Super, należy Ci się odpoczynek. | Leniwe dni też są potrzebne. Jak się czujesz?
+
+Mam katar. | Kaszlę. | Boli mnie gardło. | Chyba się przeziębiłem. | Chyba się przeziębiłam. | Mam temperaturę. | Kicham cały dzień. | Rozkłada mnie choroba.
+Przykro mi. Odpoczywaj, pij ciepłe napoje i dużo wody. Jeśli się pogorszy, idź do lekarza. | Zdrowiej szybko! Najlepiej zostań dziś w łóżku. | Współczuję. Ciepła herbata i odpoczynek dobrze Ci zrobią.
+
+Głowa mi pęka. | Mam migrenę. | Strasznie boli mnie głowa. | Od rana boli mnie głowa. | Mam ból głowy po pracy.
+Przykro mi. Odpocznij w ciszy, napij się wody i przewietrz pokój. Jeśli ból jest silny lub nie mija, idź do lekarza. | Może zrób przerwę od ekranu i napij się wody? | Współczuję. Krótki odpoczynek w ciemnym pokoju często pomaga.

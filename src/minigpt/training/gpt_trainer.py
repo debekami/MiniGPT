@@ -8,6 +8,7 @@ from minigpt.autograd.tensor import Tensor
 from minigpt.autograd.tensor_losses import sparse_cross_entropy
 from minigpt.autograd.tensor_optim import clip_grad_norm
 from minigpt.autograd.grad_mode import no_grad, is_grad_enabled
+from minigpt.training.data_parallel import DataParallel
 from minigpt.training.early_stopping import EarlyStopping
 from minigpt.serialization.checkpoint import (
     save_checkpoint,
@@ -16,10 +17,23 @@ from minigpt.serialization.checkpoint import (
 
 
 class GPTTrainer:
-    def __init__(self, model: GPT, optimizer, max_grad_norm: float | None = None):
+    def __init__(
+        self,
+        model: GPT,
+        optimizer,
+        max_grad_norm: float | None = None,
+        data_parallel: DataParallel | None = None,
+    ):
+        """data_parallel splits every training batch between several GPUs.
+
+        The model and the optimizer stay on GPU 0; validation runs there too.
+        """
+        if data_parallel is not None and data_parallel.model is not model:
+            raise ValueError("data_parallel must wrap the trained model")
         self.model = model
         self.optimizer = optimizer
         self.max_grad_norm = max_grad_norm
+        self.data_parallel = data_parallel
         self.last_grad_norm = None
         self._train_data_checked = False
 
@@ -31,11 +45,35 @@ class GPTTrainer:
                 "Trening przerwany; ostatni zapisany checkpoint jest nienaruszony."
             )
 
-    @staticmethod
-    def _synchronize_device():
+    def _synchronize_device(self):
+        if self.data_parallel is not None:
+            self.data_parallel.synchronize()
+            return
         backend = get_xp()
         if hasattr(backend, "cuda"):
             backend.cuda.get_current_stream().synchronize()
+
+    def _parallel_train_step(self, inputs, targets, defer_metrics, target_mask):
+        parallel = self.data_parallel
+        with parallel.device(0):
+            self.optimizer.zero_grad()
+            loss, correct, count = parallel.forward_backward(
+                inputs,
+                targets,
+                target_mask,
+                validate=not self._train_data_checked,
+            )
+            self._train_data_checked = True
+            if self.max_grad_norm is not None:
+                self.last_grad_norm = clip_grad_norm(
+                    self.optimizer.parameters, self.max_grad_norm
+                )
+            self.optimizer.step()
+        parallel.broadcast_parameters()
+
+        if defer_metrics:
+            return loss, correct, count
+        return float(loss), int(correct), int(count)
 
     def train_step(
         self,
@@ -46,6 +84,10 @@ class GPTTrainer:
     ):
         if not is_grad_enabled():
             raise RuntimeError("Cannot train with gradients disabled")
+        if self.data_parallel is not None:
+            return self._parallel_train_step(
+                inputs, targets, defer_metrics, target_mask
+            )
         self.model.set_training(True)
         self.optimizer.zero_grad()
         
@@ -169,6 +211,10 @@ class GPTTrainer:
             else float("inf")
         )
         best_epoch = start_epoch if np.isfinite(best_val_loss) else None
+        if self.data_parallel is not None:
+            # The weights may have changed since the replicas were made
+            # (a loaded checkpoint, an earlier fit).
+            self.data_parallel.broadcast_parameters()
 
         for run_epoch in range(epochs):
             epoch = start_epoch + run_epoch

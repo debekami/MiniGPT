@@ -29,5 +29,8 @@ sft = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+minigpt = ["data/intents/*.txt"]
+
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"

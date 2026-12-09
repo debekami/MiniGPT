@@ -64,12 +64,33 @@ class TrainModelImportTests(unittest.TestCase):
         fit.assert_not_called()
         self.assertEqual(output.getvalue(), "")
 
+    def test_gpu_count_sets_batch_and_falls_back_to_one_on_cpu(self):
+        module = self.load_train_module()
+        module.NUM_GPUS = 2
+        module.USE_GPU = True
+        module.check_num_gpus()
+        self.assertEqual(module.training_batch_size(16), 32)
+        self.assertFalse(module.training_loader_on_gpu())
+
+        module.USE_GPU = False
+        with contextlib.redirect_stdout(io.StringIO()):
+            module.check_num_gpus()
+        self.assertEqual(module.NUM_GPUS, 1)
+        self.assertEqual(module.training_batch_size(16), 16)
+
+        module.NUM_GPUS = 0
+        with self.assertRaises(ValueError):
+            module.check_num_gpus()
+
     def test_main_keeps_cli_arguments_and_configures_backend_before_training(self):
         module = self.load_train_module()
         self.assertEqual(module.build_parser().parse_args([]).mode, "new")
         self.assertEqual(
             module.build_parser().parse_args(["continue", "--profile-batches", "3"]),
-            argparse.Namespace(mode="continue", profile_batches=3),
+            argparse.Namespace(mode="continue", profile_batches=3, gpus=None),
+        )
+        self.assertEqual(
+            module.build_parser().parse_args(["finetune", "--gpus", "1"]).gpus, 1
         )
 
         class TrainingReached(Exception):

@@ -13,6 +13,10 @@ from minigpt.autograd.xp import get_xp, set_gpu
 # KONFIGURACJA
 # ==========================================
 USE_GPU = True
+# Ile kart graficznych trenuje naraz (Kaggle: GPU T4 x2 -> 2). Każda karta
+# liczy własny batch BATCH_SIZE (w SFT: FINETUNE_BATCH_SIZE), więc krok
+# optymalizatora widzi NUM_GPUS razy więcej przykładów. 1 = jedna karta.
+NUM_GPUS = 2
 # Defaults keep the helper functions usable after importing this module.
 MODE = "new"
 PROFILE_BATCHES = 0
@@ -37,7 +41,9 @@ FINETUNE_BATCH_SIZE = 16
 FINETUNE_EPOCHS = 3
 FINETUNE_LEARNING_RATE = 2e-4  # szczyt; potem spada jak w pretrainingu
 FINETUNE_MATH_EXAMPLES = 40_000  # działania z generatora; 0 wyłącza
-FINETUNE_CHAT_REPEATS = 4  # ile razy na epokę powtórzyć rozmowy
+FINETUNE_CHAT_REPEATS = 2  # ile razy na epokę powtórzyć rozmowy (więcej = wkuwanie zdań)
+# Sytuacje z src/minigpt/data/intents/ (wiele sformułowań każdej); 0 wyłącza.
+FINETUNE_INTENT_REPEATS = 3
 FINETUNE_KNOWLEDGE_REPEATS = 3  # ile razy na epokę powtórzyć wiedzę ogólną; 0 wyłącza
 FINETUNE_MULTI_TURN = 6_000  # rozmowy z kilkoma wiadomościami
 FINETUNE_PATIENCE = 2
@@ -75,11 +81,13 @@ from minigpt.data.corpus import (
 from minigpt.data.dataloader import DataLoader
 from minigpt.data.dataset import TextDataset
 from minigpt.data.chat_sft import key, multi_turn_rows, small_talk_rows, vary_prompt
+from minigpt.data.intents_sft import intent_rows
 from minigpt.data.knowledge_sft import knowledge_rows
 from minigpt.data.math_sft import generate_math_rows, is_held_out
 from minigpt.generation.generator import generate
 from minigpt.models.gpt import GPT
 from minigpt.serialization.checkpoint import load_checkpoint, load_training_checkpoint
+from minigpt.training.data_parallel import DataParallel
 from minigpt.training.early_stopping import EarlyStopping
 from minigpt.training.gpt_trainer import GPTTrainer
 
@@ -93,6 +101,46 @@ def format_time(seconds):
     if hours > 0:
         return f"{hours}h {minutes}m {secs:.1f}s"
     return f"{minutes}m {secs:.1f}s"
+
+def check_num_gpus():
+    global NUM_GPUS
+    if isinstance(NUM_GPUS, bool) or not isinstance(NUM_GPUS, int) or NUM_GPUS < 1:
+        raise ValueError("NUM_GPUS musi być liczbą całkowitą >= 1")
+    if NUM_GPUS > 1 and not USE_GPU:
+        print(f"USE_GPU = False: trening na CPU, NUM_GPUS = {NUM_GPUS} pominięte.")
+        NUM_GPUS = 1
+
+
+def training_batch_size(per_gpu):
+    """Batch of one optimizer step: every GPU gets per_gpu examples."""
+    return per_gpu * NUM_GPUS
+
+
+def training_loader_on_gpu():
+    """With several GPUs the batch is split on the CPU, so it stays in RAM."""
+    return USE_GPU and NUM_GPUS == 1
+
+
+def make_trainer(model, optimizer):
+    if NUM_GPUS == 1:
+        return GPTTrainer(model, optimizer, max_grad_norm=MAX_GRAD_NORM)
+    with measure_time(f"kopie modelu na {NUM_GPUS} kartach"):
+        parallel = DataParallel(model, NUM_GPUS)
+    return GPTTrainer(
+        model, optimizer, max_grad_norm=MAX_GRAD_NORM, data_parallel=parallel
+    )
+
+
+def describe_devices(per_gpu):
+    if not USE_GPU:
+        return "CPU"
+    if NUM_GPUS == 1:
+        return "1 GPU"
+    return (
+        f"{NUM_GPUS} GPU, batch {per_gpu} na kartę = "
+        f"{training_batch_size(per_gpu)} na krok"
+    )
+
 
 def synchronize_device():
     xp = get_xp()
@@ -292,18 +340,29 @@ def mix_sft_rows(chat_rows):
     """Return (training, chat validation, arithmetic validation) rows."""
     # All spellings of one prompt go to the same side. Everyday messages are
     # too important to be held out.
+    from minigpt import evaluation
+
     small_talk = small_talk_rows()
+    evaluation_rows = evaluation.load_questions(evaluation.DEFAULT_QUESTIONS)
     knowledge, knowledge_validation = [], []
     if FINETUNE_KNOWLEDGE_REPEATS:
-        from minigpt import evaluation
-
         knowledge, knowledge_validation = knowledge_rows(excluded=[
-            row["prompt"] for row in
-            evaluation.load_questions(evaluation.DEFAULT_QUESTIONS) + small_talk
+            row["prompt"] for row in evaluation_rows + small_talk
         ])
+    intents, intent_validation = [], []
+    if FINETUNE_INTENT_REPEATS:
+        # Already repeated: every message once as written, then as typed.
+        intents, intent_validation = intent_rows(
+            excluded=[
+                row["prompt"] for row in
+                evaluation_rows + small_talk + knowledge + knowledge_validation
+            ],
+            repeats=FINETUNE_INTENT_REPEATS,
+        )
     # A question taught here must not get another answer from my_sft.jsonl.
     essential = {
-        key(row["prompt"]) for row in small_talk + knowledge + knowledge_validation
+        key(row["prompt"]) for row in
+        small_talk + knowledge + knowledge_validation + intents + intent_validation
     }
     prompts = sorted({key(row["prompt"]) for row in chat_rows} - essential)
     np.random.default_rng(42).shuffle(prompts)
@@ -325,7 +384,8 @@ def mix_sft_rows(chat_rows):
         training.append(row)
         for _ in range(FINETUNE_KNOWLEDGE_REPEATS - 1):
             training.append({**row, "prompt": vary_prompt(row["prompt"], rng)})
-    chat_validation += knowledge_validation
+    training += intents
+    chat_validation += knowledge_validation + intent_validation
     history = list(training)
     if FINETUNE_MATH_EXAMPLES:
         math_rows = generate_math_rows(FINETUNE_MATH_EXAMPLES, seed=42)
@@ -471,9 +531,9 @@ def run_finetune():
     with measure_time("utworzenie DataLoaderów i optymalizatora SFT"):
         training_loader = InstructionDataLoader(
             training_dataset,
-            FINETUNE_BATCH_SIZE,
+            training_batch_size(FINETUNE_BATCH_SIZE),
             shuffle=True,
-            use_gpu=USE_GPU,
+            use_gpu=training_loader_on_gpu(),
         )
         validation_loader = InstructionDataLoader(
             validation_dataset,
@@ -506,7 +566,8 @@ def run_finetune():
             f"nowe działania: {math:.1%} dobrze"
         )
 
-    trainer = GPTTrainer(model, optimizer, max_grad_norm=MAX_GRAD_NORM)
+    print(f"Urządzenia: {describe_devices(FINETUNE_BATCH_SIZE)}")
+    trainer = make_trainer(model, optimizer)
     with measure_time("trening SFT wraz z walidacją i checkpointami", sync_gpu=True):
         history = trainer.fit(
             training_loader,
@@ -567,15 +628,23 @@ def build_parser():
         default=0,
         help="Profile batch preparation and train_step for the first N batches"
     )
+    parser.add_argument(
+        "--gpus",
+        type=int,
+        default=None,
+        help="Number of GPUs to train on (overrides NUM_GPUS)",
+    )
     return parser
 
 
 def main(argv=None):
-    global MODE, PROFILE_BATCHES
+    global MODE, PROFILE_BATCHES, NUM_GPUS
 
     args = build_parser().parse_args(argv)
     MODE = args.mode
     PROFILE_BATCHES = args.profile_batches
+    if args.gpus is not None:
+        NUM_GPUS = args.gpus
 
     if MODE == "prepare":
         # Data only: needs no GPU, so it can run in a CPU session.
@@ -583,6 +652,7 @@ def main(argv=None):
             prepare_data()
         return
 
+    check_num_gpus()
     set_gpu(USE_GPU)
 
     run_started = time.perf_counter()
@@ -595,7 +665,7 @@ def main(argv=None):
         return
 
     print(f"Tryb: {MODE}")
-    print(f"Urządzenie: {'GPU' if USE_GPU else 'CPU'} ({get_xp().__name__})")
+    print(f"Urządzenie: {describe_devices(BATCH_SIZE)} ({get_xp().__name__})")
     print(f"Checkpoint: {CHECKPOINT_PATH}")
 
     resume_checkpoint_path = Path(CHECKPOINT_PATH) / "resume"
@@ -719,9 +789,9 @@ def main(argv=None):
 
         train_loader = DataLoader(
             train_dataset,
-            BATCH_SIZE,
+            training_batch_size(BATCH_SIZE),
             shuffle=True,
-            use_gpu=USE_GPU,
+            use_gpu=training_loader_on_gpu(),
         )
         val_loader = DataLoader(
             val_dataset,
@@ -750,7 +820,7 @@ def main(argv=None):
     )
 
     optimizer.set_decay_mask(model.weight_decay_mask())
-    trainer = GPTTrainer(model, optimizer, max_grad_norm=MAX_GRAD_NORM)
+    trainer = make_trainer(model, optimizer)
     early_stopping = EarlyStopping(patience=EARLY_STOPPING_PATIENCE)
 
     print("\nRozpoczynam trening...\n")

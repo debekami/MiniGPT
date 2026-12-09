@@ -44,11 +44,14 @@ def sparse_cross_entropy(
     targets: np.ndarray,
     mask=None,
     validate: bool = True,
+    check_mask_sum: bool = True,
 ):
     """Mean cross-entropy over integer targets.
 
     validate=False skips the checks of array *contents*. Each of those makes
     the CPU wait for the GPU, which is expensive inside a training loop.
+    check_mask_sum=False also skips the check that the mask is not all zero;
+    only for a caller that has already checked it on the CPU.
     """
     if logits.data.ndim == 0 or logits.data.shape[-1] == 0:
         raise ValueError("Logits must contain a non-empty class dimension")
@@ -87,8 +90,8 @@ def sparse_cross_entropy(
         if validate and bool(get_xp().any(loss_mask < 0)):
             raise ValueError("Loss mask cannot contain negative values")
         denominator = get_xp().sum(loss_mask)
-        # Always checked: an all-zero mask would divide by zero.
-        if not bool(denominator > 0):
+        # Checked even without validate: an all-zero mask would divide by zero.
+        if check_mask_sum and not bool(denominator > 0):
             raise ValueError("Loss mask must have a positive sum")
 
     target_logits = get_xp().take_along_axis(

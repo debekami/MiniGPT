@@ -3,15 +3,14 @@ from __future__ import annotations
 import json
 import logging
 import queue
-from contextlib import asynccontextmanager
-from contextlib import contextmanager
-from contextlib import nullcontext
 import threading
+from contextlib import asynccontextmanager, contextmanager, nullcontext
 from typing import AsyncIterator
 
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from minigpt.api.request_limits import RequestBodyLimitMiddleware
 from minigpt.api.schemas import (
     AssistantMessage,
     ChatRequest,
@@ -33,21 +32,23 @@ from minigpt.api.schemas import (
     UsageResponse,
 )
 from minigpt.api.settings import AppSettings
-from minigpt.api.request_limits import RequestBodyLimitMiddleware
-from minigpt.conversation import extract_assistant_response, fit_history_to_context, visible_partial_answer
+from minigpt.conversation import (
+    extract_assistant_response,
+    fit_history_to_context,
+    visible_partial_answer,
+)
 from minigpt.runtime import (
     GenerationConfig,
     GenerationQueueFullError,
     InferenceRuntime,
 )
 from minigpt.storage import (
-    Conversation,
     ConcurrentConversationUpdateError,
+    Conversation,
     ConversationNotFoundError,
     ConversationStore,
     Message,
 )
-
 
 logger = logging.getLogger(__name__)
 STREAM_MEDIA_TYPE = "application/x-ndjson"

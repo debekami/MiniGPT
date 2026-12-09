@@ -55,6 +55,14 @@ Przed uruchomieniem API lub CLI przygotuj własny checkpoint zgodny z MiniGPT. W
 
 Ustawienia w `train_model.py` są obecnie przygotowane pod Kaggle (m.in. ścieżki `/kaggle/working/...` i domyślny GPU). Poniższe polecenia nie są instrukcją treningu na świeżym Windowsie. Do uruchomienia gotowego API/CLI użyj własnego checkpointu zgodnie z sekcją [Wymagany checkpoint](#wymagany-checkpoint); repozytorium nie zawiera wag ani danych.
 
+### Kilka kart graficznych
+
+`NUM_GPUS` w `train_model.py` (albo opcja `--gpus N`) ustala, na ilu kartach trenuje model. Domyślnie `2`, pod Kaggle z akceleratorem **GPU T4 x2**. Każda karta trzyma kopię modelu i liczy własne `BATCH_SIZE` przykładów (w SFT `FINETUNE_BATCH_SIZE`); karta 0 uśrednia gradienty, robi krok optymalizatora i kopiuje nowe wagi na pozostałe karty. Krok jest więc taki sam, jak na jednej karcie z batchem `NUM_GPUS` razy większym — dlatego epoka ma tyle razy mniej kroków. Walidacja, ocena i zapis checkpointów działają na karcie 0, a checkpointy mają ten sam format co przy jednej karcie.
+
+`--gpus 1` przywraca dotychczasowy trening na jednej karcie. Przy `USE_GPU = False` `NUM_GPUS` jest pomijane. Zmiana liczby kart przy wznawianiu przerwanej epoki zaczyna tę epokę od początku, bo zmienia się podział na batche.
+
+Na Kaggle z dwiema kartami można sprawdzić, że dwie karty liczą to samo co jedna: `!python -m pytest tests/test_data_parallel.py -q` (na komputerze bez dwóch GPU ten test jest pomijany).
+
 ### Pretraining od początku
 
 ```powershell
@@ -79,7 +87,7 @@ python train_model.py finetune
 
 Aktualny `train_model.py` oczekuje dla SFT lokalnego pliku JSONL ze ścieżki `/kaggle/working/my_sft.jsonl`; nie pobiera automatycznie datasetu z Hugging Face. Wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv2` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv2_SFT2` (`FINETUNE_CHECKPOINT_PATH`). Są to ścieżki środowiska Kaggle, a nie pliki dostarczane w repozytorium. Dane i model bazowy trzeba przygotować osobno.
 
-Oprócz rozmów z pliku JSONL skrypt dokłada do zbioru SFT przykłady z generatorów w `src/minigpt/data/`: działania matematyczne (`FINETUNE_MATH_EXAMPLES`), wiedzę ogólną (`FINETUNE_KNOWLEDGE_REPEATS`) i rozmowy wieloturowe (`FINETUNE_MULTI_TURN`). Ustawienie `0` wyłącza dany generator. Kod `InstructionDataset` przetwarza przykłady `user`/`assistant` i odrzuca te, które nie mieszczą się w kontekście. Po zakończeniu fine-tuningu skrypt uruchamia ocenę modelu na pytaniach z `evaluation/questions.jsonl`.
+Oprócz rozmów z pliku JSONL skrypt dokłada do zbioru SFT przykłady z generatorów w `src/minigpt/data/`: działania matematyczne (`FINETUNE_MATH_EXAMPLES`), wiedzę ogólną (`FINETUNE_KNOWLEDGE_REPEATS`) i rozmowy wieloturowe (`FINETUNE_MULTI_TURN`). Ustawienie `0` wyłącza dany generator. Rozmowy codzienne pochodzą też z plików w `src/minigpt/data/intents/` (`FINETUNE_INTENT_REPEATS`): każda sytuacja — smutek, sukces, pożegnanie, pytania o model — jest tam zapisana wieloma sformułowaniami, z odpowiedziami pasującymi do każdego z nich. Część sformułowań każdej sytuacji trafia tylko do walidacji, więc ocena epoki sprawdza, czy model rozumie sytuację, a nie tylko zapamiętane zdanie. Nowe sytuacje dopisuje się jako blok: linia wiadomości i linia odpowiedzi, rozdzielone ` | `. Kod `InstructionDataset` przetwarza przykłady `user`/`assistant` i odrzuca te, które nie mieszczą się w kontekście. Po zakończeniu fine-tuningu skrypt uruchamia ocenę modelu na pytaniach z `evaluation/questions.jsonl`.
 
 Opcja `--profile-batches` mierzy przygotowanie i czas `train_step` dla pierwszych batchy:
 

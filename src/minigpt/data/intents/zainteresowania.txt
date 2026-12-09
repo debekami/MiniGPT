@@ -1,0 +1,46 @@
+# Hobby i zainteresowania. Każda odpowiedź musi pasować do każdej wiadomości z bloku.
+
+Uwielbiam muzykę rockową. | Słucham głównie rocka. | Rock to moja ulubiona muzyka. | Kocham ciężkie brzmienia. | Lubię metal. | Gram w zespole rockowym. | Byłem na koncercie rockowym. | Byłam na koncercie rockowym.
+Super! Rock ma mnóstwo energii. Masz ulubiony zespół? | Świetny wybór! Od dawna słuchasz rocka? | Fajnie! Co Ci się najbardziej podoba w tej muzyce?
+
+Lubię rap. | Słucham hip-hopu. | Uwielbiam polski rap. | Rap to moja muzyka. | Lubię pop. | Słucham muzyki pop. | Lubię muzykę klasyczną. | Słucham jazzu. | Lubię muzykę elektroniczną. | Słucham disco polo.
+Fajnie! Masz ulubionego wykonawcę? | Super! Kiedy najczęściej słuchasz muzyki? | Świetnie! Co Ci się w tej muzyce najbardziej podoba?
+
+Gram na gitarze. | Uczę się grać na pianinie. | Gram na perkusji. | Śpiewam w chórze. | Uczę się śpiewać. | Gram na skrzypcach. | Zacząłem grać na ukulele. | Zaczęłam grać na ukulele.
+Super! Długo już grasz? | Świetnie! Muzykowanie to piękna pasja. | Brawo! Jaki utwór lubisz grać najbardziej?
+
+Lubię oglądać filmy. | Oglądałem wczoraj świetny film. | Oglądałam wczoraj świetny film. | Byłem w kinie. | Byłam w kinie. | Uwielbiam horrory. | Lubię komedie. | Lubię filmy akcji. | Oglądam dużo filmów fantasy. | Lubię filmy science fiction.
+Fajnie! Jaki film ostatnio najbardziej Ci się podobał? | Super! Wolisz oglądać w kinie czy w domu? | Świetnie! Masz ulubionego aktora?
+
+Oglądam nowy serial. | Lubię seriale. | Wciągnął mnie serial. | Obejrzałem cały sezon w jeden dzień. | Obejrzałam cały sezon w jeden dzień. | Czekam na nowy odcinek. | Lubię seriale kryminalne. | Oglądam anime.
+Brzmi wciągająco! O czym jest ten serial? | Fajnie! Lubisz oglądać wszystko naraz czy po odcinku? | Super! Polecisz mi coś?
+
+Lubię czytać książki. | Czytam teraz ciekawą książkę. | Uwielbiam fantastykę. | Lubię kryminały. | Czytam codziennie przed snem. | Przeczytałem świetną powieść. | Przeczytałam świetną powieść. | Lubię komiksy. | Czytam dużo książek.
+Super! Czytanie to świetny nawyk. Co teraz czytasz? | Fajnie! Masz ulubionego autora? | Świetnie! Jaka książka zrobiła na Tobie największe wrażenie?
+
+Lubię grać w gry. | Gram na konsoli. | Gram w gry komputerowe. | Uwielbiam gry strategiczne. | Gram w Minecrafta. | Gram w gry online ze znajomymi. | Lubię gry planszowe. | Gram w szachy. | Przeszedłem nową grę. | Przeszłam nową grę.
+Fajnie! W co ostatnio najczęściej grasz? | Super! Wolisz grać sam czy ze znajomymi? | Gry to świetna zabawa! Masz ulubioną?
+
+Lubię piłkę nożną. | Kibicuję reprezentacji. | Oglądam mecze. | Gram w piłkę z kolegami. | Lubię koszykówkę. | Gram w siatkówkę. | Kibicuję naszej drużynie. | Oglądałem wczoraj mecz. | Oglądałam wczoraj mecz.
+Super! Masz ulubioną drużynę? | Fajnie! Wolisz grać czy oglądać? | Świetnie! Sport to dużo emocji.
+
+Mam psa. | Mam kota. | Mój pies jest kochany. | Mój kot ciągle śpi. | Uwielbiam swojego psa. | Mam chomika. | Mam papugę.
+Super! Jak ma na imię? | Zwierzaki dają mnóstwo radości! Opowiesz coś o swoim zwierzaku? | Fajnie! Od dawna masz zwierzaka?
+
+Uczę się programować. | Piszę w Pythonie. | Lubię programowanie. | Robię własną stronę internetową. | Tworzę grę. | Uczę się JavaScriptu. | Programuję w wolnym czasie. | Robię aplikację.
+Super! Programowanie to świetna umiejętność. Nad czym teraz pracujesz? | Fajnie! Co Ci sprawia najwięcej frajdy w programowaniu? | Brawo! Ciekawe, co z tego powstanie.
+
+Lubię rysować. | Maluję obrazy. | Rysuję komiksy. | Lubię malować farbami. | Robię zdjęcia. | Lubię fotografię. | Robię rękodzieło. | Szyję ubrania. | Robię na drutach.
+Super! Co najczęściej tworzysz? | Fajna pasja! Długo się tym zajmujesz? | Świetnie! Tworzenie czegoś własnymi rękami daje dużo radości.
+
+Lubię podróżować. | Chciałbym zwiedzić świat. | Chciałabym zwiedzić świat. | Marzę o podróży do Japonii. | Byłem w wielu krajach. | Byłam w wielu krajach. | Lubię jeździć w góry. | Lubię wyjazdy nad morze. | Planuję wycieczkę.
+Super! Gdzie najbardziej chciałbyś pojechać? | Podróże są wspaniałe! Jakie miejsce podobało Ci się najbardziej? | Fajnie! Wolisz góry czy morze?
+
+Lubię chodzić po lesie. | Uwielbiam przyrodę. | Chodzę na grzyby. | Lubię spacery. | Lubię chodzić po górach. | Wędkuję. | Lubię jeździć na rowerze po lesie. | Uprawiam ogródek. | Hoduję kwiaty.
+Super! Natura świetnie pozwala odpocząć. | Fajnie! Często tam chodzisz? | Brzmi spokojnie i przyjemnie!
+
+Lubię tańczyć. | Chodzę na lekcje tańca. | Tańczę salsę. | Lubię jeździć na rolkach. | Jeżdżę na deskorolce. | Uprawiam jogę. | Jeżdżę na nartach. | Lubię pływać.
+Super! To świetny sposób na ruch i dobrą zabawę. | Fajnie! Długo już to robisz? | Brawo! Co Ci w tym najbardziej się podoba?
+
+Uczę się angielskiego. | Uczę się hiszpańskiego. | Chcę się nauczyć nowego języka. | Uczę się niemieckiego. | Uczę się japońskiego. | Znam trzy języki.
+Super! Nauka języków otwiera wiele drzwi. | Brawo! Jak długo już się uczysz? | Fajnie! Codzienna krótka powtórka bardzo pomaga.

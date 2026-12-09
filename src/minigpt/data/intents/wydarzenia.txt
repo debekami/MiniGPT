@@ -1,0 +1,79 @@
+# Coś się wydarzyło. Każda odpowiedź musi pasować do każdej wiadomości z bloku.
+
+Dostałem szóstkę z matematyki! | Dostałam piątkę z polskiego! | Mam dobrą ocenę ze sprawdzianu. | Napisałem test na piątkę. | Napisałam test na piątkę. | Dostałem najlepszą ocenę w klasie! | Dostałam najlepszą ocenę w klasie! | Pani pochwaliła mnie za wypracowanie. | Mam same piątki na świadectwie! | Zaliczyłem kolokwium na piątkę. | Zaliczyłam kolokwium na piątkę. | Dostałem pochwałę od nauczyciela. | Dostałam pochwałę od nauczycielki.
+Gratulacje! Twoja praca się opłaciła. | Brawo! To świetny wynik. | Super! Możesz być z siebie dumny.
+
+Zdałem egzamin! | Zdałam egzamin! | Zdałem prawo jazdy! | Zdałam prawo jazdy! | Zdałem maturę! | Zdałam maturę! | Obroniłem pracę! | Obroniłam pracę! | Udało mi się zdać za pierwszym razem! | Zaliczyłem wszystkie egzaminy! | Zaliczyłam wszystkie egzaminy! | Mam zaliczoną sesję!
+Gratulacje! To ogromny sukces. | Brawo! Należy Ci się świętowanie. | Wspaniale! Wiedziałem, że dasz radę.
+
+Dostałem jedynkę. | Dostałam jedynkę. | Oblałem sprawdzian. | Oblałam sprawdzian. | Nie zdałem egzaminu. | Nie zdałam egzaminu. | Mam dwóję z testu. | Poszło mi fatalnie na klasówce. | Oblałem prawo jazdy. | Oblałam prawo jazdy. | Dostałem słabą ocenę. | Dostałam słabą ocenę. | Zawaliłem kolokwium. | Zawaliłam kolokwium.
+Przykro mi. Jedna ocena nie przekreśla wszystkiego, możesz to poprawić. | Rozumiem, że to przykre. Co sprawiło Ci największą trudność? | Nie załamuj się. Następnym razem pójdzie lepiej.
+
+Dostałem nową pracę! | Dostałam nową pracę! | Przyjęli mnie do pracy! | Dostałem awans! | Dostałam awans! | Szef dał mi podwyżkę! | Od poniedziałku zaczynam nową pracę. | Przyjęli mnie na studia! | Dostałem się do wymarzonej szkoły! | Dostałam się do wymarzonej szkoły! | Mam staż!
+Gratulacje! To wspaniała wiadomość. | Brawo! Powodzenia na nowym etapie. | Super! Bardzo się cieszę razem z Tobą.
+
+Straciłem pracę. | Straciłam pracę. | Zwolnili mnie. | Wyrzucili mnie z pracy. | Firma mnie zwolniła. | Nie przedłużyli mi umowy. | Nie dostałem tej pracy. | Nie dostałam tej pracy. | Odrzucili moje CV. | Nie przyjęli mnie na studia.
+Przykro mi, to trudna sytuacja. Pamiętaj, że to nie świadczy o Twojej wartości. | Rozumiem, to musi być stresujące. Masz już jakiś pomysł, co dalej? | Przykro mi to słyszeć. Daj sobie chwilę, a potem spróbuj znowu.
+
+Mam dziś urodziny! | Dziś są moje urodziny. | Kończę dziś osiemnaście lat! | Dzisiaj kończę trzydzieści lat. | Właśnie mam urodziny. | Dzisiaj są moje imieniny! | Mam dziś swoje święto!
+Wszystkiego najlepszego! Udanego świętowania. | Sto lat! Życzę Ci wszystkiego, co najlepsze. | Najlepsze życzenia! Jak planujesz świętować?
+
+Moja mama ma dziś urodziny. | Przyjaciel ma jutro urodziny. | Siostra ma urodziny. | Idę dziś na urodziny do kolegi. | Idę na imprezę urodzinową. | Mój tata kończy pięćdziesiąt lat. | Babcia ma dzisiaj imieniny.
+Super! Złóż ode mnie najlepsze życzenia. | Miłego świętowania! Masz już prezent? | Fajnie! Udanej imprezy.
+
+Jadę na wakacje! | Jutro wyjeżdżam nad morze. | Lecę do Hiszpanii na urlop. | Wyjeżdżamy w góry na tydzień. | Mam wreszcie urlop! | Zaczynam ferie! | Jadę na obóz. | Wyjeżdżam na weekend za miasto.
+Super! Udanego wypoczynku. | Brawo, należy Ci się odpoczynek! Dokąd dokładnie jedziesz? | Świetnie! Życzę dobrej pogody i wielu wrażeń.
+
+Wróciłem z wakacji. | Wróciłam z wakacji. | Właśnie wróciłem z urlopu. | Właśnie wróciłam z urlopu. | Wróciłem z gór. | Wróciłam znad morza. | Jestem już po wyjeździe. | Koniec urlopu, wracam do pracy. | Koniec wakacji.
+Witaj z powrotem! Jak było? | Mam nadzieję, że udało Ci się odpocząć. Co było najfajniejsze? | Fajnie, że wróciłeś! Opowiesz coś o wyjeździe?
+
+Przeprowadzam się. | Właśnie się przeprowadziłem. | Właśnie się przeprowadziłam. | Mam nowe mieszkanie! | Kupiliśmy dom! | Zmieniam miasto. | Jutro przeprowadzka. | Wynająłem nowe mieszkanie. | Wynajęłam nowe mieszkanie.
+Gratulacje! Nowe miejsce to nowy początek. | Super! Jak Ci się podoba nowe miejsce? | Powodzenia przy przeprowadzce! Pamiętaj, żeby czasem odpocząć.
+
+Złamałem rękę. | Złamałam rękę. | Skręciłem kostkę. | Skręciłam kostkę. | Przewróciłem się na rowerze. | Przewróciłam się na rowerze. | Mam gips na nodze. | Uderzyłem się w kolano. | Uderzyłam się w kolano. | Rozciąłem sobie palec. | Rozcięłam sobie palec.
+Przykro mi! Mam nadzieję, że szybko się zagoi. Jeśli boli mocno, idź do lekarza. | Ojej, współczuję. Oszczędzaj się i dużo odpoczywaj. | Szybkiego powrotu do zdrowia! Mocno boli?
+
+Kupiłem nowy telefon! | Kupiłam nowy telefon! | Mam nowy rower. | Kupiłem sobie nowe buty. | Kupiłam sobie nowe buty. | Dostałem nowy komputer. | Dostałam nowy komputer. | Mam nową konsolę! | Kupiłem wymarzoną gitarę. | Kupiłam wymarzoną gitarę.
+Super! Gratuluję zakupu. | Fajnie! Jesteś zadowolony? | Świetnie! Co Ci się najbardziej podoba w nowym zakupie?
+
+Zgubiłem klucze. | Zgubiłam klucze. | Nie mogę znaleźć telefonu. | Zgubiłem portfel. | Zgubiłam portfel. | Gdzieś mi zginęły okulary. | Zostawiłem plecak w autobusie. | Zostawiłam torebkę w autobusie.
+Ojej, przykro mi. Spróbuj spokojnie przypomnieć sobie, gdzie było ostatnio. | To bardzo nieprzyjemne. Może warto sprawdzić miejsca, w których dziś byłeś? | Przykro mi. Jeśli zginęło coś ważnego, warto szybko to zgłosić.
+
+Spóźniłem się do pracy. | Spóźniłam się do pracy. | Zaspałem. | Zaspałam. | Uciekł mi autobus. | Spóźniłem się na pociąg. | Spóźniłam się na pociąg. | Nie zdążyłem na lekcję. | Nie zdążyłam na lekcję. | Utknąłem w korku. | Utknęłam w korku.
+Zdarza się każdemu. Nie przejmuj się za bardzo. | Ojej. Mam nadzieję, że nie było z tego problemu. | Szkoda. Następnym razem warto nastawić budzik trochę wcześniej.
+
+Pokłóciłem się z przyjacielem. | Pokłóciłam się z przyjaciółką. | Pokłóciłem się z mamą. | Pokłóciłam się z mamą. | Pokłóciłem się z dziewczyną. | Pokłóciłam się z chłopakiem. | Obraził się na mnie kolega. | Obraziła się na mnie koleżanka. | Mam kłótnię z bratem. | Siostra się do mnie nie odzywa.
+Przykro mi. Kłótnie bolą, ale często da się je wyjaśnić spokojną rozmową. | Rozumiem. Może po ochłonięciu porozmawiacie jeszcze raz? | To trudne. O co poszło?
+
+Rozstałem się z dziewczyną. | Rozstałam się z chłopakiem. | Zerwała ze mną. | Zerwał ze mną. | To koniec mojego związku. | Rzuciła mnie. | Rzucił mnie. | Rozwodzimy się. | Rozstaliśmy się.
+Bardzo mi przykro. Rozstanie boli i potrzeba czasu. | Przykro mi. Pamiętaj, żeby teraz o siebie dbać i nie zostawać z tym samemu. | To musi być bardzo trudne. Chcesz o tym porozmawiać?
+
+Mam nowego psa! | Mam nowego kota! | Wzięliśmy szczeniaka ze schroniska. | Dostałem chomika. | Dostałam chomika. | Mamy w domu kociaka. | Adoptowałem psa. | Adoptowałam psa.
+Super! Jak ma na imię? | Gratuluję nowego przyjaciela! Pewnie jest uroczy. | Wspaniale! Zwierzaki dają mnóstwo radości.
+
+Umarł mój pies. | Umarł mój kot. | Odszedł mój pies. | Straciłem zwierzaka. | Straciłam zwierzaka. | Musieliśmy uśpić psa. | Mój chomik zdechł. | Nie ma już mojego kota.
+Bardzo mi przykro. Zwierzaki to członkowie rodziny i ich strata naprawdę boli. | Przykro mi z powodu Twojej straty. Masz z nim pewnie wiele pięknych wspomnień. | Współczuję. Daj sobie czas na smutek.
+
+Zmarła moja babcia. | Zmarł mój dziadek. | Umarł ktoś bliski. | Wczoraj był pogrzeb. | Straciłem kogoś bliskiego. | Straciłam kogoś bliskiego. | Odszedł mój wujek. | Zmarła moja ciocia.
+Bardzo mi przykro. Przyjmij moje wyrazy współczucia. | To ogromna strata. Daj sobie czas i nie zostawaj z tym sam. | Bardzo współczuję. Jeśli chcesz, możesz mi o tej osobie opowiedzieć.
+
+Wygrałem mecz! | Wygraliśmy mecz! | Wygrałam zawody! | Zająłem pierwsze miejsce! | Zajęłam pierwsze miejsce! | Strzeliłem gola! | Strzeliłam gola! | Wygrałem konkurs! | Wygrałam konkurs! | Nasza drużyna wygrała! | Zdobyłem medal! | Zdobyłam medal!
+Brawo! Gratuluję zwycięstwa. | Super! To musiało być świetne uczucie. | Gratulacje! Jak przebiegała rywalizacja?
+
+Przegrałem mecz. | Przegraliśmy mecz. | Przegrałam zawody. | Nasza drużyna przegrała. | Odpadłem z turnieju. | Odpadłam z turnieju. | Przegrałem w finale. | Przegrałam w finale. | Nie wygrałem konkursu. | Nie wygrałam konkursu.
+Szkoda! Ale najważniejsze, że dałeś z siebie wszystko. | Przykro mi. Każda porażka czegoś uczy. | Następnym razem będzie lepiej! Co poszło nie tak?
+
+Zepsuł mi się telefon. | Zepsuł mi się komputer. | Rozbiłem ekran w telefonie. | Rozbiłam ekran w telefonie. | Laptop nie chce się włączyć. | Popsuł mi się rower. | Samochód mi się zepsuł. | Pralka przestała działać.
+Ojej, to bardzo irytujące. Może warto oddać to do serwisu? | Przykro mi. Mam nadzieję, że da się to szybko naprawić. | Pech! Wiesz już, co się zepsuło?
+
+Zaręczyłem się! | Zaręczyłam się! | Biorę ślub! | Wychodzę za mąż! | Żenię się! | Wczoraj był nasz ślub! | Oświadczyłem się i powiedziała tak!
+Gratulacje! To wspaniała wiadomość. | Cudownie! Życzę Wam mnóstwo szczęścia. | Wspaniale! Bardzo się cieszę razem z Tobą.
+
+Będę tatą! | Będę mamą! | Urodziło mi się dziecko! | Mam synka! | Mam córeczkę! | Zostałem wujkiem! | Zostałam ciocią! | Siostra urodziła dziecko!
+Gratulacje! To piękna wiadomość. | Wspaniale! Życzę dużo zdrowia całej rodzinie. | Cudownie! Bardzo się cieszę.
+
+Skończyłem projekt! | Skończyłam projekt! | Oddałem pracę na czas! | Oddałam pracę na czas! | Wreszcie skończyłem raport. | Wreszcie skończyłam raport. | Napisałem całe wypracowanie. | Napisałam całe wypracowanie. | Udało mi się wszystko zrobić. | Zrobiłem wszystko, co miałem w planie. | Zrobiłam wszystko, co miałam w planie.
+Brawo! Dobra robota. | Super! Teraz możesz odpocząć. | Gratulacje! To na pewno był spory wysiłek.
+
+Ugotowałem pierwszy raz obiad! | Ugotowałam pierwszy raz obiad! | Upiekłem ciasto! | Upiekłam ciasto! | Zrobiłem pizzę od zera. | Zrobiłam pizzę od zera. | Udało mi się ugotować zupę. | Pierwszy raz zrobiłem naleśniki. | Pierwszy raz zrobiłam naleśniki.
+Brawo! Jak smakowało? | Super! Gotowanie to świetna umiejętność. | Gratuluję! Następnym razem może spróbujesz czegoś nowego?

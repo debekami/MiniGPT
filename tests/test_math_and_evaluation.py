@@ -141,6 +141,40 @@ class FinetuneSetupTests(unittest.TestCase):
         self.assertFalse(seen & {row["prompt"] for row in chat_validation})
         self.assertNotIn(chat[-1]["prompt"], seen)
 
+    def test_situations_are_trained_and_checked_on_unseen_phrasings(self):
+        produced = []
+        original = train_model.intent_rows
+
+        def recording_intent_rows(**kwargs):
+            produced.append(original(**kwargs))
+            return produced[-1]
+
+        chat = [{"prompt": f"Pytanie {i}", "answer": "o"} for i in range(20)]
+        with (
+            mock.patch.multiple(
+                train_model, FINETUNE_MATH_EXAMPLES=0, FINETUNE_MULTI_TURN=0
+            ),
+            mock.patch.object(train_model, "intent_rows", recording_intent_rows),
+        ):
+            train_model.mix_sft_rows(chat)
+            intents, held_out = produced[-1]
+            conflicting = {"prompt": intents[0]["prompt"], "answer": "inna odpowiedź"}
+            training, validation, _ = train_model.mix_sft_rows(chat + [conflicting])
+        trained = {row["prompt"] for row in training}
+        self.assertIn(intents[0]["prompt"], trained)
+        validation_prompts = {row["prompt"] for row in validation}
+        self.assertTrue({row["prompt"] for row in held_out} <= validation_prompts)
+        self.assertFalse(trained & {row["prompt"] for row in held_out})
+        # The situation's answer wins over a different one from my_sft.jsonl.
+        self.assertNotIn(conflicting, training)
+
+        with mock.patch.multiple(
+            train_model, FINETUNE_MATH_EXAMPLES=0, FINETUNE_MULTI_TURN=0,
+            FINETUNE_INTENT_REPEATS=0,
+        ):
+            without, _, _ = train_model.mix_sft_rows(chat)
+        self.assertNotIn(intents[0]["prompt"], {row["prompt"] for row in without})
+
     def test_finetune_runs_up_to_training_and_saves_single_digits(self):
         with tempfile.TemporaryDirectory() as folder:
             base, output = Path(folder, "base"), Path(folder, "sft")

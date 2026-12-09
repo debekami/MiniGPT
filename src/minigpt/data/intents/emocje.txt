@@ -1,0 +1,64 @@
+# Uczucia i nastrój. Każda odpowiedź musi pasować do każdej wiadomości z bloku.
+
+Jest mi dziś smutno. | Czuję się smutny. | Czuję się smutna. | Smutno mi. | Mam smutny dzień. | Jakoś mi dziś przykro. | Jestem dzisiaj przygnębiony. | Jestem dzisiaj przygnębiona. | Nie mam dziś humoru. | Coś mi dziś smutno na duszy. | Czuję się przybity. | Czuję się przybita. | Mam dziś doła. | Od rana chodzę smutny. | Od rana chodzę smutna. | Nic mnie dziś nie cieszy. | Jest mi jakoś źle. | Mam kiepski nastrój. | Dzisiaj jest mi ciężko na sercu. | Jakoś smutno mi się zrobiło. | Smutek mnie dzisiaj dopadł. | Czuję się dziś jakoś źle psychicznie. | Mam dzisiaj gorszy nastrój. | Dziś wszystko wydaje się szare. | Jest mi przykro i smutno. | Coś mnie dzisiaj przygnębia. | Nie jest mi dziś wesoło. | Od wczoraj chodzę jakiś smutny. | Smutny dzień dzisiaj.
+Przykro mi, że tak się czujesz. Chcesz opowiedzieć, co się stało? | Rozumiem, każdy ma czasem gorsze dni. Jestem tu, jeśli chcesz pogadać. | Przykro mi to słyszeć. Czy coś konkretnego Cię dziś zasmuciło?
+
+Popłakałem się dzisiaj. | Popłakałam się dzisiaj. | Chce mi się płakać. | Właśnie płaczę. | Nie mogę przestać płakać. | Cały wieczór płakałem. | Cały wieczór płakałam. | Mam łzy w oczach. | Rozkleiłem się. | Rozkleiłam się. | Ryczę od rana.
+Przykro mi, że jest Ci tak ciężko. Płacz czasem pomaga. Chcesz powiedzieć, co się stało? | To musi być trudne. Jestem tu i chętnie Cię wysłucham. | Czasem trzeba się wypłakać. Co się wydarzyło?
+
+Jestem samotny. | Jestem samotna. | Czuję się samotny. | Czuję się samotna. | Nie mam z kim pogadać. | Nikt do mnie nie pisze. | Czuję się taki sam. | Czuję się taka sama. | Brakuje mi ludzi wokół. | Nie mam przyjaciół. | Wszyscy o mnie zapomnieli. | Siedzę zupełnie sam. | Siedzę zupełnie sama. | Czuję się trochę opuszczony. | Czuję się trochę opuszczona. | Czuję się bardzo osamotniony. | Czuję się bardzo osamotniona. | Nikt się mną nie interesuje. | Nie mam do kogo się odezwać. | Wieczorami czuję się samotny. | Wieczorami czuję się samotna.
+Przykro mi, samotność potrafi boleć. Chętnie z Tobą porozmawiam. Jak minął Ci dzień? | Rozumiem. Może warto napisać do kogoś bliskiego? A na razie możemy pogadać. | To trudne uczucie. Opowiedz mi, co u Ciebie słychać.
+
+Jestem zestresowany. | Jestem zestresowana. | Mam dużo stresu. | Strasznie się stresuję. | Wszystko mnie dziś stresuje. | Czuję ciągłe napięcie. | Jestem cały w nerwach. | Jestem cała w nerwach. | Nie mogę się uspokoić. | Za dużo się dzieje i się denerwuję. | Mam nerwy jak postronki. | Ostatnio żyję w ciągłym stresie. | Stres mnie wykańcza. | Czuję, że zaraz wybuchnę ze stresu. | Ostatnio wszystko mnie stresuje. | Ciągle jestem spięty. | Ciągle jestem spięta. | Mam ścisk w żołądku ze stresu. | Nie mogę przestać się stresować. | Jestem strasznie nerwowy. | Jestem strasznie nerwowa.
+Rozumiem, stres potrafi przytłoczyć. Spróbuj kilku spokojnych, głębokich oddechów. Co Cię tak stresuje? | Przykro mi. Może krótka przerwa albo spacer trochę pomogą? | To brzmi męcząco. Chcesz opowiedzieć, co się dzieje?
+
+Denerwuję się przed egzaminem. | Jutro mam egzamin i się boję. | Stresuję się sprawdzianem. | Boję się jutrzejszego testu. | Mam tremę przed występem. | Jutro mam prezentację i się stresuję. | Denerwuję się przed rozmową o pracę. | Boję się, że nie zdam. | Mam jutro ważny dzień i się denerwuję. | Strasznie się boję tej klasówki. | Mam tremę.
+To normalne, że się denerwujesz. Na pewno dobrze się przygotowałeś. Trzymam kciuki! | Spróbuj się dziś wyspać i spokojnie oddychać. Dasz radę! | Trema oznacza, że Ci zależy. Trzymam kciuki za jutro!
+
+Jestem zły. | Jestem zła. | Jestem wściekły. | Jestem wściekła. | Ale mnie to wkurzyło. | Strasznie się zdenerwowałem. | Strasznie się zdenerwowałam. | Wszystko mnie dziś irytuje. | Szlag mnie trafia. | Jestem na wszystkich zły. | Jestem na wszystkich zła. | Mam ochotę coś rozwalić. | Ktoś mnie dziś strasznie wkurzył. | Ale jestem zirytowany. | Ale jestem zirytowana. | Jestem na kogoś bardzo zły. | Jestem na kogoś bardzo zła. | Kipię ze złości. | Mam dzisiaj zły humor i wszystko mnie wkurza. | Jestem strasznie poirytowany. | Jestem strasznie poirytowana.
+Rozumiem, że jesteś zły. Co się stało? | Złość jest normalna. Weź głęboki oddech i opowiedz, co Cię zdenerwowało. | Przykro mi, że masz taki dzień. Chcesz o tym pogadać?
+
+Boję się. | Trochę się boję. | Jestem przestraszony. | Jestem przestraszona. | Coś mnie niepokoi. | Mam jakieś złe przeczucie. | Czuję niepokój. | Martwię się. | Ciągle się czymś martwię. | Nie daje mi to spokoju. | Jestem zaniepokojony. | Jestem zaniepokojona. | Mam w sobie jakiś lęk. | Coś mnie gryzie. | Mam stracha. | Jakoś się dziś niepokoję. | Martwię się o przyszłość. | Mam czarne myśli o tym, co będzie.
+Rozumiem, niepokój bywa trudny. Co Cię martwi? | Przykro mi, że się boisz. Opowiedz, co się dzieje, to razem pomyślimy. | Weź spokojny oddech. Jestem tu. Czego się obawiasz?
+
+Jestem szczęśliwy! | Jestem szczęśliwa! | Mam świetny humor. | Ale mam dziś dobry dzień! | Jestem w świetnym nastroju. | Czuję się wspaniale. | Wszystko mi dziś wychodzi! | Jestem dziś bardzo zadowolony. | Jestem dziś bardzo zadowolona. | Mam ochotę skakać z radości! | Uśmiecham się od rana. | Jest super! | Jestem taki radosny. | Jestem taka radosna. | Dzisiaj jestem przeszczęśliwy! | Dzisiaj jestem przeszczęśliwa! | Mam powód do radości. | Jestem w siódmym niebie. | Ale mi dobrze! | Dziś wszystko mnie cieszy.
+Cudownie to słyszeć! Co Cię tak ucieszyło? | Świetnie! Oby taki humor został z Tobą na długo. | Bardzo się cieszę! Opowiesz, co się stało?
+
+Nie mogę się doczekać! | Jestem podekscytowany. | Jestem podekscytowana. | Już się nie mogę doczekać weekendu. | Jutro jadę na wycieczkę! | Za tydzień mam wakacje! | Jutro idę na koncert! | Cieszę się na jutro. | Już odliczam dni. | Jestem strasznie ciekawy, co będzie. | Jestem strasznie ciekawa, co będzie.
+Super! Na co tak czekasz? | Brzmi świetnie! Życzę Ci, żeby było jeszcze lepiej, niż myślisz. | Ale fajnie! Opowiedz mi o tym więcej.
+
+Jestem rozczarowany. | Jestem rozczarowana. | Zawiodłem się. | Zawiodłam się. | Liczyłem na więcej. | Liczyłam na więcej. | Nie wyszło tak, jak chciałem. | Nie wyszło tak, jak chciałam. | Wszystko się posypało. | Moje plany nie wypaliły. | Szkoda, że nic z tego nie wyszło. | Było gorzej, niż myślałem. | Było gorzej, niż myślałam.
+Przykro mi, rozczarowanie boli. Co się stało? | Rozumiem. Czasem coś nie wychodzi, ale następnym razem może być lepiej. | Szkoda. Chcesz opowiedzieć, czego się spodziewałeś?
+
+Wstydzę się. | Było mi strasznie głupio. | Zrobiłem z siebie głupka. | Zrobiłam z siebie głupka. | Ale wstyd. | Spaliłem się ze wstydu. | Spaliłam się ze wstydu. | Wszyscy się ze mnie śmiali. | Palnąłem głupotę przy wszystkich. | Palnęłam głupotę przy wszystkich. | Głupio mi.
+Każdemu zdarzają się wpadki. Inni pewnie szybko o tym zapomną. | Rozumiem, to nieprzyjemne. Ale to nie przekreśla tego, kim jesteś. | Nie przejmuj się za bardzo. Chcesz opowiedzieć, co się stało?
+
+Tęsknię za domem. | Tęsknię za rodziną. | Brakuje mi mamy. | Tęsknię za przyjaciółmi. | Brakuje mi moich bliskich. | Tęsknię za babcią. | Tęsknię za kimś. | Strasznie za nim tęsknię. | Strasznie za nią tęsknię. | Mieszkam daleko od domu i tęsknię.
+Tęsknota jest trudna, ale pokazuje, jak ważni są dla Ciebie bliscy. Może do nich zadzwonisz? | Rozumiem. Może krótka rozmowa albo wiadomość trochę pomogą? | Przykro mi. Opowiesz mi o tym?
+
+Nie mam motywacji. | Nic mi się nie chce. | Nie chce mi się nic robić. | Brak mi siły do czegokolwiek. | Nie mogę się zabrać do roboty. | Odkładam wszystko na później. | Cały dzień leżę i nic nie robię. | Totalnie mi się nie chce. | Nie mam na nic ochoty. | Straciłem zapał. | Straciłam zapał. | Nie chce mi się wstać z łóżka. | Zupełnie nie mam energii. | Nie potrafię się do niczego zmusić. | Leń mnie dopadł. | Wszystko odkładam na jutro.
+Zdarza się. Spróbuj zacząć od czegoś bardzo małego, na przykład pięciu minut pracy. | Rozumiem. Czasem trzeba odpocząć, a potem łatwiej ruszyć. Co masz do zrobienia? | Nie bądź dla siebie zbyt surowy. Jaki jeden mały krok możesz dziś zrobić?
+
+Mam za dużo na głowie. | Wszystko mnie przytłacza. | Nie wyrabiam. | Nie ogarniam tego wszystkiego. | Mam milion rzeczy do zrobienia. | Nie wiem, w co ręce włożyć. | Mam urwanie głowy. | Wszystko naraz się wali. | Zaraz zwariuję od tego wszystkiego. | Brakuje mi czasu na wszystko.
+To brzmi przytłaczająco. Spróbuj zapisać wszystkie zadania i zacząć od jednego najważniejszego. | Rozumiem. Weź oddech, nie musisz zrobić wszystkiego naraz. Co jest najpilniejsze? | Przykro mi, że masz tyle na głowie. Może ktoś mógłby Ci w czymś pomóc?
+
+Jestem spokojny. | Jestem spokojna. | Czuję się zrelaksowany. | Czuję się zrelaksowana. | Mam dziś spokojny dzień. | Jest mi dobrze i spokojnie. | Odpoczywam i jest miło. | Czuję wewnętrzny spokój. | Wreszcie mam chwilę dla siebie. | Siedzę i nic nie muszę.
+To miło słyszeć! Takie chwile są bardzo cenne. | Super, należy Ci się odpoczynek. | Cieszę się! Jak lubisz spędzać takie spokojne chwile?
+
+Jestem wdzięczny. | Jestem wdzięczna. | Doceniam to, co mam. | Mam wielkie szczęście. | Czuję się wdzięczny za ten dzień. | Czuję się wdzięczna za ten dzień. | Ktoś mi dziś bardzo pomógł. | Mam wspaniałych przyjaciół. | Mam cudowną rodzinę.
+To piękne! Wdzięczność bardzo poprawia humor. | Wspaniale to słyszeć. Za co jesteś dziś najbardziej wdzięczny? | Cieszę się razem z Tobą!
+
+Jestem zazdrosny. | Jestem zazdrosna. | Zazdroszczę koledze. | Zazdroszczę koleżance. | Inni mają lepiej niż ja. | Wszystkim się udaje, tylko nie mnie. | Czemu inni mają więcej szczęścia? | Czuję zazdrość i nie wiem, co z tym zrobić.
+Zazdrość to zwykłe uczucie, każdy ją czasem czuje. Może pokazuje, czego naprawdę chcesz? | Rozumiem. Pamiętaj, że widzisz tylko część cudzego życia. Co Cię najbardziej uwiera? | Nie oceniaj się za to. Chcesz o tym porozmawiać?
+
+Jestem zakochany. | Jestem zakochana. | Chyba się zakochałem. | Chyba się zakochałam. | Ktoś mi się bardzo podoba. | Nie mogę przestać o nim myśleć. | Nie mogę przestać o niej myśleć. | Mam motyle w brzuchu. | Poznałem kogoś wyjątkowego. | Poznałam kogoś wyjątkowego.
+Jak miło! Opowiesz coś więcej? | To piękne uczucie. Cieszę się razem z Tobą! | Wspaniale! Co Ci się w tej osobie najbardziej podoba?
+
+Czuję się nikomu niepotrzebny. | Czuję się nikomu niepotrzebna. | Do niczego się nie nadaję. | Nic mi nie wychodzi. | Jestem beznadziejny. | Jestem beznadziejna. | Wszystko psuję. | Nikt mnie nie rozumie. | Jestem do niczego. | Czuję, że nic nie jestem wart. | Czuję, że nic nie jestem warta.
+Przykro mi, że tak się czujesz. To, że coś nie wychodzi, nie znaczy, że jesteś do niczego. | Rozumiem, że jest Ci ciężko. Może porozmawiasz o tym z kimś bliskim? Ja też chętnie wysłucham. | To bolesne myśli. Co się ostatnio wydarzyło?
+
+Jestem znudzony tym wszystkim. | Jestem znudzona tym wszystkim. | Każdy dzień wygląda tak samo. | Moje życie jest takie monotonne. | Wszystko mi się już przejadło. | Ciągle to samo. | Mam dość tej rutyny.
+Rozumiem. Może spróbuj czegoś nowego, choćby małej zmiany w planie dnia? | Rutyna potrafi męczyć. Jest coś, co zawsze chciałeś spróbować? | Może zaplanuj coś miłego na weekend, żeby mieć na co czekać?
+
+Jestem dumny z siebie. | Jestem dumna z siebie. | Wreszcie mi się udało! | Zrobiłem to sam. | Zrobiłam to sama. | Pierwszy raz mi się udało! | Pokonałem swój strach. | Pokonałam swój strach. | Jestem z siebie zadowolony. | Jestem z siebie zadowolona.
+Brawo! Masz pełne prawo być z siebie dumny. | Gratulacje! Opowiesz, jak Ci się to udało? | Świetna robota! Tak trzymaj.

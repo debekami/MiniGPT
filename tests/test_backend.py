@@ -65,16 +65,18 @@ class BackendTests(unittest.TestCase):
 
         weights_np = to_numpy(weights.data)
         np.testing.assert_allclose(weights_np[0, 0], [1.0, 0.0, 0.0])
-        self.assertIn((np, 3), attention_module._CAUSAL_MASKS)
-        self.assertIsInstance(attention_module._CAUSAL_MASKS[(np, 3)], np.ndarray)
+        # The key holds the device too (None on the CPU): every GPU needs
+        # its own copy when training on several cards.
+        self.assertIn((np, None, 3), attention_module._CAUSAL_MASKS)
+        self.assertIsInstance(attention_module._CAUSAL_MASKS[(np, None, 3)], np.ndarray)
 
     def test_position_embedding_cache_uses_current_backend(self):
         embedding = GPTEmbedding(vocab_size=8, context_length=4, embedding_dim=3)
         result = embedding(np.array([[1, 2, 3]], dtype=np.int64))
 
         self.assertEqual(result.data.shape, (1, 3, 3))
-        self.assertIn((np, 3), embedding._position_indices)
-        self.assertIsInstance(embedding._position_indices[(np, 3)], np.ndarray)
+        self.assertIn((np, None, 3), embedding._position_indices)
+        self.assertIsInstance(embedding._position_indices[(np, None, 3)], np.ndarray)
 
     def test_adamw_step_updates_parameter(self):
         parameter = Tensor([2.0])
