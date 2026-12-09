@@ -85,7 +85,7 @@ Tryb `continue` wczytuje checkpoint bazowy i stan optymalizatora, jeśli są dos
 python train_model.py finetune
 ```
 
-Wszystkie dane SFT pisane ręcznie leżą w repozytorium w folderze `sft_data/` (opis niżej), więc na Kaggle nie trzeba ich wgrywać osobno. Skrypt wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv2` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv2_SFT2` (`FINETUNE_CHECKPOINT_PATH`). Są to ścieżki środowiska Kaggle; model bazowy trzeba przygotować osobno.
+Wszystkie dane SFT pisane ręcznie leżą w repozytorium w folderze `sft_data/` (opis niżej), więc na Kaggle nie trzeba ich wgrywać osobno. Skrypt wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv2` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv2_SFT4` (`FINETUNE_CHECKPOINT_PATH`). Są to ścieżki środowiska Kaggle; model bazowy trzeba przygotować osobno.
 
 | Plik lub folder w `sft_data/` | Zawartość | Ustawienie |
 | --- | --- | --- |

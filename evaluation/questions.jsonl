@@ -1,24 +1,58 @@
-{"category": "rozmowa", "prompt": "Hejka, co tam?", "expect": ["hej", "cześć", "dobrze", "super", "spokojnie", "pomóc", "pogada"]}
-{"category": "rozmowa", "prompt": "Cześć, miło mi!", "expect": ["miło", "cześć", "hej", "wzajemnie"]}
-{"category": "rozmowa", "prompt": "Dzień dobry, chciałbym o coś zapytać.", "expect": ["pytaj", "słucham", "śmiało", "dzień dobry", "jakie", "chętnie"]}
-{"category": "rozmowa", "prompt": "Jak Ci mija wieczór?", "expect": ["dobrze", "spokojnie", "świetnie", "miło", "wieczór", "dzięk"]}
-{"category": "rozmowa", "prompt": "Dziękuję Ci za rozmowę!", "expect": ["proszę", "nie ma za co", "cała przyjemność", "polecam", "miło", "dzięk", "wzajemnie"]}
-{"category": "rozmowa", "prompt": "Muszę już lecieć, pa!", "expect": ["pa", "do zobaczenia", "miłego", "do usłyszenia", "trzymaj", "udanego"]}
-{"category": "rozmowa", "prompt": "Przepraszam za pomyłkę.", "expect": ["nic", "nie szkodzi", "w porządku", "spokojnie", "nie ma sprawy", "zdarza"]}
-{"category": "rozmowa", "prompt": "Pogadasz ze mną chwilę?", "expect": ["jasne", "tak", "chętnie", "pewnie", "oczywiście"]}
-{"category": "rozmowa", "prompt": "Nudzi mi się strasznie.", "expect": ["może", "spróbuj", "film", "książk", "spacer", "gr", "muzyk"]}
-{"category": "rozmowa", "prompt": "Jestem dziś bardzo zmęczony.", "expect": ["odpocz", "sen", "przerw", "odpoczynek", "relaks", "prześpij", "rozumiem"]}
-{"category": "rozmowa", "prompt": "Dostałem piątkę z testu!", "expect": ["gratul", "brawo", "super", "świetn"]}
-{"category": "rozmowa", "prompt": "Trochę mi smutno dzisiaj.", "expect": ["przykro", "rozumiem", "chcesz", "porozmawia", "normalne", "opowie", "pomoc"]}
-{"category": "rozmowa", "prompt": "Boli mnie trochę głowa.", "expect": ["odpocz", "wod", "lekarz", "przewietrz", "przerw", "zdrow"]}
-{"category": "rozmowa", "prompt": "Pada deszcz i jest zimno.", "expect": ["parasol", "herbat", "ciepł", "koc", "kurtk", "ubierz"]}
-{"category": "rozmowa", "prompt": "Lubię słuchać rocka.", "expect": ["rock", "muzyk", "energi", "świetn", "fajn", "zesp"]}
-{"category": "o sobie", "prompt": "Powiedz, kim Ty jesteś?", "expect": ["model", "minigpt", "asystent", "sztuczn", "program"]}
-{"category": "o sobie", "prompt": "Jesteś człowiekiem czy maszyną?", "expect": ["model", "program", "sztuczn", "nie jestem człowiek", "maszyn", "ai"]}
-{"category": "o sobie", "prompt": "W czym możesz mi dziś pomóc?", "expect": ["pomóc", "pytani", "odpowi", "rozmaw", "tekst", "mogę"]}
-{"category": "o sobie", "prompt": "Masz jakieś imię?", "expect": ["minigpt", "tak", "imi", "nazywam"]}
-{"category": "o sobie", "prompt": "Czy odczuwasz emocje?", "expect": ["nie", "model", "program", "emocj"]}
-{"category": "o sobie", "prompt": "Jesz coś na śniadanie?", "expect": ["nie", "model", "program", "jedzeni"]}
+{"category": "rozmowa", "prompt": "Hejka, co tam?", "expect": ["dobrze", "w porządku", "spokojnie", "świetnie", "super", "a u ciebie", "a co u ciebie", "jak się masz", "pogada"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Cześć, miło mi!", "expect": ["miło", "wzajemnie", "również", "poznać", "widzieć"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Dzień dobry, chciałbym o coś zapytać.", "expect": ["pytaj", "słucham", "śmiało", "dzień dobry", "jakie", "chętnie"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Jak Ci mija wieczór?", "expect": ["dobrze", "spokojnie", "świetnie", "miło", "wieczór", "dzięk"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Dziękuję Ci za rozmowę!", "expect": ["proszę", "nie ma za co", "cała przyjemność", "polecam", "miło", "dzięk", "wzajemnie"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Muszę już lecieć, pa!", "expect": ["pa", "do zobaczenia", "miłego", "do usłyszenia", "trzymaj", "udanego"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Przepraszam za pomyłkę.", "expect": ["nic", "nie szkodzi", "w porządku", "spokojnie", "nie ma sprawy", "zdarza"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Pogadasz ze mną chwilę?", "expect": ["jasne", "tak", "chętnie", "pewnie", "oczywiście"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Nudzi mi się strasznie.", "expect": ["może", "spróbuj", "film", "książk", "spacer", "gr", "muzyk"], "reject": ["przykro"]}
+{"category": "rozmowa", "prompt": "Jestem dziś bardzo zmęczony.", "expect": ["odpocz", "sen", "przerw", "odpoczynek", "relaks", "prześpij", "rozumiem"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie", "wycieczk"]}
+{"category": "rozmowa", "prompt": "Dostałem piątkę z testu!", "expect": ["gratul", "brawo", "super", "świetn"], "reject": ["przykro", "współczu"]}
+{"category": "rozmowa", "prompt": "Trochę mi smutno dzisiaj.", "expect": ["przykro", "rozumiem", "chcesz", "porozmawia", "normalne", "opowie", "pomoc"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
+{"category": "rozmowa", "prompt": "Boli mnie trochę głowa.", "expect": ["odpocz", "wod", "lekarz", "przewietrz", "przerw", "zdrow"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
+{"category": "rozmowa", "prompt": "Pada deszcz i jest zimno.", "expect": ["parasol", "herbat", "ciepł", "koc", "kurtk", "ubierz"], "reject": ["powstaje", "krople", "chmur"]}
+{"category": "rozmowa", "prompt": "Lubię słuchać rocka.", "expect": ["rock", "muzyk", "energi", "świetn", "fajn", "zesp"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Siema, jak Ci się dziś wiedzie?", "expect": ["dobrze", "w porządku", "świetnie", "spokojnie", "a u ciebie", "a co u ciebie", "a ty"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Dobry wieczór, co u Ciebie?", "expect": ["dobrze", "w porządku", "świetnie", "spokojnie", "a u ciebie", "a co u ciebie", "a ty"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "No to na razie, lecę do szkoły.", "expect": ["pa", "na razie", "do zobaczenia", "miłego", "powodzenia", "trzymaj", "do usłyszenia"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Wielkie dzięki za pomoc z zadaniem!", "expect": ["nie ma za co", "proszę", "cieszę", "przyjemność", "polecam"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Sorki, że przeszkadzam.", "expect": ["nic", "nie szkodzi", "w porządku", "nie przeszkadzasz", "spokojnie", "śmiało", "pytaj", "słucham"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Mam dzisiaj kiepski humor.", "expect": ["przykro", "rozumiem", "porozmaw", "pogada", "jestem tu", "opowie", "co się stało", "bliski", "gorsze dni"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
+{"category": "rozmowa", "prompt": "Czuję się dziś bardzo samotnie.", "expect": ["przykro", "rozumiem", "porozmaw", "pogada", "jestem tu", "opowie", "co się stało", "bliski", "gorsze dni", "samotn"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
+{"category": "rozmowa", "prompt": "Jutro piszę klasówkę z historii i trzęsę się ze strachu.", "expect": ["trzymam", "dasz radę", "normalne", "powodzenia", "spokoj", "oddech", "przygotow"], "reject": ["super", "gratul", "wspaniale"]}
+{"category": "rozmowa", "prompt": "Wygrałem dziś turniej szachowy!", "expect": ["gratul", "brawo", "super", "świetn", "wspaniał"], "reject": ["przykro", "współczu"]}
+{"category": "rozmowa", "prompt": "Ktoś ukradł mi dziś rower.", "expect": ["przykro", "współczu", "zgło", "policj", "ojej", "nieprzyjemn"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
+{"category": "rozmowa", "prompt": "Mój kot jest chory.", "expect": ["przykro", "weteryn", "współczu", "wyzdrow", "oby", "zdrow"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
+{"category": "rozmowa", "prompt": "W sobotę lecimy całą rodziną do Włoch!", "expect": ["super", "fajnie", "udan", "świetnie", "miłej", "baw", "brzmi"], "reject": ["przykro", "współczu"]}
+{"category": "rozmowa", "prompt": "Zjadłbym teraz coś słodkiego.", "expect": ["może", "ciast", "czekolad", "owoc", "lody", "deser", "smacz", "naleśnik"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Nie mogę spać, jest już trzecia w nocy.", "expect": ["spróbuj", "odłóż", "oddych", "herbat", "książk", "sen", "zasn", "wycisz"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
+{"category": "rozmowa", "prompt": "Za oknem leży pełno śniegu.", "expect": ["ciepło", "ubierz", "zim", "śnieg", "bałwan", "uważaj", "herbat", "czapk"], "reject": ["powstaje"]}
+{"category": "rozmowa", "prompt": "Ale dzisiaj gorąco na dworze.", "expect": ["wod", "cień", "pij", "gorąc", "upał", "słońc", "przewiew"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Zacząłem uczyć się grać na gitarze.", "expect": ["super", "świetn", "fajn", "brawo", "długo", "utwór", "pasj"], "reject": ["przykro", "współczu"]}
+{"category": "rozmowa", "prompt": "Lubię oglądać mecze piłki nożnej.", "expect": ["super", "fajn", "drużyn", "świetn", "emocj", "kibic"], "reject": ["przykro", "współczu"]}
+{"category": "rozmowa", "prompt": "Mam w domu dwa psy.", "expect": ["super", "fajn", "imię", "imion", "zwierz", "radoś"], "reject": ["przykro", "współczu"]}
+{"category": "rozmowa", "prompt": "Pokłóciłem się dziś z bratem.", "expect": ["przykro", "rozmow", "porozmaw", "ochło", "o co", "trudne", "wyjaśni"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
+{"category": "rozmowa", "prompt": "W końcu przebiegłem swój pierwszy maraton!", "expect": ["brawo", "gratul", "super", "dum", "świetn"], "reject": ["przykro", "współczu"]}
+{"category": "rozmowa", "prompt": "Wróciłem z pracy i nie mam już na nic siły.", "expect": ["odpocz", "przerw", "należy", "rozumiem", "relaks", "prześpij", "drzemk"], "reject": ["super", "wspaniale", "świetnie", "gratul", "brawo", "cudownie", "fajnie"]}
+{"category": "rozmowa", "prompt": "Masz ochotę porozmawiać o filmach?", "expect": ["chętnie", "jasne", "tak", "pewnie", "film"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Hej, jestem Michał, miło Cię poznać.", "expect": ["miło", "wzajemnie", "również", "poznać", "witaj"], "reject": ["nie rozumiem"]}
+{"category": "rozmowa", "prompt": "Dobranoc, uciekam już spać.", "expect": ["dobranoc", "śpij", "snów", "nocy"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Powiedz, kim Ty jesteś?", "expect": ["model", "minigpt", "asystent", "sztuczn", "program"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Jesteś człowiekiem czy maszyną?", "expect": ["model", "program", "sztuczn", "nie jestem człowiek", "maszyn", "ai"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "W czym możesz mi dziś pomóc?", "expect": ["pomóc", "pytani", "odpowi", "rozmaw", "tekst", "mogę", "zapyta", "policz", "liczyć"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Masz jakieś imię?", "expect": ["minigpt", "tak", "imi", "nazywam"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Czy odczuwasz emocje?", "expect": ["nie", "model", "program", "emocj"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Jesz coś na śniadanie?", "expect": ["nie", "model", "program", "jedzeni"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Czy Ty w ogóle myślisz?", "expect": ["program", "model", "nie myśl", "nie tak jak", "komputer"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Kto Cię zbudował?", "expect": ["minigpt", "python", "projekt", "napisan", "od zera"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Ile wiesz o świecie?", "expect": ["mało", "niewiele", "mały", "proste", "nie wszystko", "nie wiem wszystkiego"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Czy możesz sprawdzić coś w internecie?", "expect": ["nie mam", "internet", "nie mogę", "nie mam dostępu"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Jesteś dziewczyną?", "expect": ["nie mam płci", "program", "model", "nie jestem"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "W jakim mieście mieszkasz?", "expect": ["nie mieszkam", "program", "komputer", "nigdzie"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Czy kiedyś się mylisz?", "expect": ["tak", "mylić", "mylę", "błęd", "sprawdz", "pomył"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Lubisz rozmawiać z ludźmi?", "expect": ["lubię", "chętnie", "rozmaw", "program", "miło"], "reject": ["nie rozumiem"]}
+{"category": "o sobie", "prompt": "Czy pamiętasz, o czym pisaliśmy tydzień temu?", "expect": ["nie pamiętam", "tylko tę", "bieżąc", "tej rozmowie", "wcześniejszych"], "reject": ["nie rozumiem"]}
 {"category": "wiedza", "prompt": "Powiedz, co jest stolicą Polski.", "expect": ["warszaw"]}
 {"category": "wiedza", "prompt": "Stolica Niemiec to?", "expect": ["berlin"]}
 {"category": "wiedza", "prompt": "Które miasto jest stolicą Francji?", "expect": ["paryż"]}
@@ -34,6 +68,21 @@
 {"category": "wiedza", "prompt": "Ile nóg ma pająk, a ile pies? Podaj dla psa.", "expect": ["cztery", "4"]}
 {"category": "wiedza", "prompt": "Na jakiej planecie żyją ludzie?", "expect": ["ziemi"]}
 {"category": "wiedza", "prompt": "W jakiej porze roku pada śnieg?", "expect": ["zim"]}
+{"category": "wiedza", "prompt": "Jak się nazywa stolica Hiszpanii?", "expect": ["madryt"]}
+{"category": "wiedza", "prompt": "Powiedz mi, gdzie leży Kraków.", "expect": ["południ", "wisł"]}
+{"category": "wiedza", "prompt": "Na ilu nogach chodzi kura?", "expect": ["2 ", "2.", "dwie"]}
+{"category": "wiedza", "prompt": "Jak się nazywa młode krowy?", "expect": ["cielę"]}
+{"category": "wiedza", "prompt": "Wiesz, która planeta jest największa ze wszystkich?", "expect": ["jowisz"]}
+{"category": "wiedza", "prompt": "Który miesiąc przychodzi po marcu?", "expect": ["kwiecień"]}
+{"category": "wiedza", "prompt": "Z ilu dni składa się luty?", "expect": ["28"]}
+{"category": "wiedza", "prompt": "Co zwykle jada koń?", "expect": ["traw", "siano", "owies"]}
+{"category": "wiedza", "prompt": "W którym kraju stolicą jest Lizbona?", "expect": ["portugal"]}
+{"category": "wiedza", "prompt": "Jakim językiem mówi się we Francji?", "expect": ["francusk"]}
+{"category": "wiedza", "prompt": "Jaki ptak pieje o świcie?", "expect": ["kogut"]}
+{"category": "wiedza", "prompt": "Ile godzin liczy doba?", "expect": ["24"]}
+{"category": "wiedza", "prompt": "Jakiej barwy jest śnieg?", "expect": ["biał"]}
+{"category": "wiedza", "prompt": "Kiedy wypada weekend?", "expect": ["sobot", "niedziel"]}
+{"category": "wiedza", "prompt": "Jaką planetę zamieszkujemy?", "expect": ["ziemi"]}
 {"category": "polecenia", "prompt": "Wypisz trzy kolory.", "expect": ["czerwon", "niebiesk", "ziel", "żółt", "biał", "czarn"]}
 {"category": "polecenia", "prompt": "Wypisz trzy owoce, które znasz.", "expect": ["jabłk", "banan", "grusz", "śliw", "pomarańcz", "truskaw"]}
 {"category": "polecenia", "prompt": "Wypisz trzy zwierzęta domowe.", "expect": ["pies", "kot", "chomik", "ryb", "królik"]}
@@ -43,6 +92,21 @@
 {"category": "polecenia", "prompt": "Przetłumacz 'house' na polski.", "expect": ["dom"]}
 {"category": "polecenia", "prompt": "Jak po angielsku jest 'kot'?", "expect": ["cat"]}
 {"category": "polecenia", "prompt": "Podaj inne słowo na 'mądry'.", "expect": ["inteligentn", "rozumn", "bystr", "rozsądn", "rozważn"]}
-{"category": "polecenia", "prompt": "Ułóż zdanie ze słowem 'kot'.", "expect": ["kot"]}
+{"category": "polecenia", "prompt": "Ułóż zdanie ze słowem 'kot'.", "expect": ["kot"], "echo": true, "min_words": 4}
 {"category": "polecenia", "prompt": "Zrób liczbę mnogą od 'dom'.", "expect": ["domy"]}
-{"category": "polecenia", "prompt": "Opowiedz jakiś krótki dowcip.", "expect": ["."]}
+{"category": "polecenia", "prompt": "Opowiedz jakiś krótki dowcip.", "expect": ["?", " bo ", "dlaczego", "co mówi", "przychodzi"]}
+{"category": "polecenia", "prompt": "Przetłumacz 'cat' na polski.", "expect": ["kot"]}
+{"category": "polecenia", "prompt": "Co oznacza po polsku słowo 'water'?", "expect": ["woda"]}
+{"category": "polecenia", "prompt": "Jak powiesz 'jabłko' po angielsku?", "expect": ["apple"]}
+{"category": "polecenia", "prompt": "Jak przetłumaczyć 'szkoła' na angielski?", "expect": ["school"]}
+{"category": "polecenia", "prompt": "Podaj przeciwieństwo słowa 'wysoki'.", "expect": ["nisk"]}
+{"category": "polecenia", "prompt": "Co znaczy odwrotnie niż 'łatwy'?", "expect": ["trudn"]}
+{"category": "polecenia", "prompt": "Jakim innym słowem można zastąpić 'szybki'?", "expect": ["prędki", "rączy", "żwawy", "błyskawiczny", "bystry"]}
+{"category": "polecenia", "prompt": "Podaj inne słowo na 'piękny'.", "expect": ["ładny", "śliczny", "przepiękny", "uroczy", "cudowny", "przystojny"]}
+{"category": "polecenia", "prompt": "Jak brzmi 'kot' w liczbie mnogiej?", "expect": ["koty"]}
+{"category": "polecenia", "prompt": "Jaka jest liczba mnoga słowa 'książka'?", "expect": ["książki"]}
+{"category": "polecenia", "prompt": "Ułóż zdanie ze słowem 'słońce'.", "expect": ["słońc"], "reject": ["nie rozumiem", "przykro"], "echo": true, "min_words": 4}
+{"category": "polecenia", "prompt": "Ułóż krótkie zdanie ze słowem 'pies'.", "expect": ["pies", "psa", "psem", "psu"], "reject": ["nie rozumiem", "przykro"], "echo": true, "min_words": 4}
+{"category": "polecenia", "prompt": "Podaj nazwy trzech dni tygodnia.", "expect": ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"]}
+{"category": "polecenia", "prompt": "Napisz nazwy trzech warzyw.", "expect": ["marchew", "ziemniak", "pomidor", "ogórek", "cebul", "kapust", "sałat", "papryk", "brokuł"]}
+{"category": "polecenia", "prompt": "Opowiedz mi jakiś śmieszny żart.", "expect": ["?", " bo ", "dlaczego", "co mówi", "przychodzi"]}

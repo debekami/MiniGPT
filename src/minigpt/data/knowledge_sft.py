@@ -79,15 +79,31 @@ def _language():
     for polish, english in _items(read_table("wiedza/slowka.txt")):
         yield [f"jak jest po angielsku '{polish}'?", f"jak jest {polish} po angielsku?",
                f"przetłumacz '{polish}' na angielski", f"{polish} po angielsku",
-               f"jak powiedzieć {polish} po angielsku?"], f"{_first_upper(english)}."
+               f"jak powiedzieć {polish} po angielsku?",
+               f"jak przetłumaczyć '{polish}' na angielski?"], f"{_first_upper(english)}."
         yield [f"co znaczy '{english}'?", f"co znaczy {english} po polsku?",
                f"przetłumacz '{english}'", f"{english} po polsku",
-               f"jak po polsku jest '{english}'?"], f"{_first_upper(polish)}."
+               f"jak po polsku jest '{english}'?", f"przetłumacz '{english}' na polski",
+               f"co oznacza po polsku słowo '{english}'?",
+               f"jak przetłumaczyć '{english}' na polski?"], f"{_first_upper(polish)}."
     for pair in _items(read_table("wiedza/przeciwienstwa.txt")):
         for word, opposite in (pair, pair[::-1]):
             yield [f"jakie jest przeciwieństwo słowa '{word}'?", f"przeciwieństwo {word}",
                    f"co jest przeciwieństwem słowa {word}?",
                    f"jaki wyraz jest przeciwny do '{word}'?"], f"{_first_upper(opposite)}."
+    for word, first, second in _lines(read_table("wiedza/synonimy.txt")):
+        yield [f"podaj synonim słowa '{word}'", f"podaj inne słowo na '{word}'",
+               f"jakie jest inne słowo na '{word}'?", f"synonim słowa {word}",
+               f"co znaczy to samo co '{word}'?", f"wyraz bliskoznaczny do '{word}'"
+               ], f"{_first_upper(first)} lub {second}."
+    for word, plural in _lines(read_table("wiedza/liczba_mnoga.txt")):
+        yield [f"zrób liczbę mnogą od '{word}'", f"jaka jest liczba mnoga słowa '{word}'?",
+               f"liczba mnoga od {word}", f"jak brzmi '{word}' w liczbie mnogiej?",
+               f"podaj liczbę mnogą słowa '{word}'"], f"{_first_upper(plural)}."
+    for word, sentence in _lines(read_table("wiedza/zdania.txt")):
+        yield [f"ułóż zdanie ze słowem '{word}'", f"ułóż krótkie zdanie ze słowem '{word}'",
+               f"napisz zdanie ze słowem {word}", f"użyj słowa '{word}' w zdaniu"
+               ], sentence
 
 
 def _animals():

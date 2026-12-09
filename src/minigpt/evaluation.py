@@ -2,9 +2,13 @@
 
     python -m minigpt.evaluation --checkpoint checkpoints/MiniGPTv2_SFT
 
-Conversation answers pass when they contain one of the expected word stems and
-are short, finished and not a loop. That catches nonsense but not every bad sentence, so the saved
-report with all answers is worth reading. Arithmetic is scored exactly, on
+Conversation answers pass when they contain one of the expected word stems,
+none of the rejected ones ("reject": e.g. "gratulacje" to "I am sad") and are
+short, finished and not a loop. An expected stem that is already in the
+question does not count, because repeating the question is no answer;
+"echo": true allows it (e.g. "make a sentence with the word 'cat'"), and
+"min_words" asks for at least that many words. That catches nonsense but not every bad
+sentence, so the saved report with all answers is worth reading. Arithmetic is scored exactly, on
 calculations that fine-tuning never shows the model.
 """
 import argparse
@@ -89,13 +93,27 @@ def score_answer(question, answer: str, finished: bool = True) -> bool:
         numbers = re.findall(r"=\s*(-?\d+)", answer) or re.findall(r"-?\d+", answer)
         return bool(numbers) and int(numbers[0]) == question["number"]
     text = answer.casefold()
+    expect = question["expect"]
+    if not question.get("echo"):
+        prompt = question.get("prompt", "").casefold()
+        expect = [stem for stem in expect if not _contains_any(prompt, [stem])]
+    found = _contains_any(text, expect)
+    if len(re.findall(r"\w+", answer)) < question.get("min_words", 1):
+        found = False
+    rejected = _contains_any(text, question.get("reject", ()))
+    return (
+        found and not rejected and finished
+        and len(answer) <= MAX_ANSWER_CHARACTERS and not is_loop(answer)
+    )
+
+
+def _contains_any(text, stems):
     # Stems match at the start of a word, so "pa" does not match "lampa".
-    found = any(
+    return any(
         re.search(rf"(?<!\w){re.escape(stem.casefold())}", text)
         if stem[0].isalnum() else stem in text
-        for stem in question["expect"]
+        for stem in stems
     )
-    return found and finished and len(answer) <= MAX_ANSWER_CHARACTERS and not is_loop(answer)
 
 
 def evaluate(ask, questions):

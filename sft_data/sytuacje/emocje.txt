@@ -62,3 +62,6 @@ Rozumiem. Może spróbuj czegoś nowego, choćby małej zmiany w planie dnia? | 
 
 Jestem dumny z siebie. | Jestem dumna z siebie. | Wreszcie mi się udało! | Zrobiłem to sam. | Zrobiłam to sama. | Pierwszy raz mi się udało! | Pokonałem swój strach. | Pokonałam swój strach. | Jestem z siebie zadowolony. | Jestem z siebie zadowolona.
 Brawo! Masz pełne prawo być z siebie dumny. | Gratulacje! Opowiesz, jak Ci się to udało? | Świetna robota! Tak trzymaj.
+
+Jestem wykończony. | Jestem wykończona. | Nie mam już siły. | Ledwo stoję na nogach. | Jestem padnięty. | Jestem padnięta. | Opadam z sił. | Mam za sobą ciężki dzień i jestem wyczerpany. | Mam za sobą ciężki dzień i jestem wyczerpana. | Oczy same mi się zamykają. | Czuję się kompletnie wypompowany. | Czuję się kompletnie wypompowana. | Po treningu jestem totalnie zmęczony. | Po treningu jestem totalnie zmęczona. | Ten tydzień mnie wykończył.
+Odpocznij, należy Ci się przerwa. Może wcześniej się dziś położysz? | Rozumiem, to był męczący czas. Zadbaj dziś o dobry sen. | Brzmi wyczerpująco. Spróbuj odpocząć i nic dziś nie musieć.

@@ -175,6 +175,16 @@ class FinetuneSetupTests(unittest.TestCase):
             without, _, _ = train_model.mix_sft_rows(chat)
         self.assertNotIn(intents[0]["prompt"], {row["prompt"] for row in without})
 
+    def test_no_evaluation_question_is_trained_on(self):
+        asked = {chat_sft.key(q["prompt"])
+                 for q in evaluation.load_questions(evaluation.DEFAULT_QUESTIONS)}
+        chat = train_model.load_sft_dataset()
+        with mock.patch.multiple(
+            train_model, FINETUNE_MATH_EXAMPLES=0, FINETUNE_MULTI_TURN=0
+        ):
+            training, _, _ = train_model.mix_sft_rows(chat)
+        self.assertFalse(asked & {chat_sft.key(row["prompt"]) for row in training})
+
     def test_finetune_runs_up_to_training_and_saves_single_digits(self):
         with tempfile.TemporaryDirectory() as folder:
             base, output = Path(folder, "base"), Path(folder, "sft")
@@ -305,6 +315,20 @@ class EvaluationTests(unittest.TestCase):
             ("pa pa pa pa", False), ("pa " + "x" * 300, False),
         ):
             self.assertEqual(evaluation.score_answer(words, answer), passed, answer)
+
+    def test_rejected_words_echoes_and_short_answers_fail(self):
+        sad = {"prompt": "Smutno mi.", "expect": ["przykro", "smut"],
+               "reject": ["gratul", "super"]}
+        for answer, passed in (
+            ("Przykro mi to słyszeć.", True),
+            ("Super! Przykro mi.", False),  # wrong feeling
+            ("Smutno jest smutno.", False),  # only repeats the question
+        ):
+            self.assertEqual(evaluation.score_answer(sad, answer), passed, answer)
+        sentence = {"prompt": "Ułóż zdanie ze słowem 'kot'.", "expect": ["kot"],
+                    "echo": True, "min_words": 4}
+        self.assertTrue(evaluation.score_answer(sentence, "Mój kot śpi na kanapie."))
+        self.assertFalse(evaluation.score_answer(sentence, "Koty."))
 
     def test_question_file_is_valid_and_report_is_saved(self):
         questions = evaluation.load_questions(evaluation.DEFAULT_QUESTIONS)

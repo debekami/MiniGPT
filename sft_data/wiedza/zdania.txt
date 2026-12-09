@@ -1,0 +1,52 @@
+# Zdania ze słowem: słowo | przykładowe zdanie.
+# Celowo bez słów z oceny (kot, pies, słońce): ocena sprawdza, czy model umie ułożyć zdanie z nowym słowem.
+dom | Mój dom stoi blisko parku.
+szkoła | Codziennie rano idę do szkoły.
+książka | Ta książka jest bardzo ciekawa.
+drzewo | Pod starym drzewem jest dużo cienia.
+woda | Po treningu piję dużo wody.
+morze | Latem jeździmy nad morze.
+deszcz | Wczoraj cały dzień padał deszcz.
+śnieg | Zimą na podwórku leży śnieg.
+kwiat | Mama dostała piękny kwiat.
+rower | W weekend jeżdżę na rowerze.
+samochód | Tata umył samochód przed wyjazdem.
+telefon | Mój telefon się rozładował.
+komputer | Siostra gra na komputerze.
+herbata | Wieczorem piję ciepłą herbatę.
+chleb | Kupiłem świeży chleb w piekarni.
+jabłko | Na drugie śniadanie zjadłam jabłko.
+przyjaciel | Mój przyjaciel zawsze mi pomaga.
+mama | Mama ugotowała pyszną zupę.
+babcia | W niedzielę odwiedzam babcię.
+miasto | Kraków to piękne miasto.
+las | W lesie rośnie dużo grzybów.
+góry | Zimą jeździmy w góry na narty.
+rzeka | Przez nasze miasto płynie rzeka.
+księżyc | W nocy na niebie świeci księżyc.
+gwiazda | Na niebie widać jasną gwiazdę.
+muzyka | Lubię słuchać muzyki w drodze do szkoły.
+piłka | Chłopcy grają w piłkę na boisku.
+ptak | Na gałęzi siedzi mały ptak.
+koń | Na łące pasie się koń.
+ryba | W akwarium pływa kolorowa ryba.
+krowa | Krowa daje nam mleko.
+zima | Zima w tym roku jest bardzo mroźna.
+lato | Latem dni są długie i ciepłe.
+wakacje | Na wakacje pojedziemy nad jezioro.
+urodziny | Na urodziny dostałem nową grę.
+obiad | Na obiad zjedliśmy pierogi.
+okno | Otworzyłem okno, żeby przewietrzyć pokój.
+stół | Na stole stoi wazon z kwiatami.
+łóżko | Wieczorem kładę się do łóżka o dziesiątej.
+autobus | Do pracy jeżdżę autobusem.
+pociąg | Pociąg przyjechał na czas.
+lekarz | Lekarz powiedział, że jestem zdrowy.
+nauczyciel | Nasz nauczyciel ciekawie opowiada o historii.
+zegar | Zegar na ścianie wskazuje południe.
+kubek | Nalałam kawy do dużego kubka.
+czekolada | Po obiedzie zjadłem kawałek czekolady.
+parasol | Weź parasol, bo zaraz będzie padać.
+gitara | Brat codziennie gra na gitarze.
+szczęście | Mieliśmy dużo szczęścia na wycieczce.
+przyjaźń | Prawdziwa przyjaźń jest bardzo cenna.

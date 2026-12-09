@@ -31,7 +31,7 @@ GOLLEM_SPLIT_SEED = 42
 # Gotowe tokeny i tokenizer. W kolejnej sesji może wskazywać na /kaggle/input/...
 DATA_PATH = "/kaggle/working/corpus"
 CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2"
-FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT2"
+FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT4"
 # FINETUNE_DATASET_ID = "shefowl/polish-sft-synthetic"
 # Plik z repozytorium; można też podać nazwę zbioru z Hugging Face.
 FINETUNE_DATASET_ID = str(Path(__file__).resolve().parent / "sft_data" / "my_sft.jsonl")
@@ -370,8 +370,11 @@ def mix_sft_rows(chat_rows):
     validation_prompts = set(prompts[:max(1, len(prompts) // 10)])
     rng = random.Random(42)
     single, training, chat_validation, math_validation = list(small_talk), [], [], []
+    asked = {key(row["prompt"]) for row in evaluation_rows}
     for row in chat_rows:
         prompt = key(row["prompt"])
+        if prompt in asked:
+            continue  # an evaluation question must stay unseen
         if prompt in validation_prompts:
             chat_validation.append(row)
         elif prompt not in essential and not is_held_out_row(row):

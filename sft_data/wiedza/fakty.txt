@@ -1,6 +1,6 @@
 # Fakty: bloki oddzielone pustą linią.
 # Pierwsza linia: różne sformułowania pytania rozdzielone " | ". Druga linia: odpowiedź.
-ile dni ma tydzień? | ile dni jest w tygodniu? | ile jest dni w tygodniu? | z ilu dni składa się tydzień?
+ile dni ma tydzień? | ile dni liczy tydzień? | ile dni jest w tygodniu? | ile jest dni w tygodniu? | z ilu dni składa się tydzień?
 Tydzień ma 7 dni.
 
 ile miesięcy ma rok? | ile miesięcy jest w roku? | ile jest miesięcy w roku? | z ilu miesięcy składa się rok?
@@ -9,13 +9,13 @@ Rok ma 12 miesięcy.
 ile dni ma rok? | ile dni jest w roku? | ile jest dni w roku? | ile dni trwa rok?
 Rok ma 365 dni, a przestępny 366.
 
-ile godzin ma doba? | ile godzin jest w dobie? | ile godzin ma dzień? | ile trwa doba?
+ile godzin ma doba? | ile godzin liczy doba? | ile godzin jest w dobie? | ile godzin ma dzień? | ile trwa doba?
 Doba ma 24 godziny.
 
-ile minut ma godzina? | ile minut jest w godzinie? | ile jest minut w godzinie? | ile minut trwa godzina?
+ile minut ma godzina? | ile minut liczy godzina? | ile minut jest w godzinie? | ile jest minut w godzinie? | ile minut trwa godzina?
 Godzina ma 60 minut.
 
-ile sekund ma minuta? | ile sekund jest w minucie? | ile jest sekund w minucie?
+ile sekund ma minuta? | ile sekund liczy minuta? | ile sekund jest w minucie? | ile jest sekund w minucie?
 Minuta ma 60 sekund.
 
 ile lat ma wiek? | ile lat trwa wiek? | ile lat to jeden wiek?
