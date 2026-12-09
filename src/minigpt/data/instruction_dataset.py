@@ -1,7 +1,7 @@
 import numpy as np
 
 from minigpt.autograd.xp import get_xp
-
+from minigpt.tools.calculator import split_tool_output
 
 
 class InstructionDataset:
@@ -25,11 +25,17 @@ class InstructionDataset:
             prompt_tokens = tokenizer.encode(
                 f"<|user|>: {prompt}\n<|assistant|>:"
             )
-            if eos_id is None:
-                # Older tokenizers have no EOS; a newline ends the answer.
-                answer_tokens = tokenizer.encode(f" {answer}\n")
-            else:
-                answer_tokens = tokenizer.encode(f" {answer}") + [eos_id]
+            # What the calculator writes is given, not predicted: those
+            # tokens are inputs only (see minigpt.tools.calculator).
+            answer_tokens, trained = [], []
+            ending = "\n" if eos_id is None else ""  # old tokenizers: no EOS
+            for piece, is_trained in split_tool_output(f" {answer}{ending}"):
+                piece_tokens = tokenizer.encode(piece)
+                answer_tokens += piece_tokens
+                trained += [is_trained] * len(piece_tokens)
+            if eos_id is not None:
+                answer_tokens.append(eos_id)
+                trained.append(True)
 
             if len(prompt_tokens) > max_prompt_length:
                 self.dropped_prompts += 1
@@ -47,7 +53,7 @@ class InstructionDataset:
             inputs = tokens[:-1]
             targets = tokens[1:]
             loss_mask = np.zeros(len(targets), dtype=np.float32)
-            loss_mask[len(prompt_tokens) - 1:] = 1.0
+            loss_mask[len(prompt_tokens) - 1:] = np.asarray(trained, dtype=np.float32)
 
             padding = context_length - len(inputs)
             inputs = inputs + [0] * padding

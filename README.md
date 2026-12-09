@@ -55,6 +55,12 @@ Przed uruchomieniem API lub CLI przygotuj własny checkpoint zgodny z MiniGPT. W
 
 Ustawienia w `train_model.py` są obecnie przygotowane pod Kaggle (m.in. ścieżki `/kaggle/working/...` i domyślny GPU). Poniższe polecenia nie są instrukcją treningu na świeżym Windowsie. Do uruchomienia gotowego API/CLI użyj własnego checkpointu zgodnie z sekcją [Wymagany checkpoint](#wymagany-checkpoint); repozytorium nie zawiera wag ani danych.
 
+### Kalkulator
+
+Model nie musi liczyć „w głowie”. Gdy odpowiada na działanie, zapisuje je w wywołaniu kalkulatora i zatrzymuje się na znaku `=`: `<<298 + 55=`. Generator (`minigpt.tools.calculator`) liczy wynik i dopisuje go za model (`353>>`), a model przepisuje go do zdania: `<<298 + 55=353>>298 + 55 = 353.`. Wywołanie jest ukryte — użytkownik widzi tylko `298 + 55 = 353.`. Kalkulator zna `+ - * / :` i nawiasy; tekst jest parsowany, nigdy wykonywany jako kod.
+
+W fine-tuningu (`FINETUNE_CALCULATOR = True`) każde poprawne działanie w odpowiedziach dostaje takie wywołanie, a wynik wpisany przez kalkulator nie jest celem treningu — model nie uczy się go zgadywać. Przy generowaniu kalkulator jest domyślnie włączony (`GenerationConfig.calculator`); modele trenowane bez niego po prostu go nie wywołują. Ocena wypisuje, w ilu odpowiedziach model go użył.
+
 ### Kilka kart graficznych
 
 `NUM_GPUS` w `train_model.py` (albo opcja `--gpus N`) ustala, na ilu kartach trenuje model. Domyślnie `2`, pod Kaggle z akceleratorem **GPU T4 x2**. Każda karta trzyma kopię modelu i liczy własne `BATCH_SIZE` przykładów (w SFT `FINETUNE_BATCH_SIZE`); karta 0 uśrednia gradienty, robi krok optymalizatora i kopiuje nowe wagi na pozostałe karty. Krok jest więc taki sam, jak na jednej karcie z batchem `NUM_GPUS` razy większym — dlatego epoka ma tyle razy mniej kroków. Walidacja, ocena i zapis checkpointów działają na karcie 0, a checkpointy mają ten sam format co przy jednej karcie.
@@ -85,7 +91,7 @@ Tryb `continue` wczytuje checkpoint bazowy i stan optymalizatora, jeśli są dos
 python train_model.py finetune
 ```
 
-Wszystkie dane SFT pisane ręcznie leżą w repozytorium w folderze `sft_data/` (opis niżej), więc na Kaggle nie trzeba ich wgrywać osobno. Skrypt wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv2` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv2_SFT4` (`FINETUNE_CHECKPOINT_PATH`). Są to ścieżki środowiska Kaggle; model bazowy trzeba przygotować osobno.
+Wszystkie dane SFT pisane ręcznie leżą w repozytorium w folderze `sft_data/` (opis niżej), więc na Kaggle nie trzeba ich wgrywać osobno. Skrypt wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv2` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv2_SFT5` (`FINETUNE_CHECKPOINT_PATH`). Są to ścieżki środowiska Kaggle; model bazowy trzeba przygotować osobno.
 
 | Plik lub folder w `sft_data/` | Zawartość | Ustawienie |
 | --- | --- | --- |

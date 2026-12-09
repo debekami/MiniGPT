@@ -23,6 +23,7 @@ from pathlib import Path
 
 from minigpt.conversation import extract_assistant_response, format_history
 from minigpt.data.math_sft import compute, is_held_out
+from minigpt.tools.calculator import CALL_START
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_QUESTIONS = PROJECT_ROOT / "evaluation" / "questions.jsonl"
@@ -177,9 +178,13 @@ def main(argv=None):
         generation=GenerationConfig(args.max_new_tokens, temperature=0.0),
     )
 
+    calculator_calls = []
+
     def ask(message):
         prompt = format_history([[message, None]])
         generated = runtime.generate_text(prompt)
+        if CALL_START in generated[len(prompt):]:
+            calculator_calls.append(message)
         # An answer cut off by the token limit did not end by itself.
         length = len(runtime.tokenizer.encode(generated[len(prompt):]))
         return (
@@ -199,6 +204,7 @@ def main(argv=None):
         print(f"  {category:<28} {good:>3}/{total:<3} {good / total:>5.0%}")
     good = sum(item[0] for item in summary.values())
     print(f"  {'RAZEM':<28} {good:>3}/{len(results):<3} {good / len(results):>5.0%}")
+    print(f"  Kalkulator użyty w {len(calculator_calls)} odpowiedziach.")
     report = save_report(args.reports, name, results, summary)
     print(f"\nCzas: {time.perf_counter() - started:.0f} s. Wszystkie odpowiedzi: {report}")
 

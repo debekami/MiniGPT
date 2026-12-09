@@ -15,6 +15,7 @@ from minigpt.generation.generator import generate
 from minigpt.serialization.checkpoint import load_checkpoint
 from minigpt.tokenizer.bpe import BPETokenizer
 from minigpt.tokenizer.character import Tokenizer
+from minigpt.tools.calculator import complete_call
 
 
 # Absolute safety cap shared with API settings. Per-deployment settings may lower it.
@@ -39,6 +40,8 @@ class GenerationConfig:
     temperature: float = 0.0
     top_k: int | None = 10
     repetition_penalty: float = 1.3  # 1.0 turns it off
+    # The model may call the calculator (minigpt.tools.calculator).
+    calculator: bool = True
 
     def __post_init__(self) -> None:
         if (
@@ -72,6 +75,9 @@ class GenerationConfig:
             or self.repetition_penalty < 1
         ):
             raise ValueError("repetition_penalty must be a finite number >= 1")
+
+        if not isinstance(self.calculator, bool):
+            raise TypeError("calculator must be True or False")
 
         object.__setattr__(self, "max_new_tokens", int(self.max_new_tokens))
         object.__setattr__(self, "temperature", temperature)
@@ -191,6 +197,7 @@ class InferenceRuntime:
                 top_k=top_k,
                 repetition_penalty=active_generation.repetition_penalty,
                 **({} if on_text is None else {"on_text": on_text}),
+                **({"tool": complete_call} if active_generation.calculator else {}),
             )
 
     @contextmanager

@@ -1,3 +1,5 @@
+from minigpt.tools.calculator import strip_calls
+
 _ANSWER_END_MARKERS = ("\n<|user|>:", "\nUżytkownik:", "\nTy >")
 
 
@@ -38,7 +40,8 @@ def extract_assistant_response(generated: str, prompt: str) -> str:
     answer = generated[len(prompt):]
     for marker in _ANSWER_END_MARKERS:
         answer = answer.split(marker, 1)[0]
-    return answer.strip()
+    # Calculator calls are the model's working, not part of the answer.
+    return strip_calls(answer).strip()
 
 
 def visible_partial_answer(text: str) -> str:
@@ -49,6 +52,7 @@ def visible_partial_answer(text: str) -> str:
     """
     for marker in _ANSWER_END_MARKERS:
         text = text.split(marker, 1)[0]
+    text = strip_calls(text, partial=True)
     text = text.rstrip("\ufffd")
     for size in range(max(map(len, _ANSWER_END_MARKERS)) - 1, 0, -1):
         if len(text) >= size and any(

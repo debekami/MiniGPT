@@ -31,12 +31,17 @@ def generate(
     top_k: int | None = None,
     repetition_penalty: float = 1.0,
     on_text: Callable[[str], bool | None] | None = None,
+    tool: Callable[[str], str | None] | None = None,
 ):
     """Return the prompt with its continuation.
 
     ``on_text`` is called after every new token with the whole continuation so
     far. Its last character can be incomplete (U+FFFD) until the next token.
     Returning True from it ends the generation there.
+
+    ``tool`` gets the continuation after every token that ends with "=". If
+    it returns text (a calculator result), that text is added as if the
+    model had written it, and the model goes on from there.
     """
     if isinstance(max_new_tokens, bool) or not isinstance(max_new_tokens, numbers.Integral):
         raise ValueError("max_new_tokens must be a non-negative integer")
@@ -110,6 +115,12 @@ def generate(
                     tokenizer.decode(generated[prompt_length:])
                 ) is True:
                     break
+                if tool is not None and tokenizer.decode([next_token]).endswith("="):
+                    output = tool(tokenizer.decode(generated[prompt_length:]))
+                    if output:
+                        # Read by the model at the next step (the cache
+                        # takes every token it has not seen yet).
+                        generated.extend(tokenizer.encode(output))
     finally:
         for block, training in zip(blocks, training_states):
             if training is not None:

@@ -23,6 +23,7 @@ from minigpt.runtime.inference import (
 from minigpt.serialization.checkpoint import save_checkpoint
 from minigpt.tokenizer.bpe import BPETokenizer
 from minigpt.tokenizer.character import Tokenizer
+from minigpt.tools.calculator import complete_call
 
 
 def make_model(vocab_size):
@@ -197,6 +198,7 @@ class InferenceRuntimeTests(unittest.TestCase):
             temperature=0.65,
             top_k=tokenizer.vocab_size,
             repetition_penalty=1.3,
+            tool=complete_call,
         ))
         self.assertEqual(generate.call_args_list[1], mock.call(
             model,
@@ -206,6 +208,7 @@ class InferenceRuntimeTests(unittest.TestCase):
             temperature=0.2,
             top_k=2,
             repetition_penalty=1.3,
+            tool=complete_call,
         ))
         self.assertIs(runtime.generation, default_generation)
         with self.assertRaises(TypeError):

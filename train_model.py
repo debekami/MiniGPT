@@ -31,7 +31,7 @@ GOLLEM_SPLIT_SEED = 42
 # Gotowe tokeny i tokenizer. W kolejnej sesji może wskazywać na /kaggle/input/...
 DATA_PATH = "/kaggle/working/corpus"
 CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2"
-FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT4"
+FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv2_SFT5"
 # FINETUNE_DATASET_ID = "shefowl/polish-sft-synthetic"
 # Plik z repozytorium; można też podać nazwę zbioru z Hugging Face.
 FINETUNE_DATASET_ID = str(Path(__file__).resolve().parent / "sft_data" / "my_sft.jsonl")
@@ -45,6 +45,9 @@ FINETUNE_MATH_EXAMPLES = 40_000  # działania z generatora; 0 wyłącza
 FINETUNE_CHAT_REPEATS = 2  # ile razy na epokę powtórzyć rozmowy (więcej = wkuwanie zdań)
 # Sytuacje z sft_data/sytuacje/ (wiele sformułowań każdej); 0 wyłącza.
 FINETUNE_INTENT_REPEATS = 3
+# Działania w odpowiedziach liczy kalkulator (minigpt.tools.calculator);
+# model uczy się go wywoływać. False = model liczy sam, jak dotąd.
+FINETUNE_CALCULATOR = True
 FINETUNE_KNOWLEDGE_REPEATS = 3  # ile razy na epokę powtórzyć wiedzę ogólną; 0 wyłącza
 FINETUNE_MULTI_TURN = 6_000  # rozmowy z kilkoma wiadomościami
 FINETUNE_PATIENCE = 2
@@ -73,6 +76,7 @@ DROPOUT = 0.1
 import numpy as np
 
 from minigpt.autograd.tensor_optim import AdamW, warmup_cosine
+from minigpt.data.chat_sft import key, multi_turn_rows, small_talk_rows, vary_prompt
 from minigpt.data.corpus import (
     load_token_cache,  # noqa: F401 - re-exported
     prepare_corpus,
@@ -81,13 +85,13 @@ from minigpt.data.corpus import (
 )
 from minigpt.data.dataloader import DataLoader
 from minigpt.data.dataset import TextDataset
-from minigpt.data.chat_sft import key, multi_turn_rows, small_talk_rows, vary_prompt
 from minigpt.data.intents_sft import intent_rows
 from minigpt.data.knowledge_sft import knowledge_rows
 from minigpt.data.math_sft import generate_math_rows, is_held_out
 from minigpt.generation.generator import generate
 from minigpt.models.gpt import GPT
 from minigpt.serialization.checkpoint import load_checkpoint, load_training_checkpoint
+from minigpt.tools.calculator import annotate, complete_call
 from minigpt.training.data_parallel import DataParallel
 from minigpt.training.early_stopping import EarlyStopping
 from minigpt.training.gpt_trainer import GPTTrainer
@@ -403,6 +407,13 @@ def mix_sft_rows(chat_rows):
         training += multi_turn_rows(
             history + small_talk * 6, FINETUNE_MULTI_TURN, seed=44
         )
+    if FINETUNE_CALCULATOR:
+        # Only answers get calls: a history in a prompt shows what the user
+        # saw, and calls are hidden from the user.
+        training, chat_validation, math_validation = (
+            [{**row, "answer": annotate(row["answer"])} for row in rows]
+            for rows in (training, chat_validation, math_validation)
+        )
     return training, chat_validation, math_validation
 
 
@@ -608,6 +619,8 @@ def run_finetune():
             prompt,
             max_new_tokens=64,
             repetition_penalty=1.3,
+            # Shown with the calls, to see whether the model uses the calculator.
+            tool=complete_call if FINETUNE_CALCULATOR else None,
         )[len(prompt):]
         print(f"  {question} -> {answer.strip()}")
     from minigpt import evaluation
