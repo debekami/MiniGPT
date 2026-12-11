@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getHealth, getModel, getModels, getUsage } from './api/client.js';
+import { getHealth, getModel, getModels, getRatingSummary, getUsage } from './api/client.js';
 import ConversationDialog from './components/ConversationDialog.jsx';
 import ChatPanel from './components/ChatPanel.jsx';
 import Sidebar from './components/Sidebar.jsx';
@@ -123,6 +123,21 @@ export default function App() {
     if (connection === 'online') void usageRunnerRef.current(() => getUsage(), setUsage, () => {});
   }, [connection, sendingCount]);
 
+  // Rated answers ready for export: read on connecting and after every change.
+  const [ratings, setRatings] = useState(null);
+  const [ratingsVersion, setRatingsVersion] = useState(0);
+  const ratingsRunnerRef = useRef(null);
+  if (ratingsRunnerRef.current === null) ratingsRunnerRef.current = createLatestRequestRunner();
+  useEffect(() => {
+    // An older backend has no ratings: the export card then stays hidden.
+    if (connection === 'online') void ratingsRunnerRef.current(() => getRatingSummary(), setRatings, () => setRatings(null));
+  }, [connection, sendingCount, ratingsVersion]);
+  const rateAnswer = useCallback(async (messageId, rating, correction) => {
+    const saved = await chat.rateAnswer(messageId, rating, correction);
+    if (saved) setRatingsVersion((version) => version + 1);
+    return saved;
+  }, [chat.rateAnswer]);
+
   // Reopen the conversation that was open before the page was reloaded.
   const restoreRef = useRef(loadStored('conversation'));
   const activeConversationId = chat.activeConversationId;
@@ -144,15 +159,22 @@ export default function App() {
     saveStored('generation', Object.keys(generationOverrides).length ? generationOverrides : null);
   }, [generationOverrides]);
 
-  const send = useCallback(async (text) => {
+  const send = useCallback(async (text, options) => {
     if (connection !== 'online') {
       setConnectionError('Najpierw uruchom backend MiniGPT i sprawdź połączenie.');
       return false;
     }
-    const sent = await chat.sendMessage(text, generationOverride(generationSettings, defaults));
+    const sent = await chat.sendMessage(text, generationOverride(generationSettings, defaults), options);
     if (!sent) void pollHealth();
     return sent;
   }, [connection, chat.sendMessage, generationSettings, defaults, pollHealth]);
+
+  // The last turn again: the same message, or an edited one, answered anew.
+  const regenerate = useCallback(() => {
+    const lastUser = chat.messages.at(-2);
+    if (lastUser?.role === 'user') void send(lastUser.content, { replaceLastTurn: true });
+  }, [chat.messages, send]);
+  const editLast = useCallback((text) => { void send(text, { replaceLastTurn: true }); }, [send]);
 
   const changeGenerationSetting = useCallback((name, value) => {
     setGenerationOverrides((current) => updateGenerationSetting(current, name, value, maxAllowed));
@@ -192,6 +214,7 @@ export default function App() {
         conversationOperations={chat.conversationOperations}
         sendingConversations={chat.sendingConversations}
         usage={usage}
+        ratings={ratings}
         onNewChat={createConversation}
         onRetry={retryApi}
         onRetryConversations={chat.refreshConversations}
@@ -214,8 +237,11 @@ export default function App() {
         error={activeError}
         notice={chat.notice}
         onDismissNotice={chat.dismissNotice}
-        onSend={send}
-        onSuggestion={send}
+        onSend={(text) => send(text)}
+        onSuggestion={(text) => send(text)}
+        onRate={rateAnswer}
+        onRegenerate={regenerate}
+        onEditLast={editLast}
         onDismissError={closeError}
         onOpenSidebar={() => setSidebarOpen(true)}
         generationSettings={generationSettings}

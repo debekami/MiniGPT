@@ -13,6 +13,7 @@ from minigpt.generation.generator import generate
 from minigpt.tools.calculator import (
     annotate,
     calculate,
+    calculator_for,
     complete_call,
     split_tool_output,
     strip_calls,
@@ -40,6 +41,19 @@ class CalculatorTests(unittest.TestCase):
         self.assertEqual(complete_call("Hmm. <<10 / 0="), "?>>")
         self.assertIsNone(complete_call("12 + 7 ="))
         self.assertIsNone(complete_call("<<12 + 7=19>>12 + 7 ="))
+
+    def test_numbers_must_come_from_the_conversation(self):
+        tool = calculator_for("<|user|>: napisz mi 10 zdań\n<|assistant|>:")
+        self.assertEqual(tool("<<1 - 10="), "?>>")
+        tool = calculator_for("<|user|>: Ile to 12 + 7?\n<|assistant|>:")
+        self.assertEqual(tool("<<12 + 7="), "19>>")
+        self.assertEqual(tool("<<12 + 8="), "?>>")
+        # An earlier result may be used, and decimal commas match dots.
+        self.assertEqual(tool("<<12 + 7=19>>12 + 7 = 19. <<19 - 7="), "12>>")
+        self.assertEqual(calculator_for("Ile to 1,5 + 2?")("<<1.5 + 2="), "3,5>>")
+        # The clock needs no numbers; without a prompt nothing is checked.
+        self.assertNotEqual(calculator_for("Która godzina?")("<<godzina="), "?>>")
+        self.assertEqual(complete_call("<<1 - 10="), "-9>>")
 
     def test_calls_are_hidden_from_the_user(self):
         self.assertEqual(strip_calls("<<12 + 7=19>>12 + 7 = 19."), "12 + 7 = 19.")

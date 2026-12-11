@@ -320,9 +320,17 @@ API zapisuje rozmowy i wiadomości w lokalnej bazie SQLite. Dostępne operacje:
 | `GET /api/conversations/{conversation_id}` | Zwraca rozmowę z wiadomościami w kolejności chronologicznej | — |
 | `PATCH /api/conversations/{conversation_id}` | Zmienia tytuł rozmowy | `{"title":"Nowy tytuł"}` |
 | `DELETE /api/conversations/{conversation_id}` | Usuwa rozmowę i jej wiadomości (`204`) | — |
-| `POST /api/conversations/{conversation_id}/chat` | Zapisuje wiadomość użytkownika i wygenerowaną odpowiedź | `{"message":"Cześć"}`; opcjonalnie można dodać `generation` jak w `/api/chat` |
+| `POST /api/conversations/{conversation_id}/chat` | Zapisuje wiadomość użytkownika i wygenerowaną odpowiedź | `{"message":"Cześć"}`; opcjonalnie można dodać `generation` jak w `/api/chat` oraz `"replace_last_turn": true`, aby odpowiedzieć na ostatnią turę jeszcze raz (tę samą albo poprawioną wiadomość) w miejsce zapisanej |
+| `PUT /api/messages/{message_id}/rating` | Ocenia odpowiedź modelu | `{"rating":1}` (dobra), `{"rating":-1,"correction":"lepsza odpowiedź"}` (słaba, poprawka opcjonalna) albo `{"rating":null}` |
+| `GET /api/messages/{message_id}/tokens` | Tokeny odpowiedzi z prawdopodobieństwem i 5 alternatywami, które rozważał model | — |
+| `GET /api/ratings` | Liczba ocenionych odpowiedzi i wierszy do eksportu | — |
+| `GET /api/export/sft.jsonl` | Plik JSONL z ocenionymi odpowiedziami w formacie `sft_data/my_sft.jsonl` | — |
 
 Brakujący identyfikator rozmowy zwraca `404`. Baza pozostaje lokalna i nie jest częścią repozytorium.
+
+Każda zapisana odpowiedź ma w historii pole `stats`: liczbę wygenerowanych tokenów i czas generowania (`output_tokens`, `duration_ms`). MiniGPT Studio pokazuje z nich szybkość w tok/s. Prawdopodobieństwa tokenów są liczone przy temperaturze 1 z logitów po karze za powtórzenia, czyli pokazują, czego spodziewał się sam model, niezależnie od ustawień losowania.
+
+Eksport bierze dobre odpowiedzi (👍) bez zmian, a słabe (👎) tylko wtedy, gdy mają poprawkę, i wtedy zamiast odpowiedzi modelu zapisuje poprawkę. Wcześniejsze tury rozmowy trafiają do pola `history` jako sam kontekst (`[użytkownik, odpowiedź, false]`, jak w `minigpt.data.dialogue`). Obecny `train_model.py` czyta z `my_sft.jsonl` tylko `prompt` i `answer`, więc wiersze można dokleić do tego pliku bez zmian.
 
 ## Kaggle Notebooks
 

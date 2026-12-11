@@ -223,7 +223,7 @@ button { color: inherit; }
 .api-method { flex: 0 0 auto; padding: 4px 6px; border-radius: 4px; font: 10px 'DM Mono', monospace; font-weight: 700; }
 .method-get { color: #8bcdb7; background: #20302b; }
 .method-post { color: #c3adf5; background: #2a2435; }
-.method-patch { color: #e5bf7d; background: #30291f; }
+.method-patch, .method-put { color: #e5bf7d; background: #30291f; }
 .method-delete { color: #e39db1; background: #32252c; }
 .api-path { min-width: 0; color: #dedce6; font: 11px 'DM Mono', monospace; overflow-wrap: anywhere; }
 .api-copy-actions { display: flex; gap: 5px; margin-left: auto; }
@@ -551,3 +551,96 @@ button:focus-visible { outline: 2px solid #bda9ef; outline-offset: 2px; }
   .suggestion-grid button { min-height: 62px; padding-block: 9px; }
 }
 @media (pointer: coarse) { .conversation-action { flex-basis: 28px; width: 28px; } }
+
+/* The user's messages sit on the right, in a bubble, like in a messenger. */
+.message-row.user { flex-direction: row-reverse; }
+.message-row.user .message-content { display: flex; min-width: 0; flex-direction: column; align-items: flex-end; }
+.message-row.user .message-author { text-align: right; }
+.message-row.user .message-text { max-width: min(100%, 560px); padding: 9px 15px; background: #211f27; border: 1px solid #37313f; border-radius: 14px 4px 14px 14px; }
+.message-row.user.optimistic .message-text { opacity: .8; }
+@media (max-width: 560px) { .message-row.user .message-text { max-width: 100%; } }
+
+/* Actions under a message: copy, rating, answering again, confidence. */
+.message-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin-top: 6px; margin-left: -6px; }
+.message-row.user .message-actions { justify-content: flex-end; margin-right: -6px; margin-left: 0; }
+.message-action { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; color: #82828d; background: transparent; border: 0; border-radius: 7px; cursor: pointer; transition: background .15s, color .15s, opacity .15s; }
+.message-action .icon { width: 16px; height: 16px; }
+.message-action:hover:not(:disabled) { color: #e0dbea; background: #24222b; }
+.message-action.active { color: #c5b3fa; }
+.message-action.negative.active { color: #e39db1; }
+.message-action:disabled { cursor: default; opacity: .45; }
+.answer-stats { margin-left: 8px; color: #74757f; font: 11px 'DM Mono', monospace; white-space: nowrap; }
+@media (hover: hover) {
+  .user-actions { opacity: 0; transition: opacity .15s; }
+  .message-row.user:hover .user-actions, .user-actions:focus-within { opacity: 1; }
+}
+
+/* A bad answer and its correction, which goes to the training data. */
+.answer-correction { margin-top: 8px; padding: 10px 12px; background: #17181d; border: 1px solid #2b2c33; border-left: 2px solid #8bcdb7; border-radius: 8px; }
+.answer-correction span { color: #8bcdb7; font-size: 11px; font-weight: 600; }
+.answer-correction p { margin: 4px 0 0; color: #c4c3cb; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.answer-correction button { margin-top: 6px; padding: 0; color: #a995d6; background: none; border: 0; font-size: 12px; cursor: pointer; }
+.correction-form, .message-editor { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 12px; background: #17181d; border: 1px solid #33343b; border-radius: 10px; }
+.message-editor { width: min(100%, 560px); margin-top: 0; }
+.correction-form label { color: #d3d0db; font-size: 13px; font-weight: 600; }
+.correction-form label span { display: block; margin-top: 2px; color: #85868f; font-size: 12px; font-weight: 400; }
+.correction-form textarea, .message-editor textarea { width: 100%; min-height: 44px; padding: 9px 11px; resize: vertical; color: #e4e2e9; background: #101114; border: 1px solid #33343b; border-radius: 8px; font: inherit; font-size: 14px; line-height: 1.6; }
+.message-editor textarea { resize: none; }
+.correction-form textarea:focus, .message-editor textarea:focus { border-color: #8d78c4; outline: none; }
+.correction-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.correction-buttons button { padding: 7px 13px; color: #d6d4dc; background: #222329; border: 1px solid #34353c; border-radius: 7px; font-size: 13px; cursor: pointer; }
+.correction-buttons button:hover:not(:disabled) { background: #2b2c33; }
+.correction-buttons .primary { color: #1b1721; background: #c5b3fa; border-color: #c5b3fa; font-weight: 600; }
+.correction-buttons .primary:hover:not(:disabled) { background: #d4c7ff; }
+.correction-buttons button:disabled { cursor: not-allowed; opacity: .5; }
+
+/* Confidence: every token coloured by how sure the model was of it. */
+.token { position: relative; border-radius: 3px; cursor: help; transition: background .1s; }
+.token:focus { outline: none; }
+.token:hover, .token:focus { background: #ffffff1f; }
+.confidence-high { background: transparent; }
+.confidence-medium { background: #e5bf7d2e; }
+.confidence-low { background: #e5bf7d5c; }
+.confidence-lowest { background: #e39db178; }
+.confidence-tool { color: #8bcdb7; }
+.token-popup { position: absolute; z-index: 5; bottom: calc(100% + 6px); left: 0; display: none; width: max-content; min-width: 150px; max-width: 240px; padding: 9px 10px; color: #d7d4df; background: #1f2026; border: 1px solid #3a3b43; border-radius: 8px; box-shadow: 0 12px 34px #000a; font-size: 12px; line-height: 1.4; white-space: normal; cursor: default; }
+.token:hover > .token-popup, .token:focus > .token-popup { display: block; }
+.token-popup strong { display: block; margin-bottom: 6px; color: #f0edf5; font-weight: 600; }
+.token-popup ol { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.token-popup li { display: flex; justify-content: space-between; gap: 14px; }
+.token-popup code { overflow: hidden; color: #c5b3fa; font: 12px 'DM Mono', monospace; text-overflow: ellipsis; white-space: pre; }
+.token-popup li span { color: #9a9aa4; font: 11px 'DM Mono', monospace; }
+.confidence-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; color: #85868f; font-size: 11px; }
+.confidence-legend b { color: #d3d0db; font-weight: 600; }
+.confidence-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.confidence-legend i { width: 12px; height: 12px; border: 1px solid #3a3b43; border-radius: 3px; }
+.confidence-legend .confidence-hint { flex-basis: 100%; }
+.confidence-note { margin-top: 6px; color: #85868f; font-size: 12px; }
+.confidence-note.error { color: #e6a8a8; }
+@media (pointer: coarse) { .confidence-legend .confidence-hint { display: none; } }
+
+/* Back to the newest message. */
+.conversation-area { position: relative; }
+.scroll-bottom-button { position: absolute; z-index: 4; bottom: 14px; left: 50%; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; color: #d6d4dc; background: #22232a; border: 1px solid #3a3b43; border-radius: 50%; box-shadow: 0 8px 24px #0008; cursor: pointer; transform: translateX(-50%); animation: panel-in .15s ease-out; }
+.scroll-bottom-button:hover { background: #2b2c33; }
+
+/* Conversation search and date groups in the sidebar. */
+.conversation-search { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; padding: 0 10px; color: #74757f; background: #191a1f; border: 1px solid #28292f; border-radius: 8px; }
+.conversation-search:focus-within { border-color: #51475e; }
+.conversation-search .icon { width: 14px; height: 14px; }
+.conversation-search input { width: 100%; min-width: 0; height: 34px; padding: 0; color: #e4e2e9; background: transparent; border: 0; outline: 0; font: inherit; font-size: 13px; }
+.conversation-search input::placeholder { color: #74757f; }
+.conversation-search input::-webkit-search-cancel-button { filter: invert(.6); }
+.conversation-group + .conversation-group { margin-top: 8px; }
+.conversation-group-label { margin: 4px 8px 4px; color: #74757f; font-size: 11px; font-weight: 500; }
+
+/* Rated answers, ready for fine-tuning. */
+.training-export { display: flex; flex-direction: column; gap: 8px; margin-top: 9px; padding: 11px 12px; background: #191a1f; border: 1px solid #28292f; border-radius: 9px; }
+.training-counts { display: flex; gap: 12px; color: #b9b7c2; font-size: 12px; }
+.training-counts span { display: inline-flex; align-items: center; gap: 5px; }
+.training-counts .icon { width: 13px; height: 13px; color: #85868f; }
+.export-button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 10px; color: #d3c4ef; background: #24212b; border: 1px solid #494057; border-radius: 7px; font-size: 12px; text-decoration: none; transition: background .15s; }
+.export-button:hover { background: #2e2938; }
+.export-button .icon { width: 14px; height: 14px; }
+.training-hint { margin: 0; color: #85868f; font-size: 11px; line-height: 1.45; }
+@media (max-height: 760px) { .training-hint { display: none; } }

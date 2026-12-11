@@ -63,6 +63,27 @@ export const API_ENDPOINTS = Object.freeze([
     description: 'Zwraca liczbę zużytych tokenów: łącznie i dla każdej rozmowy.',
     parameters: 'Brak parametrów i body.',
   },
+  {
+    method: 'PUT', path: '/api/messages/{id}/rating',
+    description: 'Ocenia odpowiedź modelu: 1 (dobra), -1 (słaba, z opcjonalną poprawką) albo null (bez oceny).',
+    parameters: 'Parametr ścieżki: id; body wymagane: rating; correction jest opcjonalne.',
+    bodyExample: { rating: -1, correction: 'Stolicą Polski jest Warszawa.' },
+  },
+  {
+    method: 'GET', path: '/api/messages/{id}/tokens',
+    description: 'Zwraca tokeny odpowiedzi z prawdopodobieństwem i alternatywami, które rozważał model.',
+    parameters: 'Parametr ścieżki: id.',
+  },
+  {
+    method: 'GET', path: '/api/ratings',
+    description: 'Zlicza ocenione odpowiedzi i te, które trafią do eksportu.',
+    parameters: 'Brak parametrów i body.',
+  },
+  {
+    method: 'GET', path: '/api/export/sft.jsonl',
+    description: 'Pobiera ocenione odpowiedzi jako plik JSONL w formacie sft_data/my_sft.jsonl.',
+    parameters: 'Brak parametrów i body.',
+  },
 ]);
 
 export function formatEndpointBody(endpoint) {

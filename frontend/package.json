@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node src/api/client.test.js && node src/hooks/conversationFlow.test.js && node src/generationSettings.test.js && node src/modelDashboard.test.js && node src/hooks/pendingMessage.test.js && node src/latestRequest.test.js && node src/hooks/useChat.test.js && node src/components/uiBehavior.test.js && node src/layout.test.js && node src/apiEndpoints.test.js && node src/errorMessages.test.js && node src/uxBehavior.test.js"
+    "test": "node src/api/client.test.js && node src/hooks/conversationFlow.test.js && node src/generationSettings.test.js && node src/modelDashboard.test.js && node src/hooks/pendingMessage.test.js && node src/latestRequest.test.js && node src/hooks/useChat.test.js && node src/components/uiBehavior.test.js && node src/layout.test.js && node src/apiEndpoints.test.js && node src/errorMessages.test.js && node src/uxBehavior.test.js && node src/suggestions.test.js && node src/answerStats.test.js && node src/components/answerFeatures.test.js"
   },
   "dependencies": {
     "@vitejs/plugin-react": "6.3.1",

@@ -33,6 +33,9 @@ export default function ChatPanel({
   sendNeedsReconciliation,
   onReconcileSend,
   composerResetKey,
+  onRate,
+  onRegenerate,
+  onEditLast,
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dashboardOpen, setDashboardOpen] = useState(false);
@@ -148,6 +151,9 @@ export default function ChatPanel({
           onStop={onStop}
           modelName={modelName}
           onSuggestion={onSuggestion}
+          onRate={onRate}
+          onRegenerate={sendNeedsReconciliation ? undefined : onRegenerate}
+          onEditLast={sendNeedsReconciliation ? undefined : onEditLast}
         />}
       </section>
       <Composer isSending={isSending} disabled={loadingHistory || sendNeedsReconciliation} draftKey={conversationId ?? NEW_CONVERSATION_DRAFT} resetKey={composerResetKey} onSend={onSend} />

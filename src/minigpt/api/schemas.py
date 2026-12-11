@@ -187,6 +187,9 @@ class ConversationChatRequest(BaseModel):
         max_length=MAX_MESSAGE_LENGTH,
     )
     generation: GenerationOptions | None = None
+    # Answer the last turn again (or with ``message`` edited) in place of the
+    # saved one, instead of adding a new turn.
+    replace_last_turn: bool = Field(default=False, strict=True)
 
     @field_validator("message")
     @classmethod
@@ -205,6 +208,17 @@ class ConversationResponse(BaseModel):
     updated_at: str
 
 
+class GenerationStats(BaseModel):
+    """How an answer was generated: its tokens and the time they took."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    output_tokens: int = Field(ge=0)
+    duration_ms: int = Field(ge=0)
+    # Per-token probabilities can be read at /api/messages/{id}/tokens.
+    token_details: bool = False
+
+
 class StoredMessageResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -213,6 +227,45 @@ class StoredMessageResponse(BaseModel):
     role: Literal["user", "assistant"]
     content: str
     created_at: str
+    # Answers only.
+    stats: GenerationStats | None = None
+    rating: Literal[1, -1] | None = None
+    correction: str | None = None
+
+
+class RatingRequest(BaseModel):
+    """1 (good), -1 (bad) or None (no rating); a bad answer may get a better one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rating: Literal[1, -1] | None
+    correction: str | None = Field(default=None, max_length=MAX_MESSAGE_LENGTH)
+
+
+class RatingSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    good: int
+    bad: int
+    corrected: int
+    # Rows the export writes: good answers and corrected bad ones.
+    exportable: int
+
+
+class TokenPiece(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+    # None for text the calculator wrote.
+    p: float | None
+    top: list[tuple[str, float]]
+
+
+class TokenDetailsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message_id: int
+    tokens: list[TokenPiece]
 
 
 class ConversationDetailResponse(ConversationResponse):

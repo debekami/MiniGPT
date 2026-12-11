@@ -8,10 +8,15 @@ const operationLabels = {
   delete: 'usunąć rozmowę',
   stop: 'zatrzymać odpowiedzi',
   dashboard: 'pobrać informacji o modelu',
+  rate: 'zapisać oceny',
+  tokens: 'pobrać pewności modelu',
 };
 
 export function userFacingError(error, operation = 'general') {
   if (error instanceof ApiError) {
+    if (error.status === 404 && ['rate', 'tokens'].includes(operation)) {
+      return 'Ta funkcja nie jest dostępna. Jeśli backend działał przed aktualizacją, uruchom go ponownie.';
+    }
     if (error.status === 404) {
       return operation === 'dashboard'
         ? 'Nie znaleziono skonfigurowanego modelu.'

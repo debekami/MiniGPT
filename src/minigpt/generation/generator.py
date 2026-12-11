@@ -17,6 +17,28 @@ from minigpt.tokenizer.special import USER
 
 # Repetition is judged on this many latest tokens of the answer.
 REPETITION_WINDOW = 64
+# Alternatives kept for every token of a trace.
+TRACE_ALTERNATIVES = 5
+
+
+def trace_entry(logits, token: int) -> dict:
+    """How likely the model found ``token``, and its most likely tokens.
+
+    Probabilities come from the logits the sampler saw (after the repetition
+    penalty) at temperature 1: what the model itself expected, whatever the
+    sampling settings were.
+    """
+    logits = np.asarray(logits, dtype=np.float64)
+    exps = np.exp(logits - np.max(logits))
+    probabilities = exps / exps.sum()
+    count = min(TRACE_ALTERNATIVES, probabilities.size)
+    top = np.argpartition(-probabilities, count - 1)[:count]
+    top = top[np.argsort(-probabilities[top])]
+    return {
+        "id": int(token),
+        "p": float(probabilities[token]),
+        "top": [[int(index), float(probabilities[index])] for index in top],
+    }
 
 
 class TokenizerLike(Protocol):
@@ -38,6 +60,7 @@ def generate(
     top_p: float | None = None,
     on_text: Callable[[str], bool | None] | None = None,
     tool: Callable[[str], str | None] | None = None,
+    trace: list | None = None,
 ):
     """Return the prompt with its continuation.
 
@@ -48,6 +71,9 @@ def generate(
     ``tool`` gets the continuation after every token that ends with "=". If
     it returns text (a calculator result), that text is added as if the
     model had written it, and the model goes on from there.
+
+    ``trace``, a list, gets one entry (``trace_entry``) for every token of
+    the continuation, in order. Tokens written by the tool have "p" None.
     """
     if isinstance(max_new_tokens, bool) or not isinstance(max_new_tokens, numbers.Integral):
         raise ValueError("max_new_tokens must be a non-negative integer")
@@ -138,6 +164,8 @@ def generate(
                 if next_token in stop_ids:
                     break
                 generated.append(next_token)
+                if trace is not None:
+                    trace.append(trace_entry(next_logits, next_token))
                 if repetition_penalty != 1.0 and not (
                     tokenizer.decode([next_token]).strip().isdigit()
                 ):
@@ -151,7 +179,10 @@ def generate(
                     if output:
                         # Read by the model at the next step (the cache
                         # takes every token it has not seen yet).
-                        generated.extend(tokenizer.encode(output))
+                        written = tokenizer.encode(output)
+                        generated.extend(written)
+                        if trace is not None:
+                            trace += [{"id": token, "p": None, "top": []} for token in written]
     finally:
         for block, training in zip(blocks, training_states):
             if training is not None:

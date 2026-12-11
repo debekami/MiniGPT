@@ -16,7 +16,7 @@ from minigpt.generation.sampling import validate_top_p
 from minigpt.serialization.checkpoint import load_checkpoint
 from minigpt.tokenizer.bpe import BPETokenizer
 from minigpt.tokenizer.character import Tokenizer
-from minigpt.tools.calculator import complete_call
+from minigpt.tools.calculator import calculator_for
 
 
 # Absolute safety cap shared with API settings. Per-deployment settings may lower it.
@@ -176,6 +176,7 @@ class InferenceRuntime:
         prompt: str,
         generation: GenerationConfig | None = None,
         on_text: Callable[[str], None] | None = None,
+        trace: list | None = None,
     ) -> str:
         if not isinstance(prompt, str):
             raise TypeError("prompt must be a string")
@@ -204,7 +205,8 @@ class InferenceRuntime:
                 top_p=active_generation.top_p,
                 repetition_penalty=active_generation.repetition_penalty,
                 **({} if on_text is None else {"on_text": on_text}),
-                **({"tool": complete_call} if active_generation.calculator else {}),
+                **({} if trace is None else {"trace": trace}),
+                **({"tool": calculator_for(prompt)} if active_generation.calculator else {}),
             )
 
     @contextmanager

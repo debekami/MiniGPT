@@ -43,7 +43,7 @@ FINETUNE_CONTEXT_LENGTH = 256
 FINETUNE_BATCH_SIZE = 16
 FINETUNE_EPOCHS = 3
 FINETUNE_LEARNING_RATE = 2e-4  # szczyt; potem spada jak w pretrainingu
-FINETUNE_MATH_EXAMPLES = 10_000  # działania z generatora; 0 wyłącza (z kalkulatorem więcej nie trzeba)
+FINETUNE_MATH_EXAMPLES = 2_500  # działania z generatora; 0 wyłącza. Było 10 000: matma przeważała nad resztą SFT i model widział działanie w każdej liczbie
 FINETUNE_CHAT_REPEATS = 2  # ile razy na epokę powtórzyć rozmowy (więcej = wkuwanie zdań)
 # Sytuacje z sft_data/sytuacje/ (wiele sformułowań każdej); 0 wyłącza.
 FINETUNE_INTENT_REPEATS = 3
@@ -165,7 +165,7 @@ from minigpt.models.gpt import GPT
 from minigpt.serialization.checkpoint import load_checkpoint, load_training_checkpoint
 from minigpt.tokenizer.special import ROLE_TOKENS as ROLE_TOKEN_NAMES
 from minigpt.tokenizer.special import VOCAB_MULTIPLE
-from minigpt.tools.calculator import annotate, complete_call
+from minigpt.tools.calculator import annotate, calculator_for
 from minigpt.training.data_parallel import DataParallel
 from minigpt.training.early_stopping import EarlyStopping
 from minigpt.training.gpt_trainer import GPTTrainer
@@ -919,7 +919,7 @@ def run_finetune():
             max_new_tokens=64,
             repetition_penalty=1.3,
             # Shown with the calls, to see whether the model uses the calculator.
-            tool=complete_call if FINETUNE_CALCULATOR else None,
+            tool=calculator_for(prompt) if FINETUNE_CALCULATOR else None,
         )[len(prompt):]
         print(f"  {question} -> {answer.strip()}")
     from minigpt import evaluation

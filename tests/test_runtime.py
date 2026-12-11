@@ -23,7 +23,6 @@ from minigpt.runtime.inference import (
 from minigpt.serialization.checkpoint import save_checkpoint
 from minigpt.tokenizer.bpe import BPETokenizer
 from minigpt.tokenizer.character import Tokenizer
-from minigpt.tools.calculator import complete_call
 
 
 def make_model(vocab_size):
@@ -199,7 +198,7 @@ class InferenceRuntimeTests(unittest.TestCase):
             top_k=tokenizer.vocab_size,
             top_p=None,
             repetition_penalty=1.3,
-            tool=complete_call,
+            tool=mock.ANY,
         ))
         self.assertEqual(generate.call_args_list[1], mock.call(
             model,
@@ -210,8 +209,12 @@ class InferenceRuntimeTests(unittest.TestCase):
             top_k=2,
             top_p=None,
             repetition_penalty=1.3,
-            tool=complete_call,
+            tool=mock.ANY,
         ))
+        # The calculator knows the prompt: it refuses numbers made up.
+        tool = generate.call_args_list[0].kwargs["tool"]
+        self.assertEqual(tool("<<1 - 10="), "?>>")
+        self.assertIsNone(tool("no call"))
         self.assertIs(runtime.generation, default_generation)
         with self.assertRaises(TypeError):
             runtime.generate_text(123)

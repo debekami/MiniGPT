@@ -80,12 +80,30 @@ export const updateConversation = (id, title) => request(conversationPath(id), j
 export const deleteConversation = (id) => request(conversationPath(id), { method: 'DELETE' });
 /** End the answer being written; what is already there gets saved. */
 export const stopConversation = (id) => request(`${conversationPath(id)}/stop`, { method: 'POST' });
-/** Send a message. With onDelta the answer is also reported piece by piece. */
-export const sendConversationMessage = (id, message, generation, onDelta) => request(
+/**
+ * Send a message. With onDelta the answer is also reported piece by piece.
+ * With replaceLastTurn the last saved turn is answered again in its place.
+ */
+export const sendConversationMessage = (id, message, generation, onDelta, { replaceLastTurn = false } = {}) => request(
   `${conversationPath(id)}/chat`,
   {
-    ...json('POST', generation === undefined ? { message } : { message, generation }),
+    ...json('POST', {
+      message,
+      ...(generation === undefined ? {} : { generation }),
+      ...(replaceLastTurn ? { replace_last_turn: true } : {}),
+    }),
     ...(onDelta ? { headers: { Accept: STREAM_TYPE } } : {}),
   },
   onDelta,
 );
+
+const messagePath = (id) => `/api/messages/${encodeURIComponent(id)}`;
+/** Rate an answer: 1, -1 (with an optional better answer) or null. */
+export const rateMessage = (id, rating, correction = null) => request(
+  `${messagePath(id)}/rating`,
+  json('PUT', { rating, correction: rating === -1 && correction?.trim() ? correction.trim() : null }),
+);
+/** Every token of an answer with its probability and alternatives. */
+export const getTokenDetails = (id) => request(`${messagePath(id)}/tokens`);
+export const getRatingSummary = () => request('/api/ratings');
+export const SFT_EXPORT_URL = '/api/export/sft.jsonl';

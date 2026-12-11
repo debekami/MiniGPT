@@ -15,6 +15,10 @@ const expectedRoutes = [
   ['POST', '/api/conversations/{id}/chat'],
   ['POST', '/api/conversations/{id}/stop'],
   ['GET', '/api/usage'],
+  ['PUT', '/api/messages/{id}/rating'],
+  ['GET', '/api/messages/{id}/tokens'],
+  ['GET', '/api/ratings'],
+  ['GET', '/api/export/sft.jsonl'],
 ];
 
 assert.deepEqual(API_ENDPOINTS.map(({ method, path }) => [method, path]), expectedRoutes);

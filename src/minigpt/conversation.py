@@ -1,5 +1,5 @@
-from minigpt.tokenizer.special import escape_special
-from minigpt.tools.calculator import strip_calls
+from minigpt.tokenizer.special import USER, escape_special
+from minigpt.tools.calculator import _CALL, strip_calls
 
 _ANSWER_END_MARKERS = ("\n<|user|>:", "\nUżytkownik:", "\nTy >")
 
@@ -63,3 +63,61 @@ def visible_partial_answer(text: str) -> str:
             text = text[:-size]
             break
     return text.strip()
+
+
+def answer_token_details(tokenizer, trace, answer: str) -> list[dict] | None:
+    """Split the shown answer into the tokens that wrote it.
+
+    ``trace`` holds the generator's entries for the whole continuation
+    (minigpt.generation.generator.trace_entry). The answer is cut and cleaned
+    the same way as in ``extract_assistant_response``; every character keeps
+    the token that wrote it. Returns pieces {"text", "p", "top"} whose texts
+    make up ``answer`` exactly, or None when they cannot be matched.
+    A character split over two tokens belongs to the one that completes it.
+    """
+    ids = [entry["id"] for entry in trace]
+    text, owners = "", []
+    for index in range(len(ids)):
+        decoded = tokenizer.decode(ids[: index + 1])
+        if index < len(ids) - 1:
+            decoded = decoded.rstrip("�")
+        if not decoded.startswith(text):
+            return None
+        owners += [index] * (len(decoded) - len(text))
+        text = decoded
+
+    cut = min((text.find(m) for m in _ANSWER_END_MARKERS if m in text), default=len(text))
+    keep = list(range(cut))
+    hidden = {i for match in _CALL.finditer(text[:cut]) for i in range(*match.span())}
+    keep = [i for i in keep if i not in hidden]
+    while keep and text[keep[0]].isspace():
+        keep.pop(0)
+    while keep and text[keep[-1]].isspace():
+        keep.pop()
+    if "".join(text[i] for i in keep) != answer:
+        return None
+
+    pieces: list[dict] = []
+    for i in keep:
+        owner = owners[i]
+        if pieces and pieces[-1]["owner"] == owner:
+            pieces[-1]["text"] += text[i]
+            continue
+        entry = trace[owner]
+        pieces.append({
+            "owner": owner,
+            "text": text[i],
+            "p": entry["p"],
+            "top": [[_token_label(tokenizer, token), p] for token, p in entry["top"]],
+        })
+    for piece in pieces:
+        del piece["owner"]
+    return pieces
+
+
+def _token_label(tokenizer, token: int) -> str:
+    """A token as text; the tokens that end an answer have no text of their own."""
+    user_id = (getattr(tokenizer, "special_tokens", None) or {}).get(USER)
+    if token in (getattr(tokenizer, "eos_id", None), user_id):
+        return "[koniec]"
+    return tokenizer.decode([token])

@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import queue
 import threading
+import time
 from contextlib import asynccontextmanager, contextmanager, nullcontext
+from datetime import UTC, datetime
 from typing import AsyncIterator
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from minigpt.api.request_limits import RequestBodyLimitMiddleware
 from minigpt.api.schemas import (
@@ -23,16 +26,21 @@ from minigpt.api.schemas import (
     ConversationResponse,
     ConversationUpdateRequest,
     GenerationDefaults,
+    GenerationStats,
     HealthResponse,
     ModelInfo,
     ModelListItem,
     ModelListResponse,
+    RatingRequest,
+    RatingSummary,
     StoredMessageResponse,
     TokenCounts,
+    TokenDetailsResponse,
     UsageResponse,
 )
 from minigpt.api.settings import AppSettings
 from minigpt.conversation import (
+    answer_token_details,
     extract_assistant_response,
     fit_history_to_context,
     visible_partial_answer,
@@ -122,13 +130,49 @@ def _conversation_response(conversation: Conversation) -> ConversationResponse:
 
 
 def _message_response(message: Message) -> StoredMessageResponse:
+    stats = None
+    if message.output_tokens is not None and message.duration_ms is not None:
+        stats = GenerationStats(
+            output_tokens=message.output_tokens,
+            duration_ms=message.duration_ms,
+            token_details=message.has_token_details,
+        )
     return StoredMessageResponse(
         id=message.id,
         conversation_id=message.conversation_id,
         role=message.role,
         content=message.content,
         created_at=message.created_at,
+        stats=stats,
+        rating=message.rating,
+        correction=message.correction,
     )
+
+
+def _accepts(function, name: str) -> bool:
+    try:
+        return name in inspect.signature(function).parameters
+    except (TypeError, ValueError):
+        return False
+
+
+def sft_rows(turns) -> list[dict]:
+    """Fine-tuning rows from rated answers, as in sft_data/my_sft.jsonl.
+
+    A good answer is taken as it is, a bad one only with its correction.
+    Earlier turns go to "history" as context only (minigpt.data.dialogue).
+    """
+    rows = []
+    for earlier, answer in turns:
+        text = answer.content if answer.rating == 1 else answer.correction
+        if not text or not earlier or earlier[-1].role != "user":
+            continue
+        row = {"prompt": earlier[-1].content, "answer": text}
+        history = _stored_messages_to_history(earlier[:-1])
+        if history:
+            row["history"] = [[user, reply, False] for user, reply in history if reply]
+        rows.append(row)
+    return rows
 
 
 def _fit_prompt(history, runtime) -> str:
@@ -205,6 +249,7 @@ def _run_conversation_turn(
     generation,
     on_text=None,
     stop=None,
+    replace_last_turn=False,
 ):
     def is_stopped():
         return stop is not None and stop.is_set()
@@ -218,19 +263,37 @@ def _run_conversation_turn(
                 if conversation is None:
                     raise HTTPException(status_code=404, detail="Conversation not found")
 
-                history = _stored_messages_to_history(store.get_messages(conversation_id))
+                stored = store.get_messages(conversation_id)
+                replaced_ids = None
+                if replace_last_turn:
+                    if (
+                        len(stored) < 2
+                        or stored[-2].role != "user"
+                        or stored[-1].role != "assistant"
+                    ):
+                        raise HTTPException(
+                            status_code=409,
+                            detail="The conversation has no answered turn to replace",
+                        )
+                    replaced_ids = (stored[-2].id, stored[-1].id)
+                    stored = stored[:-2]
+                history = _stored_messages_to_history(stored)
                 history.append([message, None])
                 prompt = _fit_prompt(history, runtime)
                 if is_stopped():
                     # Stopped while waiting in the queue.
                     raise stopped_without_text
 
+                trace = [] if _accepts(runtime.generate_text, "trace") else None
                 try:
+                    started = time.perf_counter()
                     generated_text = runtime.generate_text(
                         prompt,
                         generation=generation,
                         **({} if on_text is None else {"on_text": on_text}),
+                        **({} if trace is None else {"trace": trace}),
                     )
+                    duration_ms = round((time.perf_counter() - started) * 1000)
                     answer = extract_assistant_response(generated_text, prompt)
                     if is_stopped():
                         # May be cut in the middle of a character.
@@ -249,12 +312,21 @@ def _run_conversation_turn(
                     ) from error
 
                 try:
-                    user_message, assistant_message = store.add_message_pair(
-                        conversation_id,
-                        message,
-                        answer,
-                        expected_updated_at=conversation.updated_at,
-                    )
+                    if replaced_ids is None:
+                        user_message, assistant_message = store.add_message_pair(
+                            conversation_id,
+                            message,
+                            answer,
+                            expected_updated_at=conversation.updated_at,
+                        )
+                    else:
+                        user_message, assistant_message = store.replace_last_pair(
+                            conversation_id,
+                            replaced_ids,
+                            message,
+                            answer,
+                            expected_updated_at=conversation.updated_at,
+                        )
                 except ConcurrentConversationUpdateError as error:
                     raise HTTPException(
                         status_code=409,
@@ -272,15 +344,29 @@ def _run_conversation_turn(
                         detail="Could not save conversation turn",
                     ) from error
 
+                output_tokens = len(trace) if trace else len(
+                    runtime.tokenizer.encode(generated_text[len(prompt):])
+                )
                 try:
                     store.record_usage(
                         conversation_id,
                         len(runtime.tokenizer.encode(prompt)),
-                        len(runtime.tokenizer.encode(generated_text[len(prompt):])),
+                        output_tokens,
                     )
                 except Exception:
                     # The turn is saved; a wrong counter must not fail it.
                     logger.exception("Token usage could not be recorded")
+                try:
+                    details = None
+                    if trace:
+                        details = answer_token_details(runtime.tokenizer, trace, answer)
+                    store.record_message_stats(
+                        assistant_message.id, output_tokens, duration_ms, details
+                    )
+                    assistant_message = store.get_message(assistant_message.id) or assistant_message
+                except Exception:
+                    # Only informative, like the token counter.
+                    logger.exception("Answer statistics could not be recorded")
     except GenerationQueueFullError as error:
         raise HTTPException(status_code=429, detail=str(error)) from error
 
@@ -616,6 +702,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 store,
                 conversation_locks,
                 generation,
+                replace_last_turn=body.replace_last_turn,
                 **streaming,
             )
 
@@ -625,6 +712,64 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 run_turn, stop, lambda: active_turns.finish(conversation_id, stop)
             )
         return run_turn()
+
+    def _store(request: Request) -> ConversationStore:
+        store = getattr(request.app.state, "conversation_store", None)
+        if store is None:
+            raise HTTPException(status_code=503, detail="Conversation storage is unavailable")
+        return store
+
+    @app.put("/api/messages/{message_id}/rating", response_model=StoredMessageResponse)
+    def rate_message(message_id: int, body: RatingRequest, request: Request):
+        """Rate an answer: 1 (good), -1 (bad, optionally corrected) or None."""
+        store = _store(request)
+        message = store.get_message(message_id)
+        if message is None or message.role != "assistant":
+            raise HTTPException(status_code=404, detail="Answer not found")
+        # No conversation lock: a rating is not a turn, and an answer being
+        # written elsewhere in the conversation must not hold it up.
+        rated = store.rate_message(
+            message_id,
+            body.rating,
+            body.correction if body.rating == -1 else None,
+        )
+        if rated is None:
+            raise HTTPException(status_code=404, detail="Answer not found")
+        return _message_response(rated)
+
+    @app.get("/api/messages/{message_id}/tokens", response_model=TokenDetailsResponse)
+    def token_details(message_id: int, request: Request):
+        """Every token of an answer with its probability and alternatives."""
+        details = _store(request).get_token_details(message_id)
+        if details is None:
+            raise HTTPException(status_code=404, detail="No token details for this message")
+        return TokenDetailsResponse(message_id=message_id, tokens=details)
+
+    @app.get("/api/ratings", response_model=RatingSummary)
+    def rating_summary(request: Request):
+        turns = _store(request).rated_turns()
+        good = sum(1 for _, answer in turns if answer.rating == 1)
+        corrected = sum(
+            1 for _, answer in turns if answer.rating == -1 and answer.correction
+        )
+        return RatingSummary(
+            good=good,
+            bad=len(turns) - good,
+            corrected=corrected,
+            exportable=len(sft_rows(turns)),
+        )
+
+    @app.get("/api/export/sft.jsonl")
+    def export_sft(request: Request):
+        """Rated answers as fine-tuning rows, one JSON object per line."""
+        rows = sft_rows(_store(request).rated_turns())
+        body = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+        name = f"minigpt_sft_{datetime.now(UTC):%Y%m%d}.jsonl"
+        return Response(
+            content=body,
+            media_type="application/x-ndjson; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
 
     @app.post("/api/conversations/{conversation_id}/stop", status_code=204)
     def stop_generation(conversation_id: str):

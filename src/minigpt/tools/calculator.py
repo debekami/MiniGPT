@@ -85,21 +85,43 @@ def calculate(expression: str) -> str | None:
     return format_number(value)
 
 
-def complete_call(text: str, now=None) -> str | None:
+def _numbers(text: str) -> set[str]:
+    return {number.replace(",", ".") for number in re.findall(_NUMBER, text)}
+
+
+def complete_call(text: str, now=None, prompt: str | None = None) -> str | None:
     """Text that finishes a call the model has just opened, if it has.
 
     ``text`` is the answer written so far. For "... <<298 + 55=" this returns
     "353>>"; an expression the calculator refuses gets "?>>". A call named
     after the clock (``<<godzina=``, ``<<data=``, see minigpt.tools.clock)
     gets the current value; ``now`` replaces the clock in tests.
+
+    With ``prompt`` (the conversation before the answer) every number of the
+    expression must come from the prompt or from the answer so far, e.g. an
+    earlier result. A model that makes a calculation up ("napisz 10 zdań" ->
+    "<<1 - 10=") gets "?>>" instead of a result that looks right. Every call
+    in the training data passes this check.
     """
     match = _PENDING_CALL.search(text)
     if match is None:
         return None
-    result = clock_value(match.group(1), now)
+    expression = match.group(1)
+    result = clock_value(expression, now)
     if result is None:
-        result = calculate(match.group(1))
+        known = _numbers(text[:match.start()] + "\n" + (prompt or ""))
+        if prompt is None or _numbers(expression) <= known:
+            result = calculate(expression)
     return f"{'?' if result is None else result}{CALL_END}"
+
+
+def calculator_for(prompt: str):
+    """The calculator for one answer to ``prompt``; see complete_call."""
+
+    def tool(text: str) -> str | None:
+        return complete_call(text, prompt=prompt)
+
+    return tool
 
 
 def strip_calls(text: str, partial: bool = False) -> str:

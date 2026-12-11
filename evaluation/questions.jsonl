@@ -110,3 +110,13 @@
 {"category": "polecenia", "prompt": "Podaj nazwy trzech dni tygodnia.", "expect": ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"]}
 {"category": "polecenia", "prompt": "Napisz nazwy trzech warzyw.", "expect": ["marchew", "ziemniak", "pomidor", "ogórek", "cebul", "kapust", "sałat", "papryk", "brokuł"]}
 {"category": "polecenia", "prompt": "Opowiedz mi jakiś śmieszny żart.", "expect": ["?", " bo ", "dlaczego", "co mówi", "przychodzi"]}
+{"category": "liczby bez matmy", "prompt": "Napisz mi 7 zdań.", "expect": ["o czym", "temat", "na jaki", "czego"], "reject": ["=", "nie rozumiem"]}
+{"category": "liczby bez matmy", "prompt": "Napisz cztery zdania.", "expect": ["o czym", "temat", "na jaki", "czego"], "reject": ["=", "nie rozumiem"]}
+{"category": "liczby bez matmy", "prompt": "Napisz 3 zdania o wiośnie.", "expect": ["wiosn", "kwiat", "ciepł", "ptak", "zielon", "słońc", "trawa"], "reject": ["=", "nie rozumiem"], "min_words": 8}
+{"category": "liczby bez matmy", "prompt": "Napisz krótki wierszyk o jesieni.", "expect": ["liś", "deszcz", "wiatr", "grzyb", "złot", "kolor", "drzew"], "reject": ["=", "nie rozumiem"], "min_words": 8}
+{"category": "liczby bez matmy", "prompt": "Wymień 4 kolory.", "expect": ["czerwon", "niebiesk", "ziel", "żółt", "biał", "czarn", "różow", "fiolet", "pomarańcz"], "reject": ["=", "nie rozumiem"]}
+{"category": "liczby bez matmy", "prompt": "Podaj 2 sporty.", "expect": ["piłk", "koszyków", "siatków", "pływ", "bieg", "tenis", "hokej", "rower"], "reject": ["=", "nie rozumiem"]}
+{"category": "liczby bez matmy", "prompt": "Mam 12 lat.", "expect": ["super", "fajn", "świetn", "co lubisz", "klas", "wiek", "ciekaw"], "reject": ["=", "nie rozumiem"]}
+{"category": "liczby bez matmy", "prompt": "Mam 2 koty i psa.", "expect": ["super", "fajn", "wspaniał", "imion", "zwierz", "jak", "uwielbia", "słodk"], "reject": ["=", "nie rozumiem"]}
+{"category": "liczby bez matmy", "prompt": "Przeczytałem 3 książki w tym miesiącu.", "expect": ["super", "brawo", "świetn", "gratul", "któr", "fajn", "wow", "ciekaw"], "reject": ["=", "nie rozumiem"]}
+{"category": "liczby bez matmy", "prompt": "Za 5 dni mam urodziny!", "expect": ["wszystkiego", "gratul", "super", "świetn", "plan", "jak", "najlepsz", "fajn", "sto lat"], "reject": ["=", "nie rozumiem"]}

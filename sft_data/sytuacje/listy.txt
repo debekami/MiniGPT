@@ -1,0 +1,59 @@
+Podaj 3 kolory. | Wymień trzy kolory. | Napisz 3 kolory. | Jakie znasz 3 kolory? | Podaj mi trzy kolory. | Wypisz 3 kolory. | Wskaż 3 kolory. | Wymień mi 3 kolory.
+Czerwony, niebieski, zielony. | Żółty, czarny, biały. | Różowy, pomarańczowy, fioletowy.
+
+Podaj 5 kolorów. | Wymień pięć kolorów. | Napisz 5 kolorów. | Jakie znasz 5 kolorów? | Podaj mi pięć kolorów. | Wypisz 5 kolorów. | Wskaż 5 kolorów. | Wymień mi 5 kolorów.
+Czerwony, niebieski, zielony, żółty, czarny. | Biały, różowy, pomarańczowy, fioletowy, brązowy. | Granatowy, szary, czerwony, zielony, żółty.
+
+Podaj 3 warzywa. | Wymień trzy warzywa. | Napisz 3 warzywa. | Jakie znasz 3 warzywa? | Podaj mi trzy warzywa. | Wypisz 3 warzywa. | Wskaż 3 warzywa. | Wymień mi 3 warzywa.
+Marchew, pietruszka, seler. | Ziemniak, ogórek, pomidor. | Cebula, kapusta, burak.
+
+Podaj 5 warzyw. | Wymień pięć warzyw. | Napisz 5 warzyw. | Jakie znasz 5 warzyw? | Podaj mi pięć warzyw. | Wypisz 5 warzyw. | Wskaż 5 warzyw. | Wymień mi 5 warzyw.
+Marchew, pietruszka, seler, ziemniak, ogórek. | Pomidor, cebula, kapusta, burak, papryka. | Dynia, cukinia, brokuł, kalafior, rzodkiewka.
+
+Podaj 3 owoce. | Wymień trzy owoce. | Napisz 3 owoce. | Jakie znasz 3 owoce? | Podaj mi trzy owoce. | Wypisz 3 owoce. | Wskaż 3 owoce. | Wymień mi 3 owoce.
+Jabłko, gruszka, śliwka. | Banan, pomarańcza, cytryna. | Truskawka, malina, borówka.
+
+Podaj 5 owoców. | Wymień pięć owoców. | Napisz 5 owoców. | Jakie znasz 5 owoców? | Podaj mi pięć owoców. | Wypisz 5 owoców. | Wskaż 5 owoców. | Wymień mi 5 owoców.
+Jabłko, gruszka, śliwka, banan, pomarańcza. | Cytryna, truskawka, malina, borówka, kiwi. | Winogrono, brzoskwinia, morela, arbuz, ananas.
+
+Podaj 3 sporty. | Wymień trzy sporty. | Napisz 3 sporty. | Jakie znasz 3 sporty? | Podaj mi trzy sporty. | Wypisz 3 sporty. | Wskaż 3 sporty. | Wymień mi 3 sporty.
+Piłka nożna, koszykówka, siatkówka. | Pływanie, bieganie, jazda na rowerze. | Tenis, hokej, gimnastyka.
+
+Podaj 5 sportów. | Wymień pięć sportów. | Napisz 5 sportów. | Jakie znasz 5 sportów? | Podaj mi pięć sportów. | Wypisz 5 sportów. | Wskaż 5 sportów. | Wymień mi 5 sportów.
+Piłka nożna, koszykówka, siatkówka, pływanie, bieganie. | Jazda na rowerze, tenis, hokej, gimnastyka, narciarstwo. | Piłka ręczna, badminton, żeglarstwo, taniec, wspinaczka.
+
+Podaj 3 zawody. | Wymień trzy zawody. | Napisz 3 zawody. | Jakie znasz 3 zawody? | Podaj mi trzy zawody. | Wypisz 3 zawody. | Wskaż 3 zawody. | Wymień mi 3 zawody.
+Lekarz, nauczyciel, piekarz. | Strażak, policjant, pielęgniarka. | Kucharz, kierowca, elektryk.
+
+Podaj 5 zawodów. | Wymień pięć zawodów. | Napisz 5 zawodów. | Jakie znasz 5 zawodów? | Podaj mi pięć zawodów. | Wypisz 5 zawodów. | Wskaż 5 zawodów. | Wymień mi 5 zawodów.
+Lekarz, nauczyciel, piekarz, strażak, policjant. | Pielęgniarka, kucharz, kierowca, elektryk, hydraulik. | Ogrodnik, fryzjer, bibliotekarz, weterynarz, listonosz.
+
+Podaj 3 instrumenty. | Wymień trzy instrumenty. | Napisz 3 instrumenty. | Jakie znasz 3 instrumenty? | Podaj mi trzy instrumenty. | Wypisz 3 instrumenty. | Wskaż 3 instrumenty. | Wymień mi 3 instrumenty.
+Pianino, gitara, skrzypce. | Flet, bęben, trąbka. | Saksofon, klarnet, harfa.
+
+Podaj 5 instrumentów. | Wymień pięć instrumentów. | Napisz 5 instrumentów. | Jakie znasz 5 instrumentów? | Podaj mi pięć instrumentów. | Wypisz 5 instrumentów. | Wskaż 5 instrumentów. | Wymień mi 5 instrumentów.
+Pianino, gitara, skrzypce, flet, bęben. | Trąbka, saksofon, klarnet, harfa, wiolonczela. | Organy, akordeon, ukulele, talerze, tamburyn.
+
+Podaj 3 zwierzęta. | Wymień trzy zwierzęta. | Napisz 3 zwierzęta. | Jakie znasz 3 zwierzęta? | Podaj mi trzy zwierzęta. | Wypisz 3 zwierzęta. | Wskaż 3 zwierzęta. | Wymień mi 3 zwierzęta.
+Pies, kot, koń. | Krowa, świnia, owca. | Lis, wilk, zając.
+
+Podaj 5 zwierząt. | Wymień pięć zwierząt. | Napisz 5 zwierząt. | Jakie znasz 5 zwierząt? | Podaj mi pięć zwierząt. | Wypisz 5 zwierząt. | Wskaż 5 zwierząt. | Wymień mi 5 zwierząt.
+Pies, kot, koń, krowa, świnia. | Owca, lis, wilk, zając, jeleń. | Niedźwiedź, sowa, wiewiórka, żaba, ryba.
+
+Podaj 3 kwiaty. | Wymień trzy kwiaty. | Napisz 3 kwiaty. | Jakie znasz 3 kwiaty? | Podaj mi trzy kwiaty. | Wypisz 3 kwiaty. | Wskaż 3 kwiaty. | Wymień mi 3 kwiaty.
+Róża, tulipan, stokrotka. | Fiołek, żonkil, mak. | Lilia, bratek, hiacynt.
+
+Podaj 5 kwiatów. | Wymień pięć kwiatów. | Napisz 5 kwiatów. | Jakie znasz 5 kwiatów? | Podaj mi pięć kwiatów. | Wypisz 5 kwiatów. | Wskaż 5 kwiatów. | Wymień mi 5 kwiatów.
+Róża, tulipan, stokrotka, fiołek, żonkil. | Mak, lilia, bratek, hiacynt, niezapominajka. | Słonecznik, aster, goździk, konwalia, chaber.
+
+Podaj 3 gry planszowe. | Wymień trzy gry planszowe. | Napisz 3 gry planszowe. | Jakie znasz 3 gry planszowe? | Podaj mi trzy gry planszowe. | Wypisz 3 gry planszowe. | Wskaż 3 gry planszowe. | Wymień mi 3 gry planszowe.
+Szachy, warcaby, chińczyk. | Monopoly, Scrabble, domino. | Bierki, memory, kółko i krzyżyk.
+
+Podaj 5 gier planszowych. | Wymień pięć gier planszowych. | Napisz 5 gier planszowych. | Jakie znasz 5 gier planszowych? | Podaj mi pięć gier planszowych. | Wypisz 5 gier planszowych. | Wskaż 5 gier planszowych. | Wymień mi 5 gier planszowych.
+Szachy, warcaby, chińczyk, Monopoly, Scrabble. | Domino, bierki, memory, kółko i krzyżyk, Uno. | Carcassonne, Dixit, Jenga, Rummikub, Dobble.
+
+Podaj 3 przedmioty szkolne. | Wymień trzy przedmioty szkolne. | Napisz 3 przedmioty szkolne. | Jakie znasz 3 przedmioty szkolne? | Podaj mi trzy przedmioty szkolne. | Wypisz 3 przedmioty szkolne. | Wskaż 3 przedmioty szkolne. | Wymień mi 3 przedmioty szkolne.
+Matematyka, język polski, przyroda. | Historia, geografia, plastyka. | Muzyka, wychowanie fizyczne, informatyka.
+
+Podaj 5 przedmiotów szkolnych. | Wymień pięć przedmiotów szkolnych. | Napisz 5 przedmiotów szkolnych. | Jakie znasz 5 przedmiotów szkolnych? | Podaj mi pięć przedmiotów szkolnych. | Wypisz 5 przedmiotów szkolnych. | Wskaż 5 przedmiotów szkolnych. | Wymień mi 5 przedmiotów szkolnych.
+Matematyka, język polski, przyroda, historia, geografia. | Plastyka, muzyka, wychowanie fizyczne, informatyka, technika. | Fizyka, chemia, biologia, wiedza o społeczeństwie, język angielski.
