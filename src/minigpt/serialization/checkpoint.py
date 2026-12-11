@@ -49,6 +49,15 @@ def _model_files(model, tokenizer):
         "expansion_factor": model.expansion_factor,
         "dropout": model.dropout
     }
+    # Written only when used, so older checkpoints keep their exact config.
+    if getattr(model, "tie_embeddings", False):
+        config["tie_embeddings"] = True
+    if getattr(model, "positional", "learned") != "learned":
+        config["positional"] = model.positional
+    if getattr(model, "norm_type", "layernorm") != "layernorm":
+        config["norm"] = model.norm_type
+    if getattr(model, "feed_forward", "gelu") != "gelu":
+        config["feed_forward"] = model.feed_forward
 
     if hasattr(tokenizer, "save"):
         tokenizer_data = tokenizer.save()

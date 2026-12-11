@@ -1,3 +1,4 @@
+from minigpt.tokenizer.special import escape_special
 from minigpt.tools.calculator import strip_calls
 
 _ANSWER_END_MARKERS = ("\n<|user|>:", "\nUżytkownik:", "\nTy >")
@@ -7,9 +8,10 @@ def format_history(history):
     """Format the CLI/API user-assistant turns as the model prompt."""
     parts = []
     for user_message, assistant_message in history:
-        parts.append(f"<|user|>: {user_message}\n<|assistant|>:")
+        # Messages can never form a role token (minigpt.tokenizer.special).
+        parts.append(f"<|user|>: {escape_special(user_message)}\n<|assistant|>:")
         if assistant_message is not None:
-            parts.append(f" {assistant_message}\n")
+            parts.append(f" {escape_special(assistant_message)}\n")
     return "".join(parts)
 
 

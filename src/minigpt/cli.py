@@ -46,6 +46,15 @@ def build_parser():
         help="Losowanie spośród maksymalnie K najbardziej prawdopodobnych tokenów",
     )
     parser.add_argument(
+        "--top-p",
+        type=float,
+        default=None,
+        help=(
+            "Losowanie z najmniejszego zbioru tokenów o łącznym "
+            "prawdopodobieństwie >= P, np. 0.9 (działa przy --temperature > 0)"
+        ),
+    )
+    parser.add_argument(
         "--repetition-penalty",
         type=float,
         default=1.3,
@@ -64,6 +73,8 @@ def main():
         parser.error("--temperature nie może być ujemne")
     if args.top_k <= 0:
         parser.error("--top-k musi być większe od zera")
+    if args.top_p is not None and not 0 < args.top_p <= 1:
+        parser.error("--top-p musi być w przedziale (0, 1]")
     if not 1 <= args.repetition_penalty < float("inf"):
         parser.error("--repetition-penalty musi wynosić co najmniej 1")
 
@@ -92,6 +103,7 @@ def main():
                 max_new_tokens=args.max_new_tokens,
                 temperature=args.temperature,
                 top_k=args.top_k,
+                top_p=args.top_p,
                 repetition_penalty=args.repetition_penalty,
             ),
         )

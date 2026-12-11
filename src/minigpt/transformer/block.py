@@ -1,7 +1,17 @@
 from minigpt.autograd.tensor import Tensor
-from minigpt.autograd.tensor_layers import LayerNorm
+from minigpt.autograd.tensor_layers import LayerNorm, RMSNorm
 from minigpt.transformer.attention import MultiHeadAttention
 from minigpt.transformer.feed_forward import FeedForward
+
+NORMS = ("layernorm", "rmsnorm")
+
+
+def make_norm(kind: str, embedding_dim: int):
+    if kind == "layernorm":
+        return LayerNorm(embedding_dim)
+    if kind == "rmsnorm":
+        return RMSNorm(embedding_dim)
+    raise ValueError(f"norm must be one of {NORMS}, got {kind!r}")
 
 
 class TransformerBlock:
@@ -10,12 +20,17 @@ class TransformerBlock:
         embedding_dim: int,
         num_heads: int,
         expansion_factor: int = 4,
-        dropout: float = 0.0
+        dropout: float = 0.0,
+        rope: bool = False,
+        norm: str = "layernorm",
+        feed_forward: str = "gelu",
     ):
-        self.norm1 = LayerNorm(embedding_dim)
-        self.attention = MultiHeadAttention(embedding_dim, num_heads)
-        self.norm2 = LayerNorm(embedding_dim)
-        self.feed_forward = FeedForward(embedding_dim, expansion_factor)
+        self.norm1 = make_norm(norm, embedding_dim)
+        self.attention = MultiHeadAttention(embedding_dim, num_heads, rope=rope)
+        self.norm2 = make_norm(norm, embedding_dim)
+        self.feed_forward = FeedForward(
+            embedding_dim, expansion_factor, activation=feed_forward
+        )
         self.dropout = dropout
         self.training = True
 
@@ -34,4 +49,4 @@ class TransformerBlock:
         )
 
     def __call__(self, inputs, cache=None):
-        return self.forward(inputs, cache)
+        return self.forward(inputs, cache)

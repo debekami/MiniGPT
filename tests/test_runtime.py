@@ -197,6 +197,7 @@ class InferenceRuntimeTests(unittest.TestCase):
             max_new_tokens=7,
             temperature=0.65,
             top_k=tokenizer.vocab_size,
+            top_p=None,
             repetition_penalty=1.3,
             tool=complete_call,
         ))
@@ -207,6 +208,7 @@ class InferenceRuntimeTests(unittest.TestCase):
             max_new_tokens=4,
             temperature=0.2,
             top_k=2,
+            top_p=None,
             repetition_penalty=1.3,
             tool=complete_call,
         ))

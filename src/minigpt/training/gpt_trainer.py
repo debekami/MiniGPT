@@ -6,7 +6,9 @@ from minigpt.autograd.xp import get_xp
 from minigpt.models.gpt import GPT
 from minigpt.autograd.tensor import Tensor
 from minigpt.autograd.tensor_losses import sparse_cross_entropy
+from minigpt.autograd.amp import GradScaler, autocast
 from minigpt.autograd.tensor_optim import clip_grad_norm
+from minigpt.autograd.tensor_optim import grad_norm as _grad_norm
 from minigpt.autograd.grad_mode import no_grad, is_grad_enabled
 from minigpt.training.data_parallel import DataParallel
 from minigpt.training.early_stopping import EarlyStopping
@@ -16,6 +18,12 @@ from minigpt.serialization.checkpoint import (
 )
 
 
+def _crossed(step, done, every):
+    """True if the last ``done`` batches, ending at ``step``, passed a
+    multiple of ``every`` (with done == 1: step % every == 0)."""
+    return bool(every) and step // every != (step - done) // every
+
+
 class GPTTrainer:
     def __init__(
         self,
@@ -23,17 +31,38 @@ class GPTTrainer:
         optimizer,
         max_grad_norm: float | None = None,
         data_parallel: DataParallel | None = None,
+        grad_accumulation_steps: int = 1,
+        mixed_precision: bool = False,
+        grad_scaler: GradScaler | None = None,
     ):
         """data_parallel splits every training batch between several GPUs.
 
         The model and the optimizer stay on GPU 0; validation runs there too.
+
+        grad_accumulation_steps: one optimizer step per that many batches of
+        the loader. The step is the same as for one batch that many times
+        larger (every token counts the same), at the memory cost of one.
+
+        mixed_precision: matrix products in float16 (fast on a T4), see
+        minigpt.autograd.amp. A GradScaler is made if none is given.
         """
         if data_parallel is not None and data_parallel.model is not model:
             raise ValueError("data_parallel must wrap the trained model")
+        if (
+            isinstance(grad_accumulation_steps, bool)
+            or not isinstance(grad_accumulation_steps, int)
+            or grad_accumulation_steps < 1
+        ):
+            raise ValueError("grad_accumulation_steps must be an integer >= 1")
         self.model = model
         self.optimizer = optimizer
         self.max_grad_norm = max_grad_norm
         self.data_parallel = data_parallel
+        self.grad_accumulation_steps = grad_accumulation_steps
+        self.mixed_precision = bool(mixed_precision)
+        if self.mixed_precision and grad_scaler is None:
+            grad_scaler = GradScaler()
+        self.grad_scaler = grad_scaler if self.mixed_precision else None
         self.last_grad_norm = None
         self._train_data_checked = False
 
@@ -53,24 +82,79 @@ class GPTTrainer:
         if hasattr(backend, "cuda"):
             backend.cuda.get_current_stream().synchronize()
 
-    def _parallel_train_step(self, inputs, targets, defer_metrics, target_mask):
+    def _skipped_steps(self):
+        return 0 if self.grad_scaler is None else self.grad_scaler.skipped_steps
+
+    def _checkpoint_metadata(self, extra):
+        metadata = dict(extra or {})
+        if self.grad_scaler is not None:
+            metadata["grad_scaler"] = self.grad_scaler.state_dict()
+        return metadata
+
+    @property
+    def _loss_scale(self):
+        return 1.0 if self.grad_scaler is None else self.grad_scaler.scale
+
+    def _optimizer_step(self):
+        """Unscale, clip and apply the accumulated gradients.
+
+        With mixed precision a step whose gradients overflowed is skipped
+        (last_grad_norm is then None) and the loss scale goes down.
+        """
+        parameters = self.optimizer.parameters
+        norm = None
+        if self.grad_scaler is not None:
+            self.grad_scaler.unscale_(parameters)
+        if self.max_grad_norm is not None:
+            norm = clip_grad_norm(parameters, self.max_grad_norm)
+        elif self.grad_scaler is not None:
+            norm = _grad_norm(parameters)
+        if self.grad_scaler is not None and not self.grad_scaler.update(norm):
+            self.last_grad_norm = None
+            return
+        self.last_grad_norm = norm
+        self.optimizer.step()
+
+    @staticmethod
+    def _unpack(batch):
+        if len(batch) == 2:
+            inputs, targets = batch
+            return inputs, targets, None
+        if len(batch) == 3:
+            return batch
+        raise ValueError("Training batches must contain 2 or 3 arrays")
+
+    def _parallel_train_step(self, micro_batches, defer_metrics):
         parallel = self.data_parallel
+        counts = [
+            parallel.count_tokens(targets, mask)
+            for _inputs, targets, mask in micro_batches
+        ]
+        total = sum(counts)
+        if total <= 0:
+            raise ValueError("Batch contains no active tokens")
         with parallel.device(0):
             self.optimizer.zero_grad()
-            loss, correct, count = parallel.forward_backward(
-                inputs,
-                targets,
-                target_mask,
-                validate=not self._train_data_checked,
-            )
-            self._train_data_checked = True
-            if self.max_grad_norm is not None:
-                self.last_grad_norm = clip_grad_norm(
-                    self.optimizer.parameters, self.max_grad_norm
-                )
-            self.optimizer.step()
+            parallel.zero_grad()
+            with autocast(self.mixed_precision):
+                for (inputs, targets, mask), count in zip(micro_batches, counts):
+                    if count <= 0:
+                        continue
+                    parallel.forward_backward(
+                        inputs,
+                        targets,
+                        mask,
+                        validate=not self._train_data_checked,
+                        grad_weight=count / total,
+                        loss_scale=self._loss_scale,
+                        accumulate=True,
+                    )
+                    self._train_data_checked = True
+            loss, correct = parallel.reduce()
+            self._optimizer_step()
         parallel.broadcast_parameters()
 
+        count = total if micro_batches[0][2] is not None else int(total)
         if defer_metrics:
             return loss, correct, count
         return float(loss), int(correct), int(count)
@@ -82,49 +166,77 @@ class GPTTrainer:
         defer_metrics: bool = False,
         target_mask=None,
     ):
+        return self.accumulated_train_step(
+            [(inputs, targets, target_mask)], defer_metrics
+        )
+
+    def accumulated_train_step(self, micro_batches, defer_metrics: bool = False):
+        """One optimizer step over several batches (inputs, targets[, mask]).
+
+        Every micro-batch's loss counts with its share of all trained tokens
+        of the step, so the result equals one step on the joined batch.
+        Returns (loss, correct, count) of the whole step.
+        """
         if not is_grad_enabled():
             raise RuntimeError("Cannot train with gradients disabled")
+        micro_batches = [self._unpack(batch) for batch in micro_batches]
+        if not micro_batches:
+            raise ValueError("A training step needs at least one batch")
         if self.data_parallel is not None:
-            return self._parallel_train_step(
-                inputs, targets, defer_metrics, target_mask
-            )
+            return self._parallel_train_step(micro_batches, defer_metrics)
+
+        xp = get_xp()
         self.model.set_training(True)
         self.optimizer.zero_grad()
-        
-        logits = self.model(inputs)
-        
-        # Full checks only on the first batch; fit() watches for NaN later.
-        loss = sparse_cross_entropy(
-            logits,
-            targets,
-            mask=target_mask,
-            validate=not self._train_data_checked,
-        )
-        self._train_data_checked = True
-        
-        loss.backward()
 
-        if self.max_grad_norm is not None:
-            self.last_grad_norm = clip_grad_norm(
-                self.optimizer.parameters, self.max_grad_norm
-            )
-        
-        self.optimizer.step()
-        
-        predictions = logits.data.argmax(axis=-1)
-        targets_xp = get_xp().asarray(targets)
-        if target_mask is None:
-            correct = (predictions == targets_xp).sum()
-            count = targets.size
-        else:
-            mask_xp = get_xp().asarray(target_mask, dtype=get_xp().float32)
-            correct = ((predictions == targets_xp) * mask_xp).sum()
-            count = mask_xp.sum()
+        counts = []
+        for _inputs, targets, mask in micro_batches:
+            if mask is None:
+                counts.append(get_xp().asarray(targets).size)
+            else:
+                # Stays on the GPU: no waiting for it here.
+                counts.append(xp.asarray(mask, dtype=xp.float32).sum())
+        total = counts[0]
+        for count in counts[1:]:
+            total = total + count
+
+        total_loss = total_correct = None
+        with autocast(self.mixed_precision):
+            for (inputs, targets, target_mask), count in zip(micro_batches, counts):
+                logits = self.model(inputs)
+
+                # Full checks only on the first batch; fit() watches for NaN later.
+                loss = sparse_cross_entropy(
+                    logits,
+                    targets,
+                    mask=target_mask,
+                    validate=not self._train_data_checked,
+                )
+                self._train_data_checked = True
+
+                weight = count / total
+                loss.backward(weight * self._loss_scale)
+
+                predictions = logits.data.argmax(axis=-1)
+                targets_xp = xp.asarray(targets)
+                if target_mask is None:
+                    correct = (predictions == targets_xp).sum()
+                else:
+                    mask_xp = xp.asarray(target_mask, dtype=xp.float32)
+                    correct = ((predictions == targets_xp) * mask_xp).sum()
+                weighted = loss.data * weight
+                total_loss = weighted if total_loss is None else total_loss + weighted
+                total_correct = (
+                    correct if total_correct is None else total_correct + correct
+                )
+                # Free the graph before the next micro-batch.
+                del logits, loss
+
+        self._optimizer_step()
 
         if defer_metrics:
-            return loss.data, correct, count
-
-        return float(loss.data), int(correct), int(count)
+            return total_loss, total_correct, total
+        return float(total_loss), int(total_correct), int(total)
 
     def fit(
         self,
@@ -241,21 +353,21 @@ class GPTTrainer:
             window_loss = window_correct = window_tokens = 0
             window_norm = 0.0
             window_steps = 0
+            window_norm_steps = 0
+            window_skipped = self._skipped_steps()
             window_start = time.perf_counter()
 
             while True:
-                try:
-                    batch = next(batch_iterator)
-                except StopIteration:
+                # One optimizer step per group of grad_accumulation_steps
+                # batches; the last group of an epoch may be smaller.
+                group = []
+                for _ in range(self.grad_accumulation_steps):
+                    try:
+                        group.append(next(batch_iterator))
+                    except StopIteration:
+                        break
+                if not group:
                     break
-
-                if len(batch) == 2:
-                    inputs, targets = batch
-                    target_mask = None
-                elif len(batch) == 3:
-                    inputs, targets, target_mask = batch
-                else:
-                    raise ValueError("Training batches must contain 2 or 3 arrays")
 
                 batch_ready = time.perf_counter()
                 should_profile = run_epoch == 0 and batch_index < profile_batches
@@ -266,12 +378,18 @@ class GPTTrainer:
                     self.optimizer.learning_rate = lr_schedule(self.optimizer.t)
 
                 train_start = batch_ready
-                loss, correct, count = self.train_step(
-                    inputs,
-                    targets,
-                    defer_metrics=True,
-                    target_mask=target_mask,
-                )
+                if len(group) == 1:
+                    inputs, targets, target_mask = self._unpack(group[0])
+                    loss, correct, count = self.train_step(
+                        inputs,
+                        targets,
+                        defer_metrics=True,
+                        target_mask=target_mask,
+                    )
+                else:
+                    loss, correct, count = self.accumulated_train_step(
+                        group, defer_metrics=True
+                    )
 
                 if should_profile:
                     self._synchronize_device()
@@ -290,7 +408,7 @@ class GPTTrainer:
                     else total_correct + correct
                 )
                 total_tokens += count
-                batch_index += 1
+                batch_index += len(group)
                 grad_norm = self.last_grad_norm
                 if grad_norm is not None:
                     total_norm = total_norm + grad_norm
@@ -302,18 +420,28 @@ class GPTTrainer:
                     window_tokens = window_tokens + count
                     if grad_norm is not None:
                         window_norm = window_norm + grad_norm
-                    window_steps += 1
-                    if step % log_every == 0 or step == batches_per_epoch:
+                        window_norm_steps += 1
+                    window_steps += len(group)
+                    if (
+                        _crossed(step, len(group), log_every)
+                        or step == batches_per_epoch
+                    ):
                         # float() waits for the GPU, so the timing is real.
                         tokens = float(window_tokens)
                         mean_loss = float(window_loss) / tokens
                         mean_accuracy = float(window_correct) / tokens
                         self._require_finite(mean_loss, window_norm)
                         norm_text = (
-                            f"grad {float(window_norm) / window_steps:.2f} | "
-                            if grad_norm is not None
+                            f"grad {float(window_norm) / window_norm_steps:.2f} | "
+                            if window_norm_steps
                             else ""
                         )
+                        if self.grad_scaler is not None:
+                            skipped = self._skipped_steps() - window_skipped
+                            norm_text += f"skala {self.grad_scaler.scale:g}"
+                            if skipped:
+                                norm_text += f" (pominięte kroki: {skipped})"
+                            norm_text += " | "
                         elapsed = max(time.perf_counter() - window_start, 1e-9)
                         seconds_per_step = elapsed / window_steps
                         eta = int(seconds_per_step * (batches_per_epoch - step))
@@ -330,12 +458,14 @@ class GPTTrainer:
                         window_loss = window_correct = window_tokens = 0
                         window_norm = 0.0
                         window_steps = 0
+                        window_norm_steps = 0
+                        window_skipped = self._skipped_steps()
                         window_start = time.perf_counter()
 
                 if (
                     eval_every
                     and validation_loader is not None
-                    and step % eval_every == 0
+                    and _crossed(step, len(group), eval_every)
                     and step < batches_per_epoch
                 ):
                     # Never save NaN weights as the best model.
@@ -365,13 +495,13 @@ class GPTTrainer:
                 if (
                     save_every
                     and resume_checkpoint_path is not None
-                    and step % save_every == 0
+                    and _crossed(step, len(group), save_every)
                     and step < batches_per_epoch
                 ):
                     # Never overwrite a good checkpoint with NaN weights.
                     self._require_finite(total_loss, total_norm)
                     save_start = time.perf_counter()
-                    metadata = dict(checkpoint_metadata or {})
+                    metadata = self._checkpoint_metadata(checkpoint_metadata)
                     if shuffle_seed is not None:
                         metadata.update(
                             batch_in_epoch=step,
@@ -504,7 +634,7 @@ class GPTTrainer:
                     resume_checkpoint_path,
                     best_val_loss=best_val_loss,
                     early_stopping=early_stopping,
-                    extra_metadata=checkpoint_metadata,
+                    extra_metadata=self._checkpoint_metadata(checkpoint_metadata),
                 )
 
             if should_stop:
@@ -541,7 +671,8 @@ class GPTTrainer:
                     else:
                         raise ValueError("Validation batches must contain 2 or 3 arrays")
 
-                    logits = self.model(inputs)
+                    with autocast(self.mixed_precision):
+                        logits = self.model(inputs)
                 
                     loss = sparse_cross_entropy(
                         logits,

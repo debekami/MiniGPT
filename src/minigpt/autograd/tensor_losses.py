@@ -55,6 +55,10 @@ def sparse_cross_entropy(
     """
     if logits.data.ndim == 0 or logits.data.shape[-1] == 0:
         raise ValueError("Logits must contain a non-empty class dimension")
+    # The loss is always computed in float32, also for float16 logits.
+    logits_data = logits.data
+    if logits_data.dtype == get_xp().float16:
+        logits_data = logits_data.astype(get_xp().float32)
 
     raw_indices = get_xp().asarray(targets)
     if not get_xp().issubdtype(raw_indices.dtype, get_xp().integer):
@@ -66,16 +70,16 @@ def sparse_cross_entropy(
         if not bool(get_xp().all(valid_integer_values)):
             raise ValueError("Targets must contain integer class indices")
     indices = raw_indices.astype(get_xp().int64, copy=False)
-    if indices.shape != logits.data.shape[:-1]:
+    if indices.shape != logits_data.shape[:-1]:
         raise ValueError("Invalid targets shape")
     if indices.size == 0:
         raise ValueError("Targets cannot be empty")
-    if validate and bool(get_xp().any((indices < 0) | (indices >= logits.data.shape[-1]))):
+    if validate and bool(get_xp().any((indices < 0) | (indices >= logits_data.shape[-1]))):
         raise ValueError("Target index out of range")
     if validate:
-        if bool(get_xp().any(get_xp().isnan(logits.data) | get_xp().isposinf(logits.data))):
+        if bool(get_xp().any(get_xp().isnan(logits_data) | get_xp().isposinf(logits_data))):
             raise ValueError("Logits cannot contain NaN or positive infinity")
-        finite_classes = get_xp().any(get_xp().isfinite(logits.data), axis=-1)
+        finite_classes = get_xp().any(get_xp().isfinite(logits_data), axis=-1)
         if not bool(get_xp().all(finite_classes)):
             raise ValueError("Each logits row must contain a finite class")
 
@@ -95,7 +99,7 @@ def sparse_cross_entropy(
             raise ValueError("Loss mask must have a positive sum")
 
     target_logits = get_xp().take_along_axis(
-        logits.data,
+        logits_data,
         indices[..., None],
         axis=-1,
     )
@@ -106,8 +110,8 @@ def sparse_cross_entropy(
         if bool(get_xp().any(invalid_masked_targets)):
             raise ValueError("Targets cannot select a class masked with negative infinity")
 
-    maximum = get_xp().max(logits.data, axis=-1, keepdims=True)
-    exps = get_xp().exp(logits.data - maximum)
+    maximum = get_xp().max(logits_data, axis=-1, keepdims=True)
+    exps = get_xp().exp(logits_data - maximum)
     exp_sum = get_xp().sum(exps, axis=-1, keepdims=True)
     log_normalizer = get_xp().log(exp_sum) + maximum
     token_losses = (log_normalizer - target_logits).squeeze(axis=-1)

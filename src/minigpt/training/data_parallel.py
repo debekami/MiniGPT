@@ -72,7 +72,12 @@ class DataParallel:
                     num_layers=model.num_layers,
                     expansion_factor=model.expansion_factor,
                     dropout=model.dropout,
+                    tie_embeddings=model.tie_embeddings,
+                    positional=model.positional,
+                    norm=model.norm_type,
+                    feed_forward=model.feed_forward,
                 )
+                replica.set_neftune(model.neftune_alpha)
             self.replicas.append(replica)
 
         self.parameters = [replica.parameters() for replica in self.replicas]
@@ -90,8 +95,11 @@ class DataParallel:
             self._received_metrics = [
                 xp.empty(2, dtype=xp.float32) for _ in range(1, num_devices)
             ]
+        # Per device: (weighted loss, correct) summed over the micro-batches
+        # of one optimizer step, and the event after its last backward.
         # Kept until the next step: GPU 0 may still be copying from them.
-        self._sent_metrics = [None] * num_devices
+        self._metric_sums = [None] * num_devices
+        self._finished = [None] * num_devices
 
         self.broadcast_parameters()
 
@@ -204,13 +212,50 @@ class DataParallel:
                 )
         return shards
 
-    def forward_backward(self, inputs, targets, target_mask=None, validate=False):
+    def zero_grad(self):
+        """Start a new optimizer step on the other GPUs.
+
+        The gradients of GPU 0 are zeroed by the optimizer, as without
+        DataParallel.
+        """
+        for device in range(1, self.num_devices):
+            with self.device(device):
+                for parameter in self.parameters[device]:
+                    parameter.zero_grad()
+        self._metric_sums = [None] * self.num_devices
+        self._finished = [None] * self.num_devices
+
+    @staticmethod
+    def count_tokens(targets, target_mask=None):
+        """Trained tokens of a batch, counted on the CPU."""
+        if target_mask is None:
+            return int(np.asarray(_to_host(targets)).size)
+        return float(_to_host(target_mask).astype(np.float32).sum())
+
+    def forward_backward(
+        self,
+        inputs,
+        targets,
+        target_mask=None,
+        validate=False,
+        *,
+        grad_weight=1.0,
+        loss_scale=1.0,
+        accumulate=False,
+    ):
         """Compute gradients of the whole batch into the parameters of GPU 0.
 
         Returns (loss, correct, count) like GPTTrainer.train_step with
         defer_metrics=True: loss and correct stay on GPU 0, count is a number.
         The caller zeroes the gradients of GPU 0 before and makes the
         optimizer step after; then it calls broadcast_parameters().
+
+        Gradient accumulation: the caller calls zero_grad(), then this method
+        with accumulate=True for every micro-batch, with grad_weight = its
+        share of the step's tokens, and finally reduce(). Each GPU keeps
+        adding into its own gradients, so the cards exchange them once per
+        optimizer step, not once per micro-batch. loss_scale multiplies the
+        gradients (mixed precision); the returned loss is not scaled.
         """
         inputs = _to_host(inputs)
         targets = _to_host(targets)
@@ -223,6 +268,8 @@ class DataParallel:
         shards = self._split(inputs, targets, mask)
         if not shards:
             raise ValueError("Batch contains no active tokens")
+        if not accumulate:
+            self.zero_grad()
         total_tokens = sum(shard[-1] for shard in shards)
         xp = get_xp()
 
@@ -241,14 +288,10 @@ class DataParallel:
                     tokens,
                 ))
 
-        results = {}
         for device, shard_inputs, shard_targets, shard_mask, tokens in uploaded:
             with self.device(device):
                 replica = self.replicas[device]
                 replica.set_training(True)
-                if device:
-                    for parameter in self.parameters[device]:
-                        parameter.zero_grad()
                 logits = replica(shard_inputs)
                 loss = sparse_cross_entropy(
                     logits,
@@ -258,7 +301,10 @@ class DataParallel:
                     # Checked on the CPU in _split; on the GPU it would wait.
                     check_mask_sum=False,
                 )
-                loss.backward()
+                # This shard's share of the whole step: the gradients of all
+                # devices and micro-batches simply add up.
+                weight = grad_weight * tokens / total_tokens
+                loss.backward(weight * loss_scale)
 
                 predictions = logits.data.argmax(axis=-1)
                 hits = predictions == shard_targets
@@ -267,39 +313,48 @@ class DataParallel:
                 else:
                     correct = (hits * shard_mask).sum()
                 metrics = xp.stack([
-                    loss.data.astype(xp.float32),
+                    loss.data.astype(xp.float32) * weight,
                     correct.astype(xp.float32),
                 ])
-                self._sent_metrics[device] = metrics
-                results[device] = (metrics, tokens, self._record_event())
+                previous = self._metric_sums[device]
+                self._metric_sums[device] = (
+                    metrics if previous is None else previous + metrics
+                )
+                self._finished[device] = self._record_event()
 
+        count = total_tokens if mask is not None else int(total_tokens)
+        if accumulate:
+            return count
+        loss_value, correct_value = self.reduce()
+        return loss_value, correct_value, count
+
+    def reduce(self):
+        """Add the gradients of the other GPUs to GPU 0.
+
+        Returns (loss, correct) of the step on GPU 0; the loss is the token
+        weighted mean when the grad_weights of the micro-batches sum to 1.
+        """
+        xp = get_xp()
         with self.device(0):
-            weight = results[0][1] / total_tokens if 0 in results else 0.0
-            for parameter in self.parameters[0]:
-                parameter.grad *= weight
             loss_value = xp.zeros((), dtype=xp.float32)
             correct_value = xp.zeros((), dtype=xp.float32)
-            if 0 in results:
-                loss_value += weight * results[0][0][0]
-                correct_value += results[0][0][1]
+            if self._metric_sums[0] is not None:
+                loss_value += self._metric_sums[0][0]
+                correct_value += self._metric_sums[0][1]
 
             for device in range(1, self.num_devices):
-                if device not in results:
+                if self._metric_sums[device] is None:
                     continue
-                metrics, tokens, finished = results[device]
-                self._wait_for(finished)
+                self._wait_for(self._finished[device])
                 received = self._received[device - 1]
                 for buffer, parameter in zip(received, self.parameters[device]):
                     self._copy(buffer, parameter.grad)
                 received_metrics = self._received_metrics[device - 1]
-                self._copy(received_metrics, metrics)
+                self._copy(received_metrics, self._metric_sums[device])
 
-                weight = tokens / total_tokens
                 for buffer, parameter in zip(received, self.parameters[0]):
-                    buffer *= weight
                     parameter.grad += buffer
-                loss_value += weight * received_metrics[0]
+                loss_value += received_metrics[0]
                 correct_value += received_metrics[1]
 
-        count = total_tokens if mask is not None else int(total_tokens)
-        return loss_value, correct_value, count
+        return loss_value, correct_value

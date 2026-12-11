@@ -99,7 +99,8 @@ class DataParallelCpuTests(unittest.TestCase):
         expected_count = targets.size if mask is None else float(mask.sum())
         self.assertEqual(count, expected_count)
         for got, want in zip((p.grad for p in model.parameters()), expected):
-            np.testing.assert_allclose(got, want, rtol=1e-4, atol=1e-6)
+            # Shards drop untrained columns; float32 then sums in another order.
+            np.testing.assert_allclose(got, want, rtol=1e-4, atol=1e-5)
 
     def test_gradients_equal_one_device_with_uneven_masks(self):
         self.assert_gradients_match(rows=6, with_mask=True)
@@ -160,7 +161,7 @@ class DataParallelCpuTests(unittest.TestCase):
         for got, want in zip(
             compared_parameters(parallel_model), compared_parameters(single_model)
         ):
-            np.testing.assert_allclose(got.data, want.data, rtol=1e-4, atol=1e-6)
+            np.testing.assert_allclose(got.data, want.data, rtol=1e-4, atol=1e-5)
         replica = parallel.data_parallel.replicas[1]
         for copy_, original in zip(replica.parameters(), parallel_model.parameters()):
             np.testing.assert_array_equal(copy_.data, original.data)

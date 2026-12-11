@@ -65,6 +65,10 @@ class BPETokenizer:
         self.split_chunks = False
         self.eos_id: int | None = None
         self.single_digits = False
+        # Whole-token strings such as "<|user|>" (minigpt.tokenizer.special):
+        # encode() maps them to their ids, decode() writes them back.
+        self.special_tokens: dict[str, int] = {}
+        self._special_pattern = None
         self._chunk_cache: dict[str, tuple[int, ...]] = {}
 
     @property
@@ -207,6 +211,43 @@ class BPETokenizer:
         # Decodes to nothing and, having no merge, is never made by encode().
         self.vocab[eos_id] = b""
 
+    def add_special_tokens(self, names, multiple: int = 1) -> None:
+        """Append special tokens after the last id (after EOS).
+
+        Merges and existing ids stay as they are, so text tokenized before
+        (a prepared corpus) keeps its meaning. With ``multiple`` spare
+        tokens are added until the vocabulary size is a multiple of it.
+        """
+        from minigpt.tokenizer.special import reserved_token
+
+        names = [name for name in names if name not in self.special_tokens]
+        spare = 0
+        while (len(self.vocab) + len(names)) % multiple:
+            names.append(reserved_token(spare))
+            spare += 1
+        for name in names:
+            if not name.startswith("<|") or not name.endswith("|>"):
+                raise ValueError(f"Special tokens look like <|name|>, got {name!r}")
+            token_id = len(self.vocab)
+            self.vocab[token_id] = name.encode("utf-8")
+            self.special_tokens[name] = token_id
+        self._compile_specials()
+
+    def _compile_specials(self) -> None:
+        self._special_pattern = (
+            re.compile("(" + "|".join(
+                re.escape(name)
+                for name in sorted(self.special_tokens, key=len, reverse=True)
+            ) + ")")
+            if self.special_tokens else None
+        )
+
+    def without_special_tokens(self) -> BPETokenizer:
+        """A copy as it was before add_special_tokens()."""
+        data = self.save()
+        data.pop("special_tokens", None)
+        return type(self).load(data)
+
     # ---------- kodowanie / dekodowanie ----------
 
     def encode_word(self, word_bytes: list[int]) -> list[int]:
@@ -307,6 +348,17 @@ class BPETokenizer:
         return tuple(tokens)
 
     def encode(self, text: str) -> list[int]:
+        if self._special_pattern is not None:
+            result: list[int] = []
+            for index, part in enumerate(self._special_pattern.split(text)):
+                if index % 2:
+                    result.append(self.special_tokens[part])
+                elif part:
+                    result.extend(self._encode_text(part))
+            return result
+        return self._encode_text(text)
+
+    def _encode_text(self, text: str) -> list[int]:
         if not self.split_chunks:
             return self.encode_word(list(text.encode("utf-8")))
 
@@ -342,6 +394,8 @@ class BPETokenizer:
             data["digits"] = "single"
         if self.eos_id is not None:
             data["eos_id"] = self.eos_id
+        if self.special_tokens:
+            data["special_tokens"] = dict(self.special_tokens)
         return data
 
     @classmethod
@@ -369,4 +423,11 @@ class BPETokenizer:
             tokenizer.use_single_digits()
         if data.get("eos_id") is not None:
             tokenizer._set_eos(data["eos_id"])
+        specials = data.get("special_tokens") or {}
+        for name, token_id in sorted(specials.items(), key=lambda item: item[1]):
+            if token_id != len(tokenizer.vocab):
+                raise ValueError("Special tokens must follow the last id")
+            tokenizer.vocab[token_id] = name.encode("utf-8")
+            tokenizer.special_tokens[name] = token_id
+        tokenizer._compile_specials()
         return tokenizer

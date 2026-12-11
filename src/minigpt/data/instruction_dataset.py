@@ -1,7 +1,7 @@
 import numpy as np
 
 from minigpt.autograd.xp import get_xp
-from minigpt.tools.calculator import split_tool_output
+from minigpt.data.dialogue import dialogue_pieces, encode_pieces
 
 
 class InstructionDataset:
@@ -16,20 +16,33 @@ class InstructionDataset:
         max_prompt_length = context_length - 32
         eos_id = getattr(tokenizer, "eos_id", None)
 
+        self.trained_history_answers = 0
         for row in rows:
             prompt = str(row.get("prompt", "")).strip()
             answer = str(row.get("answer", "")).strip()
             if not prompt or not answer:
                 continue
 
-            prompt_tokens = tokenizer.encode(
-                f"<|user|>: {prompt}\n<|assistant|>:"
+            ending = "\n" if eos_id is None else ""  # old tokenizers: no EOS
+            prompt_pieces, answer_pieces = dialogue_pieces(
+                {**row, "prompt": prompt, "answer": answer}, ending
             )
+            encoded = encode_pieces(prompt_pieces, tokenizer)
+            if encoded is None:
+                # Pieces tokenize differently: train only the last answer.
+                prompt_tokens = tokenizer.encode(
+                    "".join(text for text, _ in prompt_pieces)
+                )
+                prompt_trained = [False] * len(prompt_tokens)
+            else:
+                prompt_tokens, prompt_trained = encoded
+                self.trained_history_answers += sum(
+                    1 for _, trained in prompt_pieces if trained
+                )
             # What the calculator writes is given, not predicted: those
             # tokens are inputs only (see minigpt.tools.calculator).
             answer_tokens, trained = [], []
-            ending = "\n" if eos_id is None else ""  # old tokenizers: no EOS
-            for piece, is_trained in split_tool_output(f" {answer}{ending}"):
+            for piece, is_trained in answer_pieces:
                 piece_tokens = tokenizer.encode(piece)
                 answer_tokens += piece_tokens
                 trained += [is_trained] * len(piece_tokens)
@@ -52,8 +65,10 @@ class InstructionDataset:
             tokens = prompt_tokens + answer_tokens
             inputs = tokens[:-1]
             targets = tokens[1:]
-            loss_mask = np.zeros(len(targets), dtype=np.float32)
-            loss_mask[len(prompt_tokens) - 1:] = np.asarray(trained, dtype=np.float32)
+            # Target i is token i + 1: the flags of every token but the first.
+            loss_mask = np.asarray(
+                (prompt_trained + trained)[1:], dtype=np.float32
+            )
 
             padding = context_length - len(inputs)
             inputs = inputs + [0] * padding
@@ -65,6 +80,22 @@ class InstructionDataset:
                 np.asarray(targets, dtype=np.int64),
                 loss_mask,
             ))
+
+    def add_text_windows(self, windows) -> int:
+        """Add plain text (token windows of context_length + 1), every token
+        trained, as in pretraining. Returns the number of trained tokens."""
+        added = 0
+        for window in windows:
+            window = np.asarray(window, dtype=np.int64)
+            if len(window) != self.context_length + 1:
+                raise ValueError("A text window must hold context_length + 1 tokens")
+            mask = np.ones(self.context_length, dtype=np.float32)
+            self.samples.append((window[:-1], window[1:], mask))
+            added += self.context_length
+        return added
+
+    def trained_tokens(self) -> int:
+        return int(sum(sample[2].sum() for sample in self.samples))
 
     def __len__(self):
         return len(self.samples)

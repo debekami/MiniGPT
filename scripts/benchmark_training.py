@@ -74,6 +74,7 @@ def main(argv=None):
             "num_heads": train_model.NUM_HEADS,
             "num_layers": train_model.NUM_LAYERS,
             "dropout": train_model.DROPOUT,
+            "tie_embeddings": train_model.TIE_EMBEDDINGS,
         }
         set_gpu(True)
         warmup = 3

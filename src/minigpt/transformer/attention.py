@@ -4,6 +4,7 @@ from minigpt.autograd.grad_mode import is_grad_enabled
 from minigpt.autograd.xp import device_id, get_xp
 from minigpt.autograd.tensor import Tensor
 from minigpt.autograd.tensor_layers import Linear
+from minigpt.transformer.rope import rope_tables
 
 _CAUSAL_MASKS = {}
 
@@ -79,7 +80,8 @@ class MultiHeadAttention:
     def __init__(
         self,
         embedding_dim: int,
-        num_heads: int
+        num_heads: int,
+        rope: bool = False,
     ):
         if embedding_dim <= 0 or num_heads <= 0:
             raise ValueError("Dimensions must be positive")
@@ -92,6 +94,9 @@ class MultiHeadAttention:
         self.embedding_dim = embedding_dim
         self.num_heads = num_heads
         self.head_dim = embedding_dim // num_heads
+        if rope and self.head_dim % 2:
+            raise ValueError("RoPE needs an even head dimension")
+        self.rope = rope
         
         self.query = Linear(embedding_dim, embedding_dim)
         self.key = Linear(embedding_dim, embedding_dim)
@@ -104,6 +109,13 @@ class MultiHeadAttention:
         value = self.value(inputs)
         
         length = inputs.data.shape[1]
+        if self.rope:
+            # Rotated before they enter the cache: a cached key keeps the
+            # angle of its own position.
+            start = 0 if cache is None else cache.position
+            cos, sin = rope_tables(self.head_dim, start, length, query.data.dtype)
+            query = query.rope(cos, sin, self.num_heads)
+            key = key.rope(cos, sin, self.num_heads)
         if cache is None:
             mask = causal_mask(length)
         else:

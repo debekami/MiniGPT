@@ -64,3 +64,18 @@ class LayerNorm:
 
     def __call__(self, inputs):
         return self.forward(inputs)
+
+
+class RMSNorm:
+    def __init__(self, embedding_dim: int, eps: float = 1e-5):
+        self.gamma = Tensor(np.ones(embedding_dim, dtype=np.float32))
+        self.eps = eps
+
+    def forward(self, inputs: Tensor):
+        return inputs.rms_norm(self.gamma, self.eps)
+
+    def parameters(self):
+        return [self.gamma]
+
+    def __call__(self, inputs):
+        return self.forward(inputs)

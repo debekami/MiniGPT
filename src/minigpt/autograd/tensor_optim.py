@@ -203,15 +203,20 @@ def clip_grad_norm(parameters: list[Tensor], max_norm: float):
         raise ValueError("max_norm must be finite and positive")
     xp = get_xp()
     gradients = [p.grad for p in parameters if p.grad is not None]
-    if not gradients:
-        return xp.zeros((), dtype=xp.float32)
-    norm = xp.sqrt(
-        xp.stack([xp.vdot(g, g) for g in gradients]).sum()
-    )
+    norm = grad_norm(parameters)
     scale = xp.minimum(max_norm / (norm + 1e-6), 1.0)
     for gradient in gradients:
         gradient *= scale
     return norm
+
+
+def grad_norm(parameters: list[Tensor]):
+    """Global L2 norm of the gradients, as a backend scalar (no GPU wait)."""
+    xp = get_xp()
+    gradients = [p.grad for p in parameters if p.grad is not None]
+    if not gradients:
+        return xp.zeros((), dtype=xp.float32)
+    return xp.sqrt(xp.stack([xp.vdot(g, g) for g in gradients]).sum())
 
 
 def warmup_cosine(step, total_steps, peak, warmup_steps, min_ratio=0.1):

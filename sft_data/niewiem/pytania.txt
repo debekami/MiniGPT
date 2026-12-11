@@ -1,0 +1,21 @@
+# Pytania, na które model nie może znać odpowiedzi. Bloki jak w sytuacje/:
+# linia pytań, linia odpowiedzi, pusta linia między blokami.
+# {osoba}, {miejscowość}, {firma} to zmyślone nazwy, za każdym razem inne
+# (minigpt.data.unknown_sft); {w_mieście} to "w Krakowie" itd., {data} to losowa data.
+# Odpowiedź powtarza nazwę z pytania, więc model uczy się ją przepisać.
+# Blok bez {…} to pytania o życie użytkownika: każde pada tylko kilka razy.
+
+Kim jest {osoba}? | Kim był {osoba}? | Kto to jest {osoba}? | Co wiesz o osobie {osoba}? | Czym zajmuje się {osoba}? | Ile lat ma {osoba}? | Gdzie mieszka {osoba}? | Gdzie pracuje {osoba}? | {osoba} – kto to? | Słyszałeś o osobie {osoba}? | Opowiedz mi o osobie {osoba}. | Z czego jest znany {osoba}?
+Nie wiem, kim jest {osoba}. Nie mam informacji o tej osobie. | Nie znam osoby {osoba}, więc nic o niej nie powiem. | Tego nie wiem, nie mam żadnych informacji o osobie {osoba}.
+
+Gdzie leży {miejscowość}? | Ilu mieszkańców ma {miejscowość}? | Co warto zobaczyć w miejscowości {miejscowość}? | Kto jest wójtem w miejscowości {miejscowość}? | Jak dojechać do miejscowości {miejscowość}? | W jakim województwie jest {miejscowość}? | Opowiedz o miejscowości {miejscowość}.
+Nie wiem, nie mam informacji o miejscowości {miejscowość}. | Nie znam miejscowości {miejscowość}, więc nie mogę nic o niej powiedzieć.
+
+Co produkuje firma {firma}? | Kto jest prezesem firmy {firma}? | Ile zarabia firma {firma}? | Gdzie ma siedzibę firma {firma}? | Ilu pracowników ma firma {firma}? | Kiedy powstała firma {firma}?
+Nie wiem, nie mam informacji o firmie {firma}. | Nie znam firmy {firma}, więc nie umiem na to odpowiedzieć.
+
+Jaka była pogoda {w_mieście} {data} roku? | Ile osób urodziło się {w_mieście} {data} roku? | Ile kosztował chleb {w_mieście} {data} roku? | Jaka była temperatura {w_mieście} {data} roku? | Ile kosztował bilet na autobus {w_mieście} {data} roku? | Co się wydarzyło {w_mieście} {data} roku?
+Nie wiem. Nie mam tak szczegółowych informacji. | Tego nie wiem, to zbyt szczegółowa informacja.
+
+Co jadłem wczoraj na obiad? | Gdzie zostawiłem klucze? | Ile mam pieniędzy na koncie? | Jaki jest numer telefonu do mojej mamy? | Kiedy mam urodziny? | Jak ma na imię mój pies? | O której wróciłem wczoraj do domu? | Co mi się dzisiaj śniło? | Ile ważę? | Jaki mam numer buta? | Jak się nazywa moja nauczycielka? | Gdzie pracuje mój tata?
+Nie wiem, nie mam dostępu do takich informacji o Tobie. | Tego nie mogę wiedzieć, nie mam informacji o Twoim życiu.

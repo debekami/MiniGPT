@@ -16,6 +16,8 @@ import operator
 import re
 from decimal import Decimal, DivisionByZero, InvalidOperation, localcontext
 
+from minigpt.tools.clock import clock_value
+
 CALL_START = "<<"
 CALL_END = ">>"
 MAX_EXPRESSION_CHARACTERS = 64
@@ -83,16 +85,20 @@ def calculate(expression: str) -> str | None:
     return format_number(value)
 
 
-def complete_call(text: str) -> str | None:
+def complete_call(text: str, now=None) -> str | None:
     """Text that finishes a call the model has just opened, if it has.
 
     ``text`` is the answer written so far. For "... <<298 + 55=" this returns
-    "353>>"; an expression the calculator refuses gets "?>>".
+    "353>>"; an expression the calculator refuses gets "?>>". A call named
+    after the clock (``<<godzina=``, ``<<data=``, see minigpt.tools.clock)
+    gets the current value; ``now`` replaces the clock in tests.
     """
     match = _PENDING_CALL.search(text)
     if match is None:
         return None
-    result = calculate(match.group(1))
+    result = clock_value(match.group(1), now)
+    if result is None:
+        result = calculate(match.group(1))
     return f"{'?' if result is None else result}{CALL_END}"
 
 

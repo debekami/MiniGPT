@@ -3,6 +3,7 @@ from minigpt.autograd.xp import get_xp
 
 from minigpt.autograd.utils import unbroadcast
 from minigpt.autograd.grad_mode import is_grad_enabled
+from minigpt.autograd.amp import is_autocast_enabled
 
 
 _GELU_COEF = 0.7978845608028654
@@ -24,6 +25,12 @@ def _gelu_backward(x, tanh_inner, gradient):
         * (1.0 + (3.0 * _GELU_CUBIC) * (x * x))
     )
     return gradient * derivative
+
+
+def _widen(x):
+    """float16 -> float32 for precision-sensitive steps; other dtypes as they are."""
+    xp = get_xp()
+    return x.astype(xp.float32) if x.dtype == xp.float16 else x
 
 
 def _split_heads(x, num_heads):
@@ -153,11 +160,47 @@ class Tensor:
         # One large matrix product instead of one per example in the batch.
         inputs = self.data
         flat = inputs.reshape(-1, inputs.shape[-1]) if inputs.ndim > 2 else inputs
-        output = flat @ weights.data + bias.data
+        half_weights = None
+        if is_autocast_enabled():
+            # float16 product (tensor cores); the float32 weights stay the
+            # master copy that the optimizer updates.
+            half = get_xp().float16
+            half_weights = weights.data.astype(half)
+            output = flat.astype(half, copy=False) @ half_weights
+            output += bias.data.astype(half)
+        else:
+            output = flat @ weights.data + bias.data
         return Tensor(
             output.reshape(*inputs.shape[:-1], output.shape[-1]),
             parents=(self, weights, bias),
-            op="linear"
+            op="linear",
+            cache=half_weights,
+        )
+
+    def rope(self, cos, sin, num_heads):
+        """Rotary position embedding of every head (queries or keys).
+
+        Each head vector is split into halves (x1, x2); pair i is rotated by
+        the angle of its position times frequency i:
+        (x1, x2) -> (x1 cos - x2 sin, x2 cos + x1 sin). cos and sin have shape
+        (length, head_dim // 2) and the dtype of the data.
+        """
+        xp = get_xp()
+        batch, length, width = self.data.shape
+        x = self.data.reshape(batch, length, num_heads, width // num_heads)
+        half = x.shape[-1] // 2
+        x1, x2 = x[..., :half], x[..., half:]
+        cos = cos[:, None, :]
+        sin = sin[:, None, :]
+        output = xp.empty_like(x)
+        output[..., :half] = x1 * cos - x2 * sin
+        output[..., half:] = x2 * cos + x1 * sin
+        return Tensor(
+            output.reshape(batch, length, width),
+            parents=(self,),
+            op="rope",
+            axes=num_heads,
+            cache=(cos, sin),
         )
 
     def attention(self, key, value, num_heads, mask=None):
@@ -172,6 +215,8 @@ class Tensor:
         values = _split_heads(value.data, num_heads)
 
         weights = queries @ xp.swapaxes(keys, -1, -2)
+        # In mixed precision the products are float16, the softmax float32.
+        weights = _widen(weights)
         weights *= queries.shape[-1] ** -0.5
         if mask is not None:
             weights += mask
@@ -180,15 +225,17 @@ class Tensor:
         weights /= xp.sum(weights, axis=-1, keepdims=True)
 
         return Tensor(
-            _join_heads(weights @ values),
+            _join_heads(weights.astype(values.dtype, copy=False) @ values),
             parents=(self, key, value),
             op="attention",
             cache=(queries, keys, values, weights),
         )
 
     def layer_norm(self, gamma, beta, eps=1e-5):
-        mean = get_xp().mean(self.data, axis=-1, keepdims=True)
-        centered = self.data - mean
+        # Always float32: a mean and a variance lose too much in float16.
+        data = _widen(self.data)
+        mean = get_xp().mean(data, axis=-1, keepdims=True)
+        centered = data - mean
         variance = get_xp().mean(centered * centered, axis=-1, keepdims=True)
         inverse_std = 1.0 / get_xp().sqrt(variance + eps)
         normalized = centered * inverse_std
@@ -200,6 +247,37 @@ class Tensor:
             cache=(normalized, inverse_std),
         )
     
+    def rms_norm(self, gamma, eps=1e-5):
+        """x / sqrt(mean(x^2) + eps) * gamma; like LayerNorm without the mean
+        and without beta: one reduction less and one parameter vector less."""
+        xp = get_xp()
+        data = _widen(self.data)
+        inverse_rms = 1.0 / xp.sqrt(
+            xp.mean(data * data, axis=-1, keepdims=True) + eps
+        )
+        normalized = data * inverse_rms
+        return Tensor(
+            normalized * gamma.data,
+            parents=(self, gamma),
+            op="rms_norm",
+            epsilon=eps,
+            cache=(normalized, inverse_rms),
+        )
+
+    def swiglu(self):
+        """Split the last axis into halves (a, b) and return silu(a) * b.
+
+        The two input projections of SwiGLU are one Linear twice as wide, so
+        the whole gate is one matrix product.
+        """
+        xp = get_xp()
+        half = self.data.shape[-1] // 2
+        a = _widen(self.data[..., :half])
+        b = _widen(self.data[..., half:])
+        sigmoid = 1.0 / (1.0 + xp.exp(-a))
+        output = (a * sigmoid * b).astype(self.data.dtype, copy=False)
+        return Tensor(output, parents=(self,), op="swiglu", cache=sigmoid)
+
     def compute_gradients(self):
         if self.op == "+":
             a, b = self.parents
@@ -266,22 +344,52 @@ class Tensor:
             inputs, weights, bias = self.parents
             flat_grad = self.grad.reshape(-1, self.grad.shape[-1])
             flat_inputs = inputs.data.reshape(-1, inputs.data.shape[-1])
-            grad_inputs = (flat_grad @ weights.data.T).reshape(inputs.data.shape)
+            matrix = weights.data
+            if self.cache is not None:
+                # Mixed precision: the backward products are float16 too.
+                half = get_xp().float16
+                matrix = self.cache
+                flat_grad = flat_grad.astype(half, copy=False)
+                flat_inputs = flat_inputs.astype(half, copy=False)
+            grad_inputs = (flat_grad @ matrix.T).reshape(inputs.data.shape)
             grad_weights = flat_inputs.T @ flat_grad
-            grad_bias = get_xp().sum(flat_grad, axis=0)
+            grad_bias = get_xp().sum(flat_grad, axis=0, dtype=get_xp().float32)
             return (grad_inputs, grad_weights, grad_bias)
+
+        elif self.op == "rope":
+            # The transpose of a rotation is the rotation by minus the angle.
+            xp = get_xp()
+            cos, sin = self.cache
+            batch, length, width = self.grad.shape
+            num_heads = self.axes
+            gradient = self.grad.astype(cos.dtype, copy=False).reshape(
+                batch, length, num_heads, width // num_heads
+            )
+            half = gradient.shape[-1] // 2
+            g1, g2 = gradient[..., :half], gradient[..., half:]
+            result = xp.empty_like(gradient)
+            result[..., :half] = g1 * cos + g2 * sin
+            result[..., half:] = g2 * cos - g1 * sin
+            return (result.reshape(batch, length, width),)
 
         elif self.op == "attention":
             xp = get_xp()
             queries, keys, values, weights = self.cache
-            gradient = _split_heads(self.grad, queries.shape[1])
+            dtype = queries.dtype
+            gradient = _split_heads(self.grad, queries.shape[1]).astype(
+                dtype, copy=False
+            )
 
-            grad_values = xp.swapaxes(weights, -1, -2) @ gradient
-            # Gradient of the output w.r.t. the weights, then through softmax.
-            grad_scores = gradient @ xp.swapaxes(values, -1, -2)
+            grad_values = xp.swapaxes(
+                weights.astype(dtype, copy=False), -1, -2
+            ) @ gradient
+            # Gradient of the output w.r.t. the weights, then through softmax
+            # (in float32, like the softmax itself).
+            grad_scores = _widen(gradient @ xp.swapaxes(values, -1, -2))
             grad_scores -= xp.sum(grad_scores * weights, axis=-1, keepdims=True)
             grad_scores *= weights
             grad_scores *= queries.shape[-1] ** -0.5
+            grad_scores = grad_scores.astype(dtype, copy=False)
             grad_queries = grad_scores @ keys
             grad_keys = xp.swapaxes(grad_scores, -1, -2) @ queries
             return (
@@ -317,6 +425,35 @@ class Tensor:
                 grad_gamma = self.grad * normalized
                 grad_beta = self.grad
             return (grad_inputs, grad_gamma, grad_beta)
+
+        elif self.op == "rms_norm":
+            xp = get_xp()
+            _inputs, gamma = self.parents
+            normalized, inverse_rms = self.cache
+            grad_normalized = self.grad * gamma.data
+            mean_dot = xp.mean(grad_normalized * normalized, axis=-1, keepdims=True)
+            grad_inputs = inverse_rms * (grad_normalized - normalized * mean_dot)
+            parameter_axes = tuple(range(self.grad.ndim - 1))
+            grad_gamma = (
+                xp.sum(self.grad * normalized, axis=parameter_axes)
+                if parameter_axes
+                else self.grad * normalized
+            )
+            return (grad_inputs, grad_gamma)
+
+        elif self.op == "swiglu":
+            xp = get_xp()
+            source = self.parents[0].data
+            half = source.shape[-1] // 2
+            a = _widen(source[..., :half])
+            b = _widen(source[..., half:])
+            sigmoid = self.cache
+            gradient = _widen(self.grad)
+            silu = a * sigmoid
+            # d silu / da = sigmoid * (1 + a * (1 - sigmoid))
+            grad_a = gradient * b * sigmoid * (1.0 + a * (1.0 - sigmoid))
+            grad_b = gradient * silu
+            return (xp.concatenate((grad_a, grad_b), axis=-1),)
 
         elif self.op == "gelu":
             return (_gelu_backward(self.parents[0].data, self.cache, self.grad),)
@@ -457,7 +594,12 @@ class Tensor:
         else:
             self.grad.fill(0)
 
-    def backward(self):
+    def backward(self, upstream=None):
+        """Backpropagate from this tensor.
+
+        ``upstream`` is the starting gradient (default 1). The trainer passes
+        the loss scale and the micro-batch weight here.
+        """
         visited = set()
         topo = []
 
@@ -482,6 +624,8 @@ class Tensor:
                 node.grad = None
 
         self.grad = get_xp().ones(self.data.shape, dtype=get_xp().float32)
+        if upstream is not None:
+            self.grad *= upstream
 
         for node in reversed(topo):
             gradients = node.compute_gradients()
@@ -500,9 +644,13 @@ class Tensor:
 
                 if parent.parents:
                     # May alias another node's gradient, so it is never
-                    # modified in place.
-                    if gradient.dtype != get_xp().float32:
-                        gradient = gradient.astype(get_xp().float32)
+                    # modified in place. Same dtype as the data: float16
+                    # activations (mixed precision) get float16 gradients.
+                    dtype = parent.data.dtype
+                    if dtype.kind != "f":
+                        dtype = get_xp().float32
+                    if gradient.dtype != dtype:
+                        gradient = gradient.astype(dtype)
                     parent.grad = (
                         gradient if parent.grad is None
                         else parent.grad + gradient
@@ -571,7 +719,7 @@ class Tensor:
         if not training or p == 0.0:
             return self
         
-        mask = (get_xp().random.rand(*self.data.shape) > p).astype(get_xp().float32)
+        mask = (get_xp().random.rand(*self.data.shape) > p).astype(self.data.dtype)
         mask *= 1.0 / (1.0 - p)
 
         return Tensor(

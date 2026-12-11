@@ -182,6 +182,11 @@ def _generation_for_request(request_generation, runtime, app_settings):
                 default_generation.top_k,
                 null_uses_default=False,
             ),
+            top_p=option_or_default(
+                "top_p",
+                default_generation.top_p,
+                null_uses_default=False,
+            ),
             repetition_penalty=default_generation.repetition_penalty,
         )
         if generation.max_new_tokens > app_settings.max_allowed_new_tokens:
@@ -441,6 +446,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 max_new_tokens=app_settings.max_new_tokens,
                 temperature=app_settings.temperature,
                 top_k=app_settings.top_k,
+                top_p=app_settings.top_p,
                 max_allowed_new_tokens=app_settings.max_allowed_new_tokens,
             ),
         )

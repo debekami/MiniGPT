@@ -8,6 +8,7 @@ import random
 import re
 
 from minigpt.data.sft_files import read_table
+from minigpt.tokenizer.special import escape_special
 
 _PLAIN = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ", "acelnoszzACELNOSZZ")
 
@@ -48,15 +49,20 @@ def vary_prompt(prompt: str, rng: random.Random) -> str:
 
 def join_turns(turns, prompt: str) -> str:
     """One prompt with earlier turns, exactly as minigpt.conversation writes it."""
-    history = "".join(f"{user}\n<|assistant|>: {answer}\n<|user|>: "
-                      for user, answer in turns)
-    return history + prompt
+    history = "".join(
+        f"{escape_special(user)}\n<|assistant|>: {escape_special(answer)}\n<|user|>: "
+        for user, answer in turns
+    )
+    return history + escape_special(prompt)
 
 
 def multi_turn_rows(rows, count: int, seed: int = 42) -> list[dict]:
     """Conversations in which the last message is the one to answer.
 
-    ``rows`` must be training rows: they also serve as the history.
+    ``rows`` must be training rows: they also serve as the history. Each
+    result has the earlier turns in "history" as [user, answer, trained]
+    (minigpt.data.dialogue): the earlier answers are trained too, except an
+    answer replaced by a follow-up line, which does not answer its message.
     """
     rng = random.Random(seed)
     result = []
@@ -66,15 +72,15 @@ def multi_turn_rows(rows, count: int, seed: int = 42) -> list[dict]:
     ]
     for _ in range(count):
         turns = [
-            (row["prompt"], row["answer"])
+            [row["prompt"], row["answer"], True]
             for row in rng.sample(rows, rng.choice((1, 1, 2, 3)))
         ]
         if rng.random() < 0.15:
             said, prompt, answer = rng.choice(follow_ups)
-            turns[-1] = (turns[-1][0], said)
+            turns[-1] = [turns[-1][0], said, False]
         else:
             row = rng.choice(rows)
             prompt, answer = row["prompt"], row["answer"]
-        result.append({"prompt": join_turns(turns, vary_prompt(prompt, rng)),
-                       "answer": answer})
+        result.append({"prompt": vary_prompt(prompt, rng), "answer": answer,
+                       "history": turns})
     return result

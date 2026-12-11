@@ -28,6 +28,7 @@ class GenerationOptions(BaseModel):
     max_new_tokens: int | None = Field(default=None, strict=True, ge=0)
     temperature: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     top_k: int | None = Field(default=None, strict=True, gt=0)
+    top_p: float | None = Field(default=None, gt=0, le=1, allow_inf_nan=False)
 
     @field_validator("temperature", mode="before")
     @classmethod
@@ -36,6 +37,15 @@ class GenerationOptions(BaseModel):
             isinstance(value, bool) or not isinstance(value, numbers.Real)
         ):
             raise ValueError("temperature must be a finite non-negative number")
+        return value
+
+    @field_validator("top_p", mode="before")
+    @classmethod
+    def top_p_must_be_real(cls, value):
+        if value is not None and (
+            isinstance(value, bool) or not isinstance(value, numbers.Real)
+        ):
+            raise ValueError("top_p must be a number in (0, 1] or None")
         return value
 
     def validate_server_limit(self, maximum: int) -> None:
@@ -105,6 +115,7 @@ class GenerationDefaults(BaseModel):
     max_new_tokens: int
     temperature: float
     top_k: int | None
+    top_p: float | None = None
     max_allowed_new_tokens: int
 
 

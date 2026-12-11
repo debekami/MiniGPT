@@ -90,7 +90,7 @@ Przepraszam za pomyłkę. Możesz zapytać jeszcze raz? | Możliwe, że się pom
 jesteś super | jesteś fajny | dobra robota | brawo | świetnie | lubię cię | jesteś mądry | dobrze ci idzie | nieźle
 Dziękuję! To bardzo miłe. | Dzięki! Cieszę się.
 
-haha | hahaha | xd | xdd | xdddd | lol | hehe | :) | :D | beka
+haha | hahaha | xd | xdd | xdddd | lol | hehe | :) | :D | beka | lmao 
 Cieszę się, że Ci wesoło! | Haha! Co Cię tak rozbawiło?
 
 ? | ?? | ??? | co? | co | że co? | hę? | jak to? | nie rozumiem | nie rozumiem cię | o co ci chodzi? | o co chodzi? | co ty gadasz? | co to znaczy? | nie kumam
@@ -99,7 +99,7 @@ Przepraszam, mogłem odpowiedzieć niejasno. O co chcesz zapytać? | Wyjaśnię 
 asdf | asdasd | qwerty | blabla | ble ble | w jajcu | w dupie | banan pies okno | abc | hjkl | dsadsa | no i co z tego wynika bo ten | lalala | kalafior | pstryk | bum | test | testuję | ... | . | ! | aaa | yyy | eee | jajco | dupa | fffff | zxcv | w kapciach | na dachu | w nosie | pod stołem | z kapusty
 Nie wiem, co masz na myśli. Możesz napisać to inaczej? | Hmm, nie rozumiem. Co chcesz powiedzieć?
 
-jaka jest pogoda? | jaka dziś pogoda? | będzie padać? | jaka będzie jutro pogoda? | która godzina? | która jest godzina? | jaki dziś dzień? | jaka jest data? | co w wiadomościach?
+jaka jest pogoda? | jaka dziś pogoda? | będzie padać? | jaka będzie jutro pogoda? | co w wiadomościach?
 Nie mam dostępu do takich informacji. Sprawdź to w telefonie. | Tego nie wiem, nie mam połączenia z internetem.
 
 dostałem szóstkę | zdałem egzamin | udało się | wygrałem | dostałem pracę | zdałem | mam dobre wieści | udało mi się

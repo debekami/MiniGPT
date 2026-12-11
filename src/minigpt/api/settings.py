@@ -15,6 +15,7 @@ DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "minigpt.sqlite3"
 DEFAULT_MAX_NEW_TOKENS = 96
 DEFAULT_TEMPERATURE = 0.0
 DEFAULT_TOP_K = 10
+DEFAULT_TOP_P = None
 DEFAULT_REPETITION_PENALTY = 1.3
 DEFAULT_MAX_ALLOWED_NEW_TOKENS = HARD_MAX_NEW_TOKENS
 
@@ -51,6 +52,18 @@ def _environment_top_k() -> int | None:
         raise ValueError("MINIGPT_TOP_K must be a positive integer or 'none'") from error
 
 
+def _environment_top_p() -> float | None:
+    raw_value = os.environ.get("MINIGPT_TOP_P")
+    if raw_value is None:
+        return DEFAULT_TOP_P
+    if raw_value.strip().lower() in {"none", "null"}:
+        return None
+    try:
+        return float(raw_value)
+    except ValueError as error:
+        raise ValueError("MINIGPT_TOP_P must be a number in (0, 1] or 'none'") from error
+
+
 @dataclass(frozen=True)
 class AppSettings:
     checkpoint: Path | str = DEFAULT_CHECKPOINT
@@ -62,6 +75,7 @@ class AppSettings:
     top_k: int | None = DEFAULT_TOP_K
     max_allowed_new_tokens: int = DEFAULT_MAX_ALLOWED_NEW_TOKENS
     repetition_penalty: float = DEFAULT_REPETITION_PENALTY
+    top_p: float | None = DEFAULT_TOP_P
 
     def __post_init__(self) -> None:
         if (
@@ -96,6 +110,7 @@ class AppSettings:
             max_new_tokens=self.max_new_tokens,
             temperature=self.temperature,
             top_k=self.top_k,
+            top_p=self.top_p,
             repetition_penalty=self.repetition_penalty,
         )
         if generation.max_new_tokens > self.max_allowed_new_tokens:
@@ -108,6 +123,7 @@ class AppSettings:
         object.__setattr__(self, "max_new_tokens", generation.max_new_tokens)
         object.__setattr__(self, "temperature", generation.temperature)
         object.__setattr__(self, "top_k", generation.top_k)
+        object.__setattr__(self, "top_p", generation.top_p)
         object.__setattr__(self, "model_id", self.model_id.strip())
 
     @classmethod
@@ -141,6 +157,7 @@ class AppSettings:
             max_new_tokens=max_new_tokens,
             temperature=temperature,
             top_k=top_k,
+            top_p=_environment_top_p(),
             max_allowed_new_tokens=max_allowed_new_tokens,
             repetition_penalty=_environment_float(
                 "MINIGPT_REPETITION_PENALTY", DEFAULT_REPETITION_PENALTY
@@ -153,5 +170,6 @@ class AppSettings:
             max_new_tokens=self.max_new_tokens,
             temperature=self.temperature,
             top_k=self.top_k,
+            top_p=self.top_p,
             repetition_penalty=self.repetition_penalty,
         )

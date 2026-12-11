@@ -1,0 +1,23 @@
+# Pytania o datę i godzinę. Model nie zna "teraz", więc pyta zegar (minigpt.tools.clock).
+# Bloki jak w sytuacje/: linia pytań, linia odpowiedzi, pusta linia między blokami.
+# {godzina}, {data}, {dzień}, {miesiąc}, {rok} w odpowiedzi to wywołania zegara:
+# "Jest {godzina}." uczy "<<godzina=14:36>>Jest 14:36." z losową godziną.
+# Wyniku zegara model się nie uczy, tylko przepisywania go do zdania.
+
+Która godzina? | Która jest godzina? | Jaka jest godzina? | Jaka godzina? | Podasz godzinę? | Ile jest godzina? | Powiesz mi, która godzina? | Wiesz, która godzina? | Godzina? | Jaka jest teraz godzina? | Która godzina teraz? | Sprawdzisz godzinę? | Ile mamy czasu na zegarze? | Jaki jest teraz czas? | Podaj aktualną godzinę.
+Jest {godzina}. | Teraz jest {godzina}. | Jest godzina {godzina}.
+
+Jaka jest data? | Jaka jest dzisiaj data? | Jaka dziś data? | Którego dziś jest? | Którego mamy dzisiaj? | Podaj dzisiejszą datę. | Jaki dziś jest dzień miesiąca? | Którego jest dzisiaj? | Data? | Jaką mamy dzisiaj datę? | Powiesz mi, jaka jest data? | Jaki mamy dziś dzień i miesiąc?
+Dzisiaj jest {data}. | Dziś mamy {data}. | Jest {data}.
+
+Jaki dziś dzień? | Jaki jest dziś dzień tygodnia? | Jaki mamy dzień tygodnia? | Jaki dzisiaj dzień? | Co dziś za dzień? | Jaki to dzień tygodnia? | Który dzień tygodnia mamy? | Jaki mamy dziś dzień? | Dzień tygodnia? | Wiesz, jaki dziś dzień?
+Dziś jest {dzień}, {data}. | Dzisiaj mamy {dzień}, {data}. | Jest {dzień}, {data}.
+
+Jaki mamy miesiąc? | Jaki jest teraz miesiąc? | Który mamy miesiąc? | W jakim miesiącu jesteśmy? | Jaki dziś miesiąc? | Miesiąc?
+Mamy {miesiąc}. | Teraz jest {miesiąc}. | Jest {miesiąc} {rok}.
+
+Jaki mamy rok? | Jaki jest teraz rok? | Który mamy rok? | Jaki dziś rok? | W którym roku jesteśmy? | Rok? | Jaki jest obecny rok?
+Mamy rok {rok}. | Teraz jest rok {rok}. | Jest {rok} rok.
+
+Która godzina i jaki dziś dzień? | Podaj datę i godzinę. | Jaka jest data i godzina? | Jaki dzień i która godzina? | Powiedz, jaki dziś dzień i która godzina.
+Dziś jest {dzień}, {data}, godzina {godzina}. | Jest {dzień}, {data}, godzina {godzina}.

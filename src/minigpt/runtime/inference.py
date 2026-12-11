@@ -12,6 +12,7 @@ from typing import Any
 
 from minigpt.autograd.xp import is_gpu, set_gpu
 from minigpt.generation.generator import generate
+from minigpt.generation.sampling import validate_top_p
 from minigpt.serialization.checkpoint import load_checkpoint
 from minigpt.tokenizer.bpe import BPETokenizer
 from minigpt.tokenizer.character import Tokenizer
@@ -40,6 +41,8 @@ class GenerationConfig:
     temperature: float = 0.0
     top_k: int | None = 10
     repetition_penalty: float = 1.3  # 1.0 turns it off
+    # Nucleus sampling, e.g. 0.9; None turns it off. Only with temperature > 0.
+    top_p: float | None = None
     # The model may call the calculator (minigpt.tools.calculator).
     calculator: bool = True
 
@@ -76,6 +79,8 @@ class GenerationConfig:
         ):
             raise ValueError("repetition_penalty must be a finite number >= 1")
 
+        top_p = validate_top_p(self.top_p)
+
         if not isinstance(self.calculator, bool):
             raise TypeError("calculator must be True or False")
 
@@ -83,6 +88,7 @@ class GenerationConfig:
         object.__setattr__(self, "temperature", temperature)
         if self.top_k is not None:
             object.__setattr__(self, "top_k", int(self.top_k))
+        object.__setattr__(self, "top_p", top_p)
 
 
 class InferenceRuntime:
@@ -195,6 +201,7 @@ class InferenceRuntime:
                 max_new_tokens=active_generation.max_new_tokens,
                 temperature=active_generation.temperature,
                 top_k=top_k,
+                top_p=active_generation.top_p,
                 repetition_penalty=active_generation.repetition_penalty,
                 **({} if on_text is None else {"on_text": on_text}),
                 **({"tool": complete_call} if active_generation.calculator else {}),

@@ -6,8 +6,13 @@ import numpy as np
 from minigpt.autograd.xp import get_xp
 
 from minigpt.models.gpt import GPT
-from minigpt.generation.sampling import apply_repetition_penalty, sample_token
+from minigpt.generation.sampling import (
+    apply_repetition_penalty,
+    sample_token,
+    validate_top_p,
+)
 from minigpt.autograd.grad_mode import no_grad
+from minigpt.tokenizer.special import USER
 
 
 # Repetition is judged on this many latest tokens of the answer.
@@ -30,6 +35,7 @@ def generate(
     temperature: float = 0.0,
     top_k: int | None = None,
     repetition_penalty: float = 1.0,
+    top_p: float | None = None,
     on_text: Callable[[str], bool | None] | None = None,
     tool: Callable[[str], str | None] | None = None,
 ):
@@ -56,6 +62,8 @@ def generate(
     ):
         raise ValueError("repetition_penalty must be a finite number >= 1")
 
+    top_p = validate_top_p(top_p)
+
     generated = tokenizer.encode(prompt)
     
     if not generated:
@@ -63,6 +71,11 @@ def generate(
     
     prompt_length = len(generated)
     eos_id = getattr(tokenizer, "eos_id", None)
+    # A model with role tokens that starts the user's turn is done too.
+    stop_ids = {eos_id} - {None}
+    user_id = (getattr(tokenizer, "special_tokens", None) or {}).get(USER)
+    if user_id is not None:
+        stop_ids.add(user_id)
     # Answer tokens that count as repetition. Digits do not: 1000 is fine.
     penalized: list[int] = []
     context_length = model.context_length
@@ -75,14 +88,30 @@ def generate(
     training_states = [getattr(block, "training", None) for block in blocks]
     try:
         model.set_training(False)
-        # Positions are absolute, so once the window starts sliding the cached
-        # tokens no longer match and every step has to read the window again.
+        # With learned (absolute) positions the cached tokens stop matching
+        # once the window slides, and every step has to read the window
+        # again. With RoPE only distances count: the cache slides too, and
+        # every token is still read once.
         cache = model.new_cache() if isinstance(model, GPT) else None
+        sliding = cache is not None and getattr(model, "positional", "learned") == "rope"
+        fed = 0  # tokens of ``generated`` the sliding cache has read
         with no_grad():
             for _ in range(max_new_tokens):
                 context = generated[-context_length:]
-                use_cache = cache is not None and len(generated) <= context_length
-                if use_cache:
+                use_cache = cache is not None and (
+                    sliding or len(generated) <= context_length
+                )
+                if sliding:
+                    unread = generated[fed:]
+                    if len(unread) > context_length:
+                        # Only a too long prompt: read its last window afresh.
+                        cache = model.new_cache()
+                        unread = unread[-context_length:]
+                    else:
+                        cache.make_room(len(unread))
+                    fed = len(generated)
+                    logits = model(np.array([unread], dtype=np.int64), cache)
+                elif use_cache:
                     unread = np.array([generated[cache.length:]], dtype=np.int64)
                     logits = model(unread, cache)
                 else:
@@ -103,8 +132,10 @@ def generate(
                     penalized[-REPETITION_WINDOW:],
                     repetition_penalty,
                 )
-                next_token = sample_token(next_logits, temperature=temperature, top_k=top_k)
-                if eos_id is not None and next_token == eos_id:
+                next_token = sample_token(
+                    next_logits, temperature=temperature, top_k=top_k, top_p=top_p
+                )
+                if next_token in stop_ids:
                     break
                 generated.append(next_token)
                 if repetition_penalty != 1.0 and not (

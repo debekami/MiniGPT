@@ -87,7 +87,7 @@ class TrainModelImportTests(unittest.TestCase):
         self.assertEqual(module.build_parser().parse_args([]).mode, "new")
         self.assertEqual(
             module.build_parser().parse_args(["continue", "--profile-batches", "3"]),
-            argparse.Namespace(mode="continue", profile_batches=3, gpus=None),
+            argparse.Namespace(mode="continue", profile_batches=3, gpus=None, data=None),
         )
         self.assertEqual(
             module.build_parser().parse_args(["finetune", "--gpus", "1"]).gpus, 1

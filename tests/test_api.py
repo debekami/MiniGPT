@@ -503,6 +503,7 @@ class ApiTests(unittest.TestCase):
                             "max_new_tokens": 96,
                             "temperature": 0.0,
                             "top_k": 10,
+                            "top_p": None,
                             "max_allowed_new_tokens": 512,
                         },
                     },
