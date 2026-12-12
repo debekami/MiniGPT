@@ -1,5 +1,6 @@
 import numbers
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Protocol
 
 import numpy as np
@@ -41,6 +42,33 @@ def trace_entry(logits, token: int) -> dict:
     }
 
 
+@dataclass
+class SampleScore:
+    """How likely the model found the tokens it wrote.
+
+    Log-probabilities come from the same distribution as ``trace_entry``:
+    the logits the sampler saw (after the repetition penalty) at
+    temperature 1. Tokens written by a tool do not count; the token that
+    ended the answer (EOS) does, so a confident ending counts too.
+    """
+
+    logprob_sum: float = 0.0
+    token_count: int = 0
+
+    @property
+    def mean_logprob(self) -> float:
+        """Average per token; -inf for an empty answer (it never wins)."""
+        if not self.token_count:
+            return float("-inf")
+        return self.logprob_sum / self.token_count
+
+    def add(self, logits, token: int) -> None:
+        logits = np.asarray(logits, dtype=np.float64)
+        shifted = logits - np.max(logits)
+        self.logprob_sum += float(shifted[token] - np.log(np.exp(shifted).sum()))
+        self.token_count += 1
+
+
 class TokenizerLike(Protocol):
     vocab_size: int
 
@@ -61,8 +89,13 @@ def generate(
     on_text: Callable[[str], bool | None] | None = None,
     tool: Callable[[str], str | None] | None = None,
     trace: list | None = None,
+    return_logprobs: bool = False,
 ):
     """Return the prompt with its continuation.
+
+    With ``return_logprobs`` the result is (text, SampleScore): the sum and
+    mean of the log-probabilities of the tokens the model wrote (Best-of-N
+    sampling ranks its samples by them, minigpt.generation.best_of_n).
 
     ``on_text`` is called after every new token with the whole continuation so
     far. Its last character can be incomplete (U+FFFD) until the next token.
@@ -96,6 +129,7 @@ def generate(
         raise ValueError("Prompt cannot be empty")
     
     prompt_length = len(generated)
+    score = SampleScore() if return_logprobs else None
     eos_id = getattr(tokenizer, "eos_id", None)
     # A model with role tokens that starts the user's turn is done too.
     stop_ids = {eos_id} - {None}
@@ -161,6 +195,8 @@ def generate(
                 next_token = sample_token(
                     next_logits, temperature=temperature, top_k=top_k, top_p=top_p
                 )
+                if score is not None:
+                    score.add(next_logits, next_token)
                 if next_token in stop_ids:
                     break
                 generated.append(next_token)
@@ -188,4 +224,7 @@ def generate(
             if training is not None:
                 block.training = training
 
-    return tokenizer.decode(generated)
+    text = tokenizer.decode(generated)
+    if score is not None:
+        return text, score
+    return text

@@ -85,6 +85,7 @@ class CliRuntimeTests(unittest.TestCase):
                 temperature=0.7,
                 top_k=5,
             ),
+            effort_samples={"low": 1, "medium": 4, "high": 16},
         )
         self.assertEqual(runtime.generate_text.call_count, 2)
         self.assertEqual(
@@ -161,6 +162,7 @@ class CliRuntimeTests(unittest.TestCase):
             self.checkpoint_path,
             device="cpu",
             generation=GenerationConfig(),
+            effort_samples={"low": 1, "medium": 4, "high": 16},
         )
 
 

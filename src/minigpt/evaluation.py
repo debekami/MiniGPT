@@ -10,6 +10,13 @@ question does not count, because repeating the question is no answer;
 "min_words" asks for at least that many words. That catches nonsense but not every bad
 sentence, so the saved report with all answers is worth reading. Arithmetic is scored exactly, on
 calculations that fine-tuning never shows the model.
+
+``--effort low medium high`` scores the checkpoint once per Best-of-N level
+(minigpt.generation.best_of_n), each with its own report and its own rows in
+history.csv ("low" under the plain name, as before; the others as
+"name@medium", "name@high"), so a v2/v3 comparison compares the same level.
+Sampling starts from a fixed seed for every level: the same model at the
+same level always gets the same score.
 """
 import argparse
 import csv
@@ -23,6 +30,7 @@ from pathlib import Path
 
 from minigpt.conversation import extract_assistant_response, format_history
 from minigpt.data.math_sft import compute, is_held_out
+from minigpt.generation.best_of_n import EFFORTS, parse_effort_samples
 from minigpt.tools.calculator import CALL_START
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -167,22 +175,79 @@ def main(argv=None):
     parser.add_argument("--questions", default=DEFAULT_QUESTIONS)
     parser.add_argument("--reports", default=DEFAULT_REPORTS)
     parser.add_argument("--max-new-tokens", type=int, default=64)
+    parser.add_argument(
+        "--effort",
+        nargs="+",
+        choices=EFFORTS,
+        default=["low"],
+        help="Poziomy Best-of-N do oceny, np. --effort low medium high",
+    )
+    parser.add_argument(
+        "--effort-samples",
+        default="1,4,16",
+        help="Liczba prób dla low,medium,high (domyślnie: 1,4,16)",
+    )
+    parser.add_argument("--seed", type=int, default=2026,
+                        help="Ziarno losowania prób (to samo dla każdego poziomu)")
     args = parser.parse_args(argv)
+    try:
+        effort_samples = parse_effort_samples(args.effort_samples)
+    except ValueError as error:
+        parser.error(f"--effort-samples: {error}")
 
     from minigpt.runtime import GenerationConfig, InferenceRuntime
 
-    # Temperature 0: the same model always gets the same score.
+    # Temperature 0: the same model always gets the same score. With more
+    # than one sample it becomes the Best-of-N temperature (and the seed
+    # keeps the score repeatable).
     runtime = InferenceRuntime.from_checkpoint(
         args.checkpoint,
         device=args.device,
         generation=GenerationConfig(args.max_new_tokens, temperature=0.0),
+        effort_samples=effort_samples,
     )
 
+    # Old Windows consoles cannot print every character the model may write.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    name = Path(args.checkpoint).resolve().name
+    questions = load_questions(args.questions)
+    totals = {}
+    for effort in dict.fromkeys(args.effort):
+        totals[effort] = run_level(
+            runtime, questions, name, effort, effort_samples[effort], args
+        )
+    if len(totals) > 1:
+        print(f"\nPorównanie poziomów ({name}):")
+        for effort, (good, total, seconds) in totals.items():
+            print(
+                f"  {effort:<7} N={effort_samples[effort]:<3} {good:>3}/{total:<3} "
+                f"{good / total:>5.0%}  {seconds:>6.0f} s"
+            )
+
+
+def report_name(name: str, effort: str) -> str:
+    """"low" keeps the plain name, so earlier history rows stay comparable."""
+    return name if effort == "low" else f"{name}@{effort}"
+
+
+def run_level(runtime, questions, name, effort, samples, args):
+    """Score every question at one effort level; return (passed, total, seconds)."""
+    import numpy as np
+
+    from minigpt.runtime import GenerationConfig
+
+    generation = GenerationConfig(args.max_new_tokens, temperature=0.0, effort=effort)
     calculator_calls = []
+    methods = defaultdict(int)
 
     def ask(message):
         prompt = format_history([[message, None]])
-        generated = runtime.generate_text(prompt)
+        selection = {}
+        generated = runtime.generate_text(
+            prompt, generation=generation, selection=selection
+        )
+        methods[selection.get("method", "single")] += 1
         if CALL_START in generated[len(prompt):]:
             calculator_calls.append(message)
         # An answer cut off by the token limit did not end by itself.
@@ -192,21 +257,27 @@ def main(argv=None):
             length < args.max_new_tokens,
         )
 
-    # Old Windows consoles cannot print every character the model may write.
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(errors="replace")
+    np.random.seed(args.seed)
     started = time.perf_counter()
-    results = evaluate(ask, load_questions(args.questions))
+    results = evaluate(ask, questions)
+    seconds = time.perf_counter() - started
     summary = summarize(results)
-    name = Path(args.checkpoint).resolve().name
-    print(f"\nOcena: {name}")
+    label = report_name(name, effort)
+    print(f"\nOcena: {label} (effort {effort}, {samples} "
+          f"{'próba' if samples == 1 else 'prób'} na pytanie)")
     for category, (good, total) in summary.items():
         print(f"  {category:<28} {good:>3}/{total:<3} {good / total:>5.0%}")
     good = sum(item[0] for item in summary.values())
     print(f"  {'RAZEM':<28} {good:>3}/{len(results):<3} {good / len(results):>5.0%}")
     print(f"  Kalkulator użyty w {len(calculator_calls)} odpowiedziach.")
-    report = save_report(args.reports, name, results, summary)
-    print(f"\nCzas: {time.perf_counter() - started:.0f} s. Wszystkie odpowiedzi: {report}")
+    if samples > 1:
+        print(
+            f"  Wybór: większością głosów {methods['majority']}, "
+            f"prawdopodobieństwem {methods['likelihood']}."
+        )
+    report = save_report(args.reports, label, results, summary)
+    print(f"Czas: {seconds:.0f} s. Wszystkie odpowiedzi: {report}")
+    return good, len(results), seconds
 
 
 if __name__ == "__main__":

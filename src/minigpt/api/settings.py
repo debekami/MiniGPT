@@ -5,6 +5,12 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from minigpt.generation.best_of_n import (
+    DEFAULT_EFFORT,
+    DEFAULT_EFFORT_SAMPLES,
+    parse_effort_samples,
+    validate_effort_samples,
+)
 from minigpt.runtime import GenerationConfig
 from minigpt.runtime.inference import HARD_MAX_NEW_TOKENS
 
@@ -64,6 +70,18 @@ def _environment_top_p() -> float | None:
         raise ValueError("MINIGPT_TOP_P must be a number in (0, 1] or 'none'") from error
 
 
+def _environment_effort_samples() -> dict[str, int]:
+    raw_value = os.environ.get("MINIGPT_EFFORT_SAMPLES")
+    if raw_value is None:
+        return dict(DEFAULT_EFFORT_SAMPLES)
+    try:
+        return parse_effort_samples(raw_value)
+    except ValueError as error:
+        raise ValueError(
+            "MINIGPT_EFFORT_SAMPLES must be three numbers low,medium,high, e.g. 1,4,16"
+        ) from error
+
+
 @dataclass(frozen=True)
 class AppSettings:
     checkpoint: Path | str = DEFAULT_CHECKPOINT
@@ -76,6 +94,9 @@ class AppSettings:
     max_allowed_new_tokens: int = DEFAULT_MAX_ALLOWED_NEW_TOKENS
     repetition_penalty: float = DEFAULT_REPETITION_PENALTY
     top_p: float | None = DEFAULT_TOP_P
+    # Best-of-N: the default effort and the answers drawn per effort level.
+    effort: str = DEFAULT_EFFORT
+    effort_samples: dict | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -112,6 +133,7 @@ class AppSettings:
             top_k=self.top_k,
             top_p=self.top_p,
             repetition_penalty=self.repetition_penalty,
+            effort=self.effort,
         )
         if generation.max_new_tokens > self.max_allowed_new_tokens:
             raise ValueError(
@@ -124,6 +146,9 @@ class AppSettings:
         object.__setattr__(self, "temperature", generation.temperature)
         object.__setattr__(self, "top_k", generation.top_k)
         object.__setattr__(self, "top_p", generation.top_p)
+        object.__setattr__(
+            self, "effort_samples", validate_effort_samples(self.effort_samples or {})
+        )
         object.__setattr__(self, "model_id", self.model_id.strip())
 
     @classmethod
@@ -162,6 +187,8 @@ class AppSettings:
             repetition_penalty=_environment_float(
                 "MINIGPT_REPETITION_PENALTY", DEFAULT_REPETITION_PENALTY
             ),
+            effort=os.environ.get("MINIGPT_EFFORT", DEFAULT_EFFORT).strip().lower(),
+            effort_samples=_environment_effort_samples(),
         )
 
     @property
@@ -172,4 +199,5 @@ class AppSettings:
             top_k=self.top_k,
             top_p=self.top_p,
             repetition_penalty=self.repetition_penalty,
+            effort=self.effort,
         )

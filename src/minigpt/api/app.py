@@ -232,6 +232,7 @@ def _generation_for_request(request_generation, runtime, app_settings):
                 null_uses_default=False,
             ),
             repetition_penalty=default_generation.repetition_penalty,
+            effort=option_or_default("effort", default_generation.effort),
         )
         if generation.max_new_tokens > app_settings.max_allowed_new_tokens:
             raise ValueError("max_new_tokens exceeds the server limit")
@@ -478,6 +479,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 app_settings.checkpoint,
                 device=app_settings.device,
                 generation=app_settings.generation,
+                effort_samples=app_settings.effort_samples,
             )
             app.state.runtime = runtime
             yield
@@ -533,6 +535,8 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                 temperature=app_settings.temperature,
                 top_k=app_settings.top_k,
                 top_p=app_settings.top_p,
+                effort=app_settings.effort,
+                effort_samples=app_settings.effort_samples,
                 max_allowed_new_tokens=app_settings.max_allowed_new_tokens,
             ),
         )

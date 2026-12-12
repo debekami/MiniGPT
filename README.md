@@ -185,10 +185,37 @@ Przydatne opcje CLI:
 - `--temperature` — losowość generowania; `0` wybiera najbardziej prawdopodobny token
 - `--top-k` — ogranicza losowanie do najbardziej prawdopodobnych tokenów
 - `--top-p` — losowanie z najmniejszego zbioru najbardziej prawdopodobnych tokenów, których prawdopodobieństwa sumują się do co najmniej P (np. `0.9`); gdy model jest pewny, zostaje mało tokenów, gdy nie jest — więcej. Działa razem z `--top-k` i tylko przy `--temperature` większym od 0
+- `--effort low|medium|high` — Best-of-N (opis niżej); domyślnie `low`
+- `--effort-samples 1,4,16` — ile odpowiedzi losować dla low, medium i high
 
 CLI przekazuje historię bieżącej sesji w promptach i usuwa najstarsze zakończone wymiany, gdy przekroczony jest limit kontekstu.
 
 Modele z RoPE generują dowolnie długo przy jednym odczycie każdego tokenu: gdy rozmowa przekroczy kontekst, KV cache przesuwa okno — najstarsze tokeny wypadają, a nowe dopisują się do zapamiętanych kluczy. RoPE zależy tylko od odległości między tokenami, więc zapamiętane klucze nadal pasują. Modele z tablicą pozycji (MiniGPTv1/v2) po przekroczeniu kontekstu, tak jak wcześniej, czytają przy każdym tokenie całe okno od nowa.
+
+### Best-of-N: `effort`
+
+Parametr `effort` daje lepszą odpowiedź kosztem czasu, bez zmiany modelu. Działa tylko przy generowaniu (`minigpt.generation.best_of_n`):
+
+| effort | odpowiedzi | czas |
+| --- | --- | --- |
+| `low` (domyślnie) | 1, dokładnie jak dotąd | ×1 |
+| `medium` | 4 | ok. ×4 |
+| `high` | 16 | ok. ×16 |
+
+Przy `medium` i `high` model pisze N odpowiedzi i zwracana jest jedna z nich:
+
+- **głosowanie większościowe (self-consistency)**, gdy co najmniej połowa odpowiedzi kończy się liczbą: wynikiem kalkulatora `<<12 + 7=19>>` albo zapisanym `= 19`. Wygrywa wynik, który padł najczęściej (5, 5.0 i 5,0 to jeden wynik). Przy remisie wygrywa grupa z najbardziej prawdopodobną odpowiedzią, a z grupy zwycięskiej — jej najbardziej prawdopodobna odpowiedź;
+- **reranking prawdopodobieństwem** w pozostałych przypadkach: wygrywa odpowiedź o najwyższym średnim log-prawdopodobieństwie tokenów. Liczy się średnia, a nie suma, żeby krótka odpowiedź nie wygrywała tylko dlatego, że jest krótka. Tokeny wpisane przez kalkulator i zegar się nie liczą, token końca odpowiedzi tak.
+
+Przy N > 1 temperatura 0 zamienia się na 0.7, bo inaczej wszystkie odpowiedzi byłyby identyczne. Każda odpowiedź korzysta z narzędzi (kalkulator, zegar) osobno. Liczbę odpowiedzi ustawia `--effort-samples` w CLI i ewaluacji oraz `MINIGPT_EFFORT_SAMPLES` w API. `generate(..., return_logprobs=True)` zwraca obok tekstu sumę i średnią log-prawdopodobieństw.
+
+Na MiniGPTv2_SFT2 `medium` dał 130/202 wobec 129/202 dla `low` (ewaluacja z repozytorium, 4× dłużej). Błędy tego modelu przy dużych liczbach powtarzają się we wszystkich próbach, więc głosowanie nie ma czego poprawić. Best-of-N pomaga, gdy model *czasem* trafia, czyli gdy pierwsza próba bywa zła, a kolejne dobre.
+
+Ewaluacja ocenia każdy poziom osobno, każdy z własnym raportem i własnymi wierszami w `history.csv`. `low` zapisuje się pod samą nazwą modelu, jak dotąd, a pozostałe poziomy jako `nazwa@medium` i `nazwa@high`. Dzięki temu porównanie v2 z v3 zawsze zestawia ten sam poziom. Losowanie startuje ze stałego ziarna (`--seed`), więc ten sam model na tym samym poziomie dostaje zawsze ten sam wynik:
+
+```powershell
+python -m minigpt.evaluation --checkpoint checkpoints\MiniGPTv2_SFT2 --effort low medium high
+```
 
 ## API FastAPI
 
@@ -213,6 +240,8 @@ CPU działa bez CuPy i CUDA. `MINIGPT_DEVICE` przyjmuje `cpu` albo `gpu`; wybór
 | `MINIGPT_TEMPERATURE` | `0.0` | Domyślna temperatura; zero oznacza greedy decoding |
 | `MINIGPT_TOP_K` | `10` | Domyślne top-k; ustaw `none`, aby wyłączyć |
 | `MINIGPT_TOP_P` | `none` | Domyślne top-p, np. `0.9`; `none` wyłącza (żądanie może podać `top_p` w `generation`) |
+| `MINIGPT_EFFORT` | `low` | Domyślny effort Best-of-N; żądanie może podać `effort` (`low`, `medium`, `high`) w `generation` |
+| `MINIGPT_EFFORT_SAMPLES` | `1,4,16` | Liczba odpowiedzi dla low, medium i high |
 | `MINIGPT_REPETITION_PENALTY` | `1.3` | Kara za powtarzanie tokenów; `1` wyłącza |
 | `MINIGPT_MAX_ALLOWED_NEW_TOKENS` | `512` | Maksimum dozwolone w pojedynczym żądaniu |
 
@@ -306,6 +335,8 @@ Otwórz adres pokazany przez Vite, domyślnie <http://127.0.0.1:5173>. Aby API d
 $env:VITE_API_PROXY_TARGET = "http://127.0.0.1:8010"
 pnpm dev
 ```
+
+W panelu **Ustawienia generowania** przełącznik **Wysiłek (Best-of-N)** wybiera `low`, `medium` albo `high`; liczby prób pokazuje serwer. Przy `medium` i `high` odpowiedź nie pisze się na żywo: pojawia się w całości, gdy model napisze wszystkie próby i wybierze najlepszą. Przycisk zatrzymania działa jak zwykle i wybiera spośród prób napisanych do tej pory.
 
 Testy klienta API i build produkcyjny uruchom poleceniami `pnpm test` i `pnpm build`. Zakończ oba serwery przez `Ctrl+C`. Historia rozmów jest przechowywana przez backend w lokalnej bazie SQLite (`data/minigpt.sqlite3` domyślnie); frontend pobiera ją przez API.
 

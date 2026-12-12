@@ -1,14 +1,24 @@
 import { useRef } from 'react';
-import { DEFAULT_GENERATION_SETTINGS, DEFAULT_MAX_ALLOWED_NEW_TOKENS } from '../generationSettings.js';
+import {
+  DEFAULT_EFFORT_SAMPLES, DEFAULT_GENERATION_SETTINGS, DEFAULT_MAX_ALLOWED_NEW_TOKENS, EFFORT_LEVELS,
+} from '../generationSettings.js';
 import SliderField from './SliderField.jsx';
 
 // Comfortable slider ranges. A larger value set on the server extends them.
 const MAX_TEMPERATURE = 2;
 const MAX_TOP_K = 100;
 
+const EFFORT_NAMES = { low: 'Low', medium: 'Medium', high: 'High' };
+
+function answers(count) {
+  return count === 1 ? '1 odpowiedź' : `${count} odpowiedzi`;
+}
+
 export default function GenerationSettings({
-  settings, maxAllowedTokens = DEFAULT_MAX_ALLOWED_NEW_TOKENS, onChange, onReset,
+  settings, maxAllowedTokens = DEFAULT_MAX_ALLOWED_NEW_TOKENS, effortSamples = DEFAULT_EFFORT_SAMPLES,
+  onChange, onReset,
 }) {
+  const effort = settings.effort ?? 'low';
   const topKEnabled = settings.top_k !== null;
   // Turning Top-K off and on again brings the previous value back.
   const lastTopKRef = useRef(DEFAULT_GENERATION_SETTINGS.top_k);
@@ -66,6 +76,28 @@ export default function GenerationSettings({
           id="setting-max-tokens" min={1} max={Math.max(1, maxAllowedTokens)} value={settings.max_new_tokens}
           onChange={(value) => onChange('max_new_tokens', value)}
         />
+      </div>
+
+      <div className="setting-control effort-control">
+        <div className="setting-title">
+          <span id="setting-effort-label">Wysiłek (Best-of-N)</span>
+          <output>{answers(effortSamples[effort] ?? 1)}</output>
+        </div>
+        <span className="setting-description">
+          Medium i High: model pisze kilka odpowiedzi i pokazuje najlepszą (przy wyniku liczbowym ten,
+          który wyszedł najczęściej). Trwa tyle razy dłużej, a odpowiedź pojawia się dopiero w całości.
+        </span>
+        <div className="effort-options" role="radiogroup" aria-labelledby="setting-effort-label">
+          {EFFORT_LEVELS.map((level) => (
+            <button
+              key={level} type="button" role="radio" aria-checked={effort === level}
+              className="effort-option" onClick={() => onChange('effort', level)}
+            >
+              {EFFORT_NAMES[level]}
+              <small>{effortSamples[level] ?? DEFAULT_EFFORT_SAMPLES[level]}×</small>
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

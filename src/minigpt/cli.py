@@ -55,6 +55,20 @@ def build_parser():
         ),
     )
     parser.add_argument(
+        "--effort",
+        choices=("low", "medium", "high"),
+        default="low",
+        help=(
+            "Best-of-N: low = 1 odpowiedź, medium i high = najlepsza z kilku "
+            "(domyślnie 4 i 16, zob. --effort-samples); kosztuje N razy więcej czasu"
+        ),
+    )
+    parser.add_argument(
+        "--effort-samples",
+        default="1,4,16",
+        help="Liczba prób dla low,medium,high (domyślnie: 1,4,16)",
+    )
+    parser.add_argument(
         "--repetition-penalty",
         type=float,
         default=1.3,
@@ -77,6 +91,12 @@ def main():
         parser.error("--top-p musi być w przedziale (0, 1]")
     if not 1 <= args.repetition_penalty < float("inf"):
         parser.error("--repetition-penalty musi wynosić co najmniej 1")
+    from minigpt.generation.best_of_n import parse_effort_samples
+
+    try:
+        effort_samples = parse_effort_samples(args.effort_samples)
+    except ValueError as error:
+        parser.error(f"--effort-samples: {error}")
 
     checkpoint_path = Path(args.checkpoint)
     required_files = ("config.json", "tokenizer.json", "weights.npz")
@@ -105,7 +125,9 @@ def main():
                 top_k=args.top_k,
                 top_p=args.top_p,
                 repetition_penalty=args.repetition_penalty,
+                effort=args.effort,
             ),
+            effort_samples=effort_samples,
         )
     except RuntimeError as error:
         parser.error(str(error))
@@ -122,6 +144,9 @@ def main():
         f"Kontekst: {runtime_info['context_length']} tokenów | "
         f"Słownik: {runtime_info['vocab_size']}"
     )
+    samples = effort_samples[args.effort]
+    if samples > 1:
+        print(f"Effort: {args.effort} (najlepsza z {samples} odpowiedzi)")
     print("Wpisz /help, aby zobaczyć polecenia. Historia działa do końca sesji.")
 
     history = []

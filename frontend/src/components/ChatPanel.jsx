@@ -25,6 +25,7 @@ export default function ChatPanel({
   onOpenSidebar,
   generationSettings,
   maxAllowedTokens,
+  effortSamples,
   onChangeGenerationSetting,
   onResetGenerationSettings,
   dashboardStatus,
@@ -126,6 +127,7 @@ export default function ChatPanel({
           <GenerationSettings
             settings={generationSettings}
             maxAllowedTokens={maxAllowedTokens}
+            effortSamples={effortSamples}
             onChange={onChangeGenerationSetting}
             onReset={onResetGenerationSettings}
           />

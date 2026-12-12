@@ -644,3 +644,13 @@ button:focus-visible { outline: 2px solid #bda9ef; outline-offset: 2px; }
 .export-button .icon { width: 14px; height: 14px; }
 .training-hint { margin: 0; color: #85868f; font-size: 11px; line-height: 1.45; }
 @media (max-height: 760px) { .training-hint { display: none; } }
+
+/* Best-of-N effort: a row of three options under the sliders. */
+.effort-control { grid-column: 1 / -1; }
+.effort-options { display: flex; gap: 4px; padding: 3px; background: #141419; border: 1px solid #303038; border-radius: 9px; }
+.effort-option { display: flex; flex: 1; align-items: baseline; justify-content: center; gap: 6px; padding: 7px 8px; color: #b9b7c2; font: inherit; font-size: 12px; font-weight: 600; background: transparent; border: 0; border-radius: 6px; cursor: pointer; transition: background .15s, color .15s; }
+.effort-option small { color: #8b8a94; font: 500 11px 'DM Mono', monospace; }
+.effort-option:hover { color: #e6e3ee; background: #22222a; }
+.effort-option:focus-visible { outline: 2px solid #8d78c4; outline-offset: 1px; }
+.effort-option[aria-checked="true"] { color: #f0ebfd; background: #6f5ca3; }
+.effort-option[aria-checked="true"] small { color: #d8cdf5; }

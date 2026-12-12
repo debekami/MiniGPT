@@ -24,7 +24,9 @@ export default function App() {
   const [generationOverrides, setGenerationOverrides] = useState(
     () => sanitizeGenerationOverrides(loadStored('generation'), Infinity),
   );
-  const { defaults, maxAllowed } = useMemo(() => serverGenerationDefaults(modelInfo), [modelInfo]);
+  const { defaults, maxAllowed, effortSamples } = useMemo(
+    () => serverGenerationDefaults(modelInfo), [modelInfo],
+  );
   const generationSettings = useMemo(
     () => ({ ...defaults, ...sanitizeGenerationOverrides(generationOverrides, maxAllowed) }),
     [defaults, generationOverrides, maxAllowed],
@@ -246,6 +248,7 @@ export default function App() {
         onOpenSidebar={() => setSidebarOpen(true)}
         generationSettings={generationSettings}
         maxAllowedTokens={maxAllowed}
+        effortSamples={effortSamples}
         onChangeGenerationSetting={changeGenerationSetting}
         onResetGenerationSettings={resetGenerationSettings}
         dashboardStatus={dashboardStatus}

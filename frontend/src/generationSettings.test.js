@@ -68,6 +68,29 @@ test('saved settings are checked before use', () => {
   for (const bad of [null, 5, 'x', []]) assert.deepEqual(sanitizeGenerationOverrides(bad), {});
 });
 
+test('effort accepts only low, medium and high and is saved like the other settings', () => {
+  const defaults = resetGenerationSettings();
+  assert.equal(defaults.effort, 'low');
+  const high = updateGenerationSetting(defaults, 'effort', 'high');
+  assert.equal(high.effort, 'high');
+  assert.equal(updateGenerationSetting(high, 'effort', 'max'), high);
+  assert.equal(updateGenerationSetting(high, 'effort', 4), high);
+  assert.deepEqual(generationOverride(high), { ...high });
+  assert.deepEqual(sanitizeGenerationOverrides({ effort: 'medium' }), { effort: 'medium' });
+  assert.deepEqual(sanitizeGenerationOverrides({ effort: 'ultra' }), {});
+});
+
+test('the server reports the answers per effort level apart from the defaults', () => {
+  const reported = serverGenerationDefaults({ generation_defaults: {
+    temperature: 0, top_k: 10, max_new_tokens: 96, effort: 'low',
+    effort_samples: { low: 1, medium: 3, high: 8 }, max_allowed_new_tokens: 512,
+  } });
+  assert.deepEqual(reported.effortSamples, { low: 1, medium: 3, high: 8 });
+  assert.equal(reported.defaults.effort, 'low');
+  assert.equal(Object.hasOwn(reported.defaults, 'effort_samples'), false);
+  assert.deepEqual(serverGenerationDefaults(null).effortSamples, { low: 1, medium: 4, high: 16 });
+});
+
 let failures = 0;
 for (const { name, run } of cases) {
   try { await run(); console.log(`✓ ${name}`); }

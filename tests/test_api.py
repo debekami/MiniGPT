@@ -422,6 +422,7 @@ class ApiTests(unittest.TestCase):
             settings.checkpoint,
             device="cpu",
             generation=GenerationConfig(4, 0.2, 2),
+            effort_samples={"low": 1, "medium": 4, "high": 16},
         )
 
     def test_lifespan_reads_environment_when_settings_are_omitted(self):
@@ -504,6 +505,8 @@ class ApiTests(unittest.TestCase):
                             "temperature": 0.0,
                             "top_k": 10,
                             "top_p": None,
+                            "effort": "low",
+                            "effort_samples": {"low": 1, "medium": 4, "high": 16},
                             "max_allowed_new_tokens": 512,
                         },
                     },

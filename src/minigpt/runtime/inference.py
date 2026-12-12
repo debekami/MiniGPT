@@ -11,6 +11,14 @@ from pathlib import Path
 from typing import Any
 
 from minigpt.autograd.xp import is_gpu, set_gpu
+from minigpt.generation.best_of_n import (
+    DEFAULT_EFFORT,
+    Candidate,
+    best_of_n,
+    sampling_temperature,
+    validate_effort,
+    validate_effort_samples,
+)
 from minigpt.generation.generator import generate
 from minigpt.generation.sampling import validate_top_p
 from minigpt.serialization.checkpoint import load_checkpoint
@@ -45,6 +53,9 @@ class GenerationConfig:
     top_p: float | None = None
     # The model may call the calculator (minigpt.tools.calculator).
     calculator: bool = True
+    # Best-of-N (minigpt.generation.best_of_n): "low" is one answer,
+    # "medium" and "high" several, of which the best one is returned.
+    effort: str = DEFAULT_EFFORT
 
     def __post_init__(self) -> None:
         if (
@@ -83,6 +94,7 @@ class GenerationConfig:
 
         if not isinstance(self.calculator, bool):
             raise TypeError("calculator must be True or False")
+        validate_effort(self.effort)
 
         object.__setattr__(self, "max_new_tokens", int(self.max_new_tokens))
         object.__setattr__(self, "temperature", temperature)
@@ -101,12 +113,15 @@ class InferenceRuntime:
         checkpoint_path: str | Path,
         device: str,
         generation: GenerationConfig | None = None,
+        effort_samples: dict[str, int] | None = None,
     ) -> None:
         if device not in ("cpu", "gpu"):
             raise ValueError("device must be 'cpu' or 'gpu'")
         if generation is not None and not isinstance(generation, GenerationConfig):
             raise TypeError("generation must be a GenerationConfig or None")
 
+        # Answers drawn per effort level, e.g. {"low": 1, "medium": 4, "high": 16}.
+        self.effort_samples = validate_effort_samples(effort_samples or {})
         self.model = model
         self.tokenizer = tokenizer
         self.checkpoint_path = Path(checkpoint_path).expanduser()
@@ -124,6 +139,7 @@ class InferenceRuntime:
         checkpoint_path: str | Path,
         device: str = "cpu",
         generation: GenerationConfig | None = None,
+        effort_samples: dict[str, int] | None = None,
     ) -> InferenceRuntime:
         if device not in ("cpu", "gpu"):
             raise ValueError("device must be 'cpu' or 'gpu'")
@@ -149,6 +165,7 @@ class InferenceRuntime:
             checkpoint_path=checkpoint_path,
             device=device,
             generation=generation,
+            effort_samples=effort_samples,
         )
 
     @property
@@ -177,7 +194,15 @@ class InferenceRuntime:
         generation: GenerationConfig | None = None,
         on_text: Callable[[str], None] | None = None,
         trace: list | None = None,
+        selection: dict | None = None,
     ) -> str:
+        """Return the prompt with the answer.
+
+        With an effort of more than one sample (Best-of-N) ``on_text`` gets
+        "" while the answers are drawn (returning True still stops), then the
+        chosen answer once; ``trace`` gets the chosen answer's tokens.
+        ``selection``, a dict, gets how the answer was chosen.
+        """
         if not isinstance(prompt, str):
             raise TypeError("prompt must be a string")
         if generation is not None and not isinstance(generation, GenerationConfig):
@@ -195,19 +220,78 @@ class InferenceRuntime:
             top_k = active_generation.top_k
             if top_k is not None:
                 top_k = min(top_k, self.tokenizer.vocab_size)
-            return generate(
+            samples = self.effort_samples[active_generation.effort]
+            if selection is not None:
+                selection.update(
+                    effort=active_generation.effort,
+                    samples=1,
+                    method="single",
+                    temperature=active_generation.temperature,
+                )
+            if samples == 1:
+                return generate(
+                    self.model,
+                    self.tokenizer,
+                    prompt,
+                    max_new_tokens=active_generation.max_new_tokens,
+                    temperature=active_generation.temperature,
+                    top_k=top_k,
+                    top_p=active_generation.top_p,
+                    repetition_penalty=active_generation.repetition_penalty,
+                    **({} if on_text is None else {"on_text": on_text}),
+                    **({} if trace is None else {"trace": trace}),
+                    **({"tool": calculator_for(prompt)} if active_generation.calculator else {}),
+                )
+            return self._best_of_n(
+                prompt, active_generation, samples, top_k, on_text, trace, selection
+            )
+
+    def _best_of_n(
+        self, prompt, generation, samples, top_k, on_text, trace, selection
+    ) -> str:
+        temperature = sampling_temperature(generation.temperature, samples)
+        stopped = False
+
+        def poll(_text):
+            # No partial answer is shown: which one wins is known at the end.
+            nonlocal stopped
+            if on_text is not None and on_text("") is True:
+                stopped = True
+                return True
+            return None
+
+        def draw() -> Candidate:
+            sample_trace = [] if trace is not None else None
+            text, score = generate(
                 self.model,
                 self.tokenizer,
                 prompt,
-                max_new_tokens=active_generation.max_new_tokens,
-                temperature=active_generation.temperature,
+                max_new_tokens=generation.max_new_tokens,
+                temperature=temperature,
                 top_k=top_k,
-                top_p=active_generation.top_p,
-                repetition_penalty=active_generation.repetition_penalty,
-                **({} if on_text is None else {"on_text": on_text}),
-                **({} if trace is None else {"trace": trace}),
-                **({"tool": calculator_for(prompt)} if active_generation.calculator else {}),
+                top_p=generation.top_p,
+                repetition_penalty=generation.repetition_penalty,
+                on_text=poll,
+                trace=sample_trace,
+                return_logprobs=True,
+                # Every answer gets its own tools.
+                **({"tool": calculator_for(prompt)} if generation.calculator else {}),
             )
+            return Candidate(text, text[len(prompt):], score, sample_trace)
+
+        chosen, chosen_by = best_of_n(draw, samples, should_stop=lambda: stopped)
+        if trace is not None:
+            trace.extend(chosen.trace)
+        if on_text is not None:
+            on_text(chosen.continuation)
+        if selection is not None:
+            selection.update(
+                chosen_by.as_dict(),
+                effort=generation.effort,
+                temperature=temperature,
+                mean_logprob=chosen.score.mean_logprob,
+            )
+        return chosen.text
 
     @contextmanager
     def generation_request(self):

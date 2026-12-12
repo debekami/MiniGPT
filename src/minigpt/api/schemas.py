@@ -29,6 +29,8 @@ class GenerationOptions(BaseModel):
     temperature: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     top_k: int | None = Field(default=None, strict=True, gt=0)
     top_p: float | None = Field(default=None, gt=0, le=1, allow_inf_nan=False)
+    # Best-of-N: "low" one answer, "medium"/"high" the best of several.
+    effort: Literal["low", "medium", "high"] | None = None
 
     @field_validator("temperature", mode="before")
     @classmethod
@@ -116,6 +118,11 @@ class GenerationDefaults(BaseModel):
     temperature: float
     top_k: int | None
     top_p: float | None = None
+    effort: Literal["low", "medium", "high"] = "low"
+    # Answers drawn per effort level.
+    effort_samples: dict[str, int] = Field(
+        default_factory=lambda: {"low": 1, "medium": 4, "high": 16}
+    )
     max_allowed_new_tokens: int
 
 
