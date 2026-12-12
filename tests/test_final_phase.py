@@ -13,6 +13,7 @@ from minigpt.data.anneal import (
     build_anneal_tokens,
     distinct_trigram_ratio,
     encode_dialogue,
+    split_final_documents,
     split_on_eos,
 )
 from minigpt.data.corpus import Corpus
@@ -78,6 +79,31 @@ class AnnealDataTests(unittest.TestCase):
         sft_tokens = [int(inputs[0]), *map(int, targets)]
         expected = encode_dialogue(row, tokenizer)
         self.assertEqual(sft_tokens[:len(expected)], expected)
+
+
+class FinalDocumentsTests(unittest.TestCase):
+    def test_every_kth_document_of_the_whole_corpus(self):
+        # eos = 0; the last document has no EOS of its own.
+        tokens = np.array([1, 2, 0, 3, 0, 4, 5, 6, 0, 7, 0, 8, 9], dtype=np.uint16)
+        main, final = split_final_documents(tokens, 0, 0.5)
+        self.assertEqual(main.tolist(), [1, 2, 0, 4, 5, 6, 0, 8, 9])
+        self.assertEqual(final.tolist(), [3, 0, 7, 0])
+        self.assertEqual(main.dtype, tokens.dtype)
+
+    def test_final_documents_come_from_the_whole_stream(self):
+        documents = [np.append(np.full(5, i + 1), 0) for i in range(100)]
+        tokens = np.concatenate(documents).astype(np.uint16)
+        main, final = split_final_documents(tokens, 0, 0.1)
+        self.assertEqual(len(main) + len(final), len(tokens))
+        firsts = [piece[0] for piece in split_on_eos(final, 0)]
+        self.assertEqual(firsts, list(range(10, 101, 10)))
+
+    def test_without_eos_the_last_part_is_used(self):
+        tokens = np.arange(1, 11)
+        main, final = split_final_documents(tokens, None, 0.2)
+        self.assertEqual(final.tolist(), [9, 10])
+        with self.assertRaises(ValueError):
+            split_final_documents(tokens, 0, 0)
 
 
 class FinalPhaseRunTests(unittest.TestCase):

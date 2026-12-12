@@ -92,16 +92,18 @@ Ustawienia w `train_model.py`:
 python train_model.py new
 ```
 
-Aktualna konfiguracja to **MiniGPTv3**: słownik 8 192 tokenów (v2: 4 096), warstwa wyjściowa korzystająca z macierzy embeddingu (`TIE_EMBEDDINGS`), ok. 600 mln tokenów treningowych (v2: 100 mln), dwie karty po 16 przykładów i `LEARNING_RATE = 0.0014`. Wynik trafia do `/kaggle/working/checkpoints/MiniGPTv3`, więc MiniGPTv2 zostaje nietknięty.
+Aktualna konfiguracja to **MiniGPTv4**: 12 warstw o szerokości 512 (ok. 43 mln parametrów; v3: 8 warstw, 30 mln), słownik 8 192 tokenów (v2: 4 096), warstwa wyjściowa korzystająca z macierzy embeddingu (`TIE_EMBEDDINGS`), ok. 850 mln tokenów treningowych (v3: 600 mln, v2: 100 mln), dwie karty po 16 przykładów i `LEARNING_RATE = 0.0012` (v3: 0.0014). Na 2× T4 to ok. 14 h, czyli dwie sesje Kaggle (`new`, potem `continue`). Wynik trafia do `/kaggle/working/checkpoints/MiniGPTv4`, więc MiniGPTv3 zostaje nietknięty.
 
-Ustawienia treningu v3:
+Korpus v4 jest przygotowywany inaczej niż v3: większy bufor tasowania strumienia (`GOLLEM_SHUFFLE_BUFFER = 10_000`, v3: 1 000), walidacja co 1000. dokument (`GOLLEM_VALIDATION_EVERY`), więc zbiera się z ok. 60% strumienia, a nie z jego pierwszych kilku milionów tokenów, i faza końcowa z co 10. dokumentu całego korpusu zamiast z jego końca. W v3 walidacja i faza końcowa pochodziły z różnych części strumienia, przez co loss walidacji rósł w fazie końcowej. Korpus v3 nie pasuje do tych ustawień: trzeba go przygotować od nowa (`prepare`).
+
+Ustawienia treningu (od v3):
 
 - **Bez dropoutu w pretrainingu** (`DROPOUT = 0.0`). Przy jednej epoce każdy fragment korpusu model widzi raz, więc nie ma czego wkuwać na pamięć. Fine-tuning, w którym dane się powtarzają, włącza dropout `FINETUNE_DROPOUT = 0.1`.
 - **AdamW jak w LLM-ach:** `ADAM_BETA2 = 0.95` (zamiast 0.999: drugi moment szybciej reaguje na nagły skok gradientu, więc jest mniej skoków loss) i `WEIGHT_DECAY = 0.1`, tylko dla wag macierzy. Te same ustawienia dostaje `continue` (stan AdamW z checkpointu zostaje, zmieniają się tylko te dwie wartości) i `finetune`.
 - **Mniejsze warstwy wyjściowe bloków:** wagi `projection` w atencji i `fc2` w MLP, które dopisują do strumienia rezydualnego, są przy tworzeniu modelu mnożone przez 1/√(2·`NUM_LAYERS`) (jak w GPT-2). Suma wkładów wszystkich bloków nie rośnie wtedy z głębokością. Dotyczy tylko nowych modeli; wczytane checkpointy mają swoje wagi.
-- **Faza końcowa** (`FINAL_PHASE_FRACTION = 0.1`). Ostatnie 10% tokenów treningowych, czyli końcówka cosinusa, gdy LR jest już niski, model trenuje:
+- **Faza końcowa** (`FINAL_PHASE_FRACTION = 0.1`). 10% tokenów treningowych (co 10. dokument całego korpusu, `minigpt.data.anneal.split_final_documents`) idzie na koniec planu, czyli na końcówkę cosinusa, gdy LR jest już niski, model trenuje:
   - na **dłuższym kontekście** `FINAL_CONTEXT_LENGTH = 512` z batchem `FINAL_BATCH_SIZE = 8` na kartę (tyle samo tokenów na krok co 16 × 256). Z RoPE nie trzeba dokładać wag; model z tablicą pozycji zostaje przy swoim kontekście,
-  - na **lepszych danych (annealing):** dokumentach z końcówki korpusu, które przeszły prosty filtr jakości (co najmniej `ANNEAL_MIN_DOCUMENT_TOKENS` tokenów i udział różnych trójek tokenów co najmniej `ANNEAL_MIN_DISTINCT_TRIGRAMS`, co odrzuca spam, powtarzane menu i listy linków), oraz na **rozmowach i zadaniach z danych SFT** (`ANNEAL_DIALOGUE_SHARE = 0.1`). Do rozmów trafia tylko ich treningowa część, bez pytań z ewaluacji i walidacji, zapisana dokładnie tak jak w fine-tuningu. Filtr to heurystyka; prawdziwie wybrane teksty (np. encyklopedia) wymagałyby osobnego źródła.
+  - na **lepszych danych (annealing):** tych dokumentach, które przeszły prosty filtr jakości (co najmniej `ANNEAL_MIN_DOCUMENT_TOKENS` tokenów i udział różnych trójek tokenów co najmniej `ANNEAL_MIN_DISTINCT_TRIGRAMS`, co odrzuca spam, powtarzane menu i listy linków), oraz na **rozmowach i zadaniach z danych SFT** (`ANNEAL_DIALOGUE_SHARE = 0.1`). Do rozmów trafia tylko ich treningowa część, bez pytań z ewaluacji i walidacji, zapisana dokładnie tak jak w fine-tuningu. Filtr to heurystyka; prawdziwie wybrane teksty (np. encyklopedia) wymagałyby osobnego źródła.
 
   Obie fazy mają jeden plan LR. Log pokazuje, ile kroków przypada na fazę końcową. Po przerwaniu `continue` po liczbie kroków AdamW rozpoznaje, w której fazie był trening, i wznawia go w tym samym miejscu. Walidacja w fazie końcowej liczy się na kontekście 512, więc porównywanie zaczyna się od nowa, a za najlepszy model uchodzi najlepszy model fazy końcowej. Checkpoint ma wtedy `context_length = 512`, więc fine-tuning może używać dłuższych rozmów (`FINETUNE_CONTEXT_LENGTH`).
 
@@ -129,7 +131,7 @@ Tryb `continue` wczytuje checkpoint bazowy i stan optymalizatora, jeśli są dos
 python train_model.py finetune
 ```
 
-Wszystkie dane SFT pisane ręcznie leżą w repozytorium w folderze `sft_data/` (opis niżej), więc na Kaggle nie trzeba ich wgrywać osobno. Skrypt wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv3` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv3_SFT` (`FINETUNE_CHECKPOINT_PATH`). Żeby dostroić MiniGPTv2, zmień obie ścieżki na `MiniGPTv2` / `MiniGPTv2_SFT…`. Są to ścieżki środowiska Kaggle; model bazowy trzeba przygotować osobno.
+Wszystkie dane SFT pisane ręcznie leżą w repozytorium w folderze `sft_data/` (opis niżej), więc na Kaggle nie trzeba ich wgrywać osobno. Skrypt wczytuje model bazowy ze ścieżki `/kaggle/working/checkpoints/MiniGPTv4` (`CHECKPOINT_PATH`) i zapisuje wynik w `/kaggle/working/checkpoints/MiniGPTv4_SFT` (`FINETUNE_CHECKPOINT_PATH`). Żeby dostroić MiniGPTv3, zmień obie ścieżki na `MiniGPTv3` / `MiniGPTv3_SFT`. Są to ścieżki środowiska Kaggle; model bazowy trzeba przygotować osobno.
 
 | Plik lub folder w `sft_data/` | Zawartość | Ustawienie |
 | --- | --- | --- |
@@ -388,7 +390,7 @@ Pretraining w kilku sesjach:
 
 1. Sesja bez akceleratora: `!python train_model.py prepare`, potem **Save Version**.
 2. Sesja GPU T4 x2: podepnij zapisany korpus i uruchom `!python train_model.py new --data /kaggle/input/<nazwa>/corpus`.
-3. Przed końcem sesji zapisz folder `/kaggle/working/checkpoints/MiniGPTv3` (Save Version albo pobranie). Checkpoint do wznowienia (`resume/`) zapisuje się co `SAVE_EVERY` kroków.
+3. Przed końcem sesji zapisz folder `/kaggle/working/checkpoints/MiniGPTv4` (Save Version albo pobranie). Checkpoint do wznowienia (`resume/`) zapisuje się co `SAVE_EVERY` kroków.
 4. Następna sesja: skopiuj folder do `/kaggle/working/checkpoints/` i uruchom `!python train_model.py continue --data /kaggle/input/<nazwa>/corpus`.
 
 Checkpointów i cache nie dodawaj do repozytorium kodu.

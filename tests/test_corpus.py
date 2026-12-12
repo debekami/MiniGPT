@@ -51,6 +51,16 @@ class CorpusTests(unittest.TestCase):
                 tokens += tokenizer.encode(text) + [tokenizer.eos_id]
         return tokens[:limit]
 
+    def test_validation_rate_is_configurable_and_deterministic(self):
+        rows = [{"text": f"dokument {i}", "document_id": str(i)} for i in range(5000)]
+        tenth = [v for v, _ in split_documents(rows, 42, 1000)]
+        rare = [v for v, _ in split_documents(rows, 42, 1000, validation_every=1000)]
+        self.assertAlmostEqual(sum(tenth) / len(rows), 0.1, delta=0.02)
+        self.assertLess(sum(rare), 20)
+        self.assertEqual(rare, [v for v, _ in split_documents(rows, 42, 1000, 1000)])
+        with self.assertRaises(ValueError):
+            list(split_documents(rows, 42, 1000, validation_every=1))
+
     def test_tokens_match_documents_with_eos(self):
         result = self.prepare()
         for tokens, validation, limit in (

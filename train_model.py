@@ -22,18 +22,25 @@ MODE = "new"
 PROFILE_BATCHES = 0
 GOLLEM_DATASET_ID = "SlayerLab/gollem-corpus-16b-pl"
 GOLLEM_CONFIG = "default"
-# v3: ok. 20 tokenów na parametr (MiniGPTv2 widział 100 mln).
-TRAIN_TOKENS = 600_000_000
+# v4: ok. 20 tokenów na parametr przy ok. 43 mln parametrów, ok. 14 h na 2x T4
+# (MiniGPTv3: 600 mln przy 30 mln, MiniGPTv2: 100 mln).
+TRAIN_TOKENS = 850_000_000
 VALIDATION_TOKENS = 500_000
 TOKENIZER_CHARACTERS = 40_000_000  # na tylu znakach uczy się tokenizer (więcej dla 8192)
 GOLLEM_MAX_DOCUMENT_CHARACTERS = 50_000
-GOLLEM_SHUFFLE_BUFFER = 1_000
+# Bufor tasowania strumienia (dokumenty). v3 miał 1000, przez co kolejne
+# fragmenty korpusu różniły się źródłami.
+GOLLEM_SHUFFLE_BUFFER = 10_000
 GOLLEM_SPLIT_SEED = 42
+# Co który dokument idzie do walidacji. Ok. TRAIN_TOKENS / VALIDATION_TOKENS
+# / 2: walidacja zbiera się z ok. 60% strumienia, a nie z jego początku
+# (v3: co 10., czyli z pierwszych ok. 5 mln tokenów).
+GOLLEM_VALIDATION_EVERY = 1_000
 # Gotowe tokeny i tokenizer (tryb prepare). Gotowy korpus z innej sesji:
 # --data /kaggle/input/... (tylko odczyt, nic nie jest tam zapisywane).
 DATA_PATH = "/kaggle/working/corpus"
-CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv3"
-FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv3_SFT"
+CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv4"
+FINETUNE_CHECKPOINT_PATH = "/kaggle/working/checkpoints/MiniGPTv4_SFT"
 # FINETUNE_DATASET_ID = "shefowl/polish-sft-synthetic"
 # Plik z repozytorium; można też podać nazwę zbioru z Hugging Face.
 FINETUNE_DATASET_ID = str(Path(__file__).resolve().parent / "sft_data" / "my_sft.jsonl")
@@ -81,15 +88,17 @@ DATASET_STRIDE = 256  # równy kontekstowi: każdy token raz na epokę
 BATCH_SIZE = 16
 EPOCHS = 1
 EARLY_STOPPING_PATIENCE = 3
-LEARNING_RATE = 0.0014  # dla batcha 32 (2 GPU x 16); przy 16 było 0.001
+# Dla batcha 32 (2 GPU x 16). v3 (8 warstw) miał 0.0014; głębszy model
+# dostaje trochę mniej, bo jest mniej stabilny, a nieudany bieg to 14 h.
+LEARNING_RATE = 0.0012
 LOG_EVERY = 100  # co ile kroków wypisać loss i szybkość
 SAVE_EVERY = 1_000  # co ile kroków zapisać checkpoint do wznowienia
 EVAL_EVERY = 2_000  # co ile kroków walidacja i zapis najlepszego modelu
 SHUFFLE_SEED = 42
 MAX_GRAD_NORM = 1.0
-# Faza końcowa pretrainingu: ostatnia część tokenów treningowych (przy
-# najniższym LR) idzie na dłuższym kontekście i na lepszych danych
-# (annealing). 0 wyłącza fazę.
+# Faza końcowa pretrainingu: taka część tokenów treningowych (co 10. dokument
+# całego korpusu) idzie na koniec, przy najniższym LR, na dłuższym kontekście
+# i na lepszych danych (annealing). 0 wyłącza fazę.
 FINAL_PHASE_FRACTION = 0.1
 # Kontekst w fazie końcowej. Tylko z RoPE; model z tablicą pozycji zostaje
 # przy swoim kontekście (ale lepsze dane dostaje).
@@ -108,7 +117,7 @@ MIN_LR_RATIO = 0.1  # LR na końcu planu = LEARNING_RATE * MIN_LR_RATIO
 
 EMBEDDING_DIM = 512
 NUM_HEADS = 8
-NUM_LAYERS = 8
+NUM_LAYERS = 12  # v4 (MiniGPTv3: 8)
 
 # Pretraining bez dropoutu: przy jednej epoce każdy fragment korpusu model
 # widzi raz, nie ma czego wkuwać na pamięć, a dropout tylko spowalnia naukę.
@@ -145,7 +154,7 @@ import numpy as np
 
 from minigpt.autograd.amp import GradScaler
 from minigpt.autograd.tensor_optim import AdamW, warmup_cosine
-from minigpt.data.anneal import build_anneal_tokens, encode_dialogue
+from minigpt.data.anneal import build_anneal_tokens, encode_dialogue, split_final_documents
 from minigpt.data.chat_sft import key, multi_turn_rows, small_talk_rows, vary_prompt
 from minigpt.data.clock_sft import clock_prompts, clock_rows
 from minigpt.data.corpus import (
@@ -305,7 +314,9 @@ def open_gollem_documents():
         split="train",
         streaming=True,
     ).shuffle(seed=GOLLEM_SPLIT_SEED, buffer_size=GOLLEM_SHUFFLE_BUFFER)
-    return split_documents(rows, GOLLEM_SPLIT_SEED, GOLLEM_MAX_DOCUMENT_CHARACTERS)
+    return split_documents(
+        rows, GOLLEM_SPLIT_SEED, GOLLEM_MAX_DOCUMENT_CHARACTERS, GOLLEM_VALIDATION_EVERY
+    )
 
 def with_role_tokens(tokenizer):
     """A copy of the corpus tokenizer with the role tokens appended."""
@@ -334,6 +345,7 @@ def prepare_data(tokenizer=None):
             "split_seed": GOLLEM_SPLIT_SEED,
             "shuffle_buffer": GOLLEM_SHUFFLE_BUFFER,
             "max_document_characters": GOLLEM_MAX_DOCUMENT_CHARACTERS,
+            "validation_every": GOLLEM_VALIDATION_EVERY,
         },
         vocab_size=VOCAB_SIZE,
         train_tokens=TRAIN_TOKENS,
@@ -1114,10 +1126,12 @@ def main(argv=None):
 
     main_tokens, final_tokens = train_tokens, None
     if FINAL_PHASE_FRACTION:
-        split = int(len(train_tokens) * (1 - FINAL_PHASE_FRACTION))
-        main_tokens = train_tokens[:split]
         with measure_time("dane fazy końcowej (filtr dokumentów, rozmowy SFT)"):
-            final_tokens = final_phase_tokens(train_tokens[split:], tokenizer)
+            # Co 10. dokument całego korpusu, nie jego koniec (zob. anneal.py).
+            main_tokens, final_documents = split_final_documents(
+                train_tokens, getattr(tokenizer, "eos_id", None), FINAL_PHASE_FRACTION
+            )
+            final_tokens = final_phase_tokens(final_documents, tokenizer)
     final_context = final_context_length(model)
     final_batch = max(1, BATCH_SIZE * CONTEXT_LENGTH // final_context)
     if final_context == FINAL_CONTEXT_LENGTH:

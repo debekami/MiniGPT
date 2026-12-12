@@ -27,6 +27,31 @@ def split_on_eos(tokens, eos_id) -> list[np.ndarray]:
     return [piece for piece in pieces if piece.size]
 
 
+def split_final_documents(tokens, eos_id, fraction) -> tuple[np.ndarray, np.ndarray]:
+    """Return (main, final): the tokens of the main phase and of the final one.
+
+    Every k-th document (k = 1 / fraction) of the whole corpus goes to the
+    final phase, so it has the same mix of sources as the rest. The streamed
+    corpus changes along the way; taking its last part instead gave the final
+    phase other kinds of text than the validation set (MiniGPTv3). Without an
+    EOS token there are no documents and the last part is used.
+    """
+    if not 0 < fraction < 1:
+        raise ValueError("fraction must be in (0, 1)")
+    tokens = np.asarray(tokens)
+    if eos_id is None:
+        split = int(len(tokens) * (1 - fraction))
+        return tokens[:split], tokens[split:]
+    ends = np.flatnonzero(tokens == eos_id) + 1
+    if ends.size == 0 or ends[-1] != tokens.size:
+        ends = np.append(ends, tokens.size)
+    lengths = np.diff(ends, prepend=0)
+    every = max(2, round(1 / fraction))
+    final_documents = np.arange(lengths.size) % every == every - 1
+    in_final = np.repeat(final_documents, lengths)
+    return tokens[~in_final], tokens[in_final]
+
+
 def distinct_trigram_ratio(document) -> float:
     """Share of distinct token trigrams; low for repeated text."""
     document = np.asarray(document, dtype=np.int64)

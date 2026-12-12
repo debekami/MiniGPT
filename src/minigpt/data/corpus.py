@@ -111,15 +111,23 @@ def tokenizer_digest(tokenizer):
 
 # ---------- documents ----------
 
-def split_documents(rows, seed, max_characters):
-    """Yield (is_validation, text); the split depends only on the document id."""
+def split_documents(rows, seed, max_characters, validation_every=10):
+    """Yield (is_validation, text); the split depends only on the document id.
+
+    One document in ``validation_every`` goes to validation. Validation stops
+    taking documents once it is full, so a rate close to
+    validation tokens / training tokens spreads it over the whole stream
+    instead of taking it all from the beginning.
+    """
+    if validation_every < 2:
+        raise ValueError("validation_every must be at least 2")
     for index, row in enumerate(rows):
         text = str(row.get("text") or "").strip()[:max_characters]
         if not text:
             continue
         document_id = str(row.get("document_id") or index)
         digest = hashlib.sha256(f"{seed}:{document_id}".encode("utf-8")).digest()
-        yield int.from_bytes(digest[:8], "big") % 10 == 0, text
+        yield int.from_bytes(digest[:8], "big") % validation_every == 0, text
 
 
 def load_matching_tokenizer(directory, vocab_size):
