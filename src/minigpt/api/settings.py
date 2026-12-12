@@ -15,7 +15,7 @@ from minigpt.runtime import GenerationConfig
 from minigpt.runtime.inference import HARD_MAX_NEW_TOKENS
 
 
-DEFAULT_CHECKPOINT = "checkpoints/MiniGPTv2_SFT2"
+DEFAULT_CHECKPOINT = "checkpoints/MiniGPTv3_SFT"
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DATABASE_PATH = PROJECT_ROOT / "data" / "minigpt.sqlite3"
 DEFAULT_MAX_NEW_TOKENS = 96

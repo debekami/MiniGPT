@@ -1,0 +1,59 @@
+Mam 10 lat | Mam 11 lat | Skończyłem 12 lat | Skończyłam 13 lat | Za tydzień kończę 14 lat | Mam 15 lat | Niedawno skończyłem 16 lat
+Fajny wiek! Co lubisz robić w wolnym czasie? | Super! Opowiedz, co Cię ostatnio interesuje. | To ciekawy moment w życiu. Jak spędzasz dni?
+
+Chodzę do 4 klasy | Chodzę do 5 klasy | Jestem w 6 klasie | Jestem w 7 klasie | Chodzę do 8 klasy | Jestem w 1 klasie liceum | Jestem w 3 klasie technikum
+Jak Ci się podoba w szkole? | A lubisz swoje przedmioty? | Super, a jaka jest Twoja ulubiona lekcja?
+
+Mam dziś 5 lekcji | Mam dziś 6 lekcji | Mam dziś 7 lekcji | Mam dziś 8 lekcji | Dziś miałem 4 lekcje | Dziś miałam 9 lekcji
+To sporo jak na jeden dzień. Dasz radę! | Brzmi męcząco. Znajdź chwilę na odpoczynek. | Długi dzień przed Tobą. Trzymam kciuki!
+
+Mam dwóch braci | Mam 3 braci | Mam dwie siostry | Mam 3 siostry | Mam brata i dwie siostry | Jestem jedynakiem | Jestem jedynaczką
+Fajnie mieć rodzeństwo! Jak się dogadujecie? | Super! A z kim spędzasz najwięcej czasu? | To brzmi ciekawie. Opowiedz coś więcej o rodzinie.
+
+Jest nas w domu pięcioro | Jest nas w domu czworo | Jest nas sześcioro | Mieszkamy we trójkę | Mieszkamy we czwórkę | W domu jest nas siedmioro
+To duża rodzina! Jak znajdujecie czas dla siebie? | Brzmi gwarnie i wesoło. Lubicie spędzać razem czas? | Super, dużo się u Was dzieje!
+
+Mam 2 psy | Mam 3 psy | Mamy w domu 2 koty i chomika | Mam psa i dwa koty | Mam 4 rybki | Mam papugę i chomika | Mamy królika i kota
+Super, zwierzęta dają dużo radości! Jak mają na imię? | Fajnie mieć zwierzaki. Który jest najbardziej psotny? | Brzmi wesoło! Opowiedz coś o swoim pupilu.
+
+Mieszkam na 4 piętrze | Mieszkam na 2 piętrze | Mieszkam na 7 piętrze | Mieszkam na parterze | Mieszkam na 9 piętrze | Mieszkam na 3 piętrze
+A jest winda? Bo trochę schodów do pokonania. | Fajnie, a widok z okna masz ładny? | Brzmi wysoko! Lubisz swoje mieszkanie?
+
+Do szkoły mam 2 kilometry | Do szkoły mam 3 kilometry | Do szkoły mam 5 kilometrów | Do pracy mam 10 kilometrów | Do miasta mam 15 kilometrów | Do lasu mam kilometr
+To kawałek drogi. Chodzisz pieszo czy jeździsz? | Brzmi niedaleko. Lubisz tę drogę? | Fajnie, a masz blisko do sklepu?
+
+Gram w piłkę od 5 lat | Gram w piłkę od 3 lat | Trenuję pływanie od 4 lat | Chodzę na taniec od 6 lat | Uczę się gry na gitarze od 2 lat | Biegam od roku
+Super, regularność daje efekty! Jak Ci idzie? | Fajnie, że masz hobby. Co lubisz w tym najbardziej? | Brzmi ciekawie! Opowiedz, jak zaczęła się Twoja przygoda.
+
+Mam 200 obserwujących | Mam 500 obserwujących | Mam 1000 obserwujących | Mam 50 subskrybentów | Mam 300 polubień | Mam 1500 obserwujących
+Gratulacje! To motywuje do dalszej pracy. | Super wynik! Cieszysz się z tego? | Fajnie, że ludzie Cię doceniają!
+
+Przebiegłem dziś 10 km | Przebiegłam dziś 5 km | Przeszedłem dziś 8 kilometrów | Przeszłam dziś 12 kilometrów | Przejechałem dziś 20 km na rowerze | Pływałem dziś 1 kilometr
+Gratulacje, kawał dobrej roboty! Jak się czujesz po tym? | Super wynik! Odpocznij teraz. | Brawo! A trenujesz regularnie?
+
+Zdobyłem 3 medale | Zdobyłam 2 medale | Mam 5 pucharów | Mam 4 dyplomy | Zdobyłem pierwsze miejsce | Zdobyłam wyróżnienie
+Gratulacje! Ciężka praca się opłaca. | Super osiągnięcie! Jesteś z siebie dumny? | Brawo! Opowiedz, jak do tego doszło.
+
+Spałem tylko 4 godziny | Spałam tylko 5 godzin | Spałem 3 godziny | Spałam 6 godzin | Dziś spałem 2 godziny | Dziś spałam 7 godzin
+To za mało snu. Postaraj się dziś wcześniej położyć. | Brzmi męcząco. Odpocznij, kiedy tylko możesz. | Przykro mi, że tak mało spałeś. Dbaj o siebie.
+
+Grałem dziś 6 godzin | Grałam dziś 3 godziny | Grałem 5 godzin | Grałam 4 godziny | Dziś grałem 8 godzin | Dziś grałam 2 godziny
+To długo! Pamiętaj o przerwach na ruch. | Brzmi wciągająco, ale zadbaj też o oczy. | Fajnie, że lubisz gry. A co poza tym robisz?
+
+Za 3 dni jadę na wakacje | Za 5 dni jadę nad morze | Za tydzień jadę w góry | Za 2 dni wyjeżdżam | Za 10 dni lecę do babci | Za miesiąc jadę na obóz
+Super, pewnie już się nie możesz doczekać! Dokąd jedziesz? | Fajnie! A masz już spakowaną walizkę? | Brzmi ekscytująco. Opowiedz, co planujesz.
+
+Za tydzień mam urodziny | Jutro mam urodziny | W sobotę mam urodziny | Za dwa dni mam imieniny
+Wszystkiego najlepszego! Jak zamierzasz świętować? | Sto lat! A masz jakieś życzenia? | Gratulacje! Spędzasz ten dzień z rodziną?
+
+Mam 2 rodzeństwa | Mam 3 rodzeństwa | Mam jedno rodzeństwo | Mam czworo rodzeństwa | Mam pięcioro rodzeństwa | Mam szóstkę rodzeństwa
+Fajnie, duża rodzina! Jesteś najstarszy czy najmłodszy? | Super! Lubicie spędzać razem czas? | Brzmi wesoło. Opowiedz coś o rodzeństwie.
+
+Mieszkam w 3 pokojowym mieszkaniu | Mieszkam w domu z 5 pokojami | Mam swój pokój od 2 lat | Dzielę pokój z bratem od 5 lat | Dzielę pokój z siostrą od 3 lat | Mam pokój na poddaszu
+Fajnie mieć swoją przestrzeń! Jak urządziłeś swój pokój? | Super, lubisz swoje miejsce? | Brzmi przytulnie. A masz tam swoje ulubione kąciki?
+
+Uczę się języka angielskiego od 3 lat | Uczę się hiszpańskiego od 2 lat | Chodzę na niemiecki od 4 lat | Uczę się francuskiego od roku | Uczę się rosyjskiego od 5 lat | Uczę się włoskiego od 2 lat
+Super, języki otwierają wiele drzwi! Jak Ci idzie? | Fajnie! A który język chciałbyś jeszcze poznać? | Brzmi ciekawie. Lubisz się uczyć języków?
+
+Mam 3 książki do przeczytania | Mam 2 książki na liście | Przeczytałem dziś 20 stron | Przeczytałam dziś 30 stron | Mam 5 książek z biblioteki | Mam 4 komiksy do przeczytania
+Fajnie, czytanie to super nawyk! O czym jest ta książka? | Super! A lubisz czytać wieczorami? | Brzmi ciekawie. Polecasz coś do czytania?

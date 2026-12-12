@@ -10,8 +10,8 @@ Jest {godzina}. | Teraz jest {godzina}. | Jest godzina {godzina}.
 Jaka jest data? | Jaka jest dzisiaj data? | Jaka dziś data? | Którego dziś jest? | Którego mamy dzisiaj? | Podaj dzisiejszą datę. | Jaki dziś jest dzień miesiąca? | Którego jest dzisiaj? | Data? | Jaką mamy dzisiaj datę? | Powiesz mi, jaka jest data? | Jaki mamy dziś dzień i miesiąc?
 Dzisiaj jest {data}. | Dziś mamy {data}. | Jest {data}.
 
-Jaki dziś dzień? | Jaki jest dziś dzień tygodnia? | Jaki mamy dzień tygodnia? | Jaki dzisiaj dzień? | Co dziś za dzień? | Jaki to dzień tygodnia? | Który dzień tygodnia mamy? | Jaki mamy dziś dzień? | Dzień tygodnia? | Wiesz, jaki dziś dzień?
-Dziś jest {dzień}, {data}. | Dzisiaj mamy {dzień}, {data}. | Jest {dzień}, {data}.
+Jaki dziś dzień? | Jaki jest dzisiaj dzień? | Jaki jest dziś dzień tygodnia? | Jaki mamy dzień tygodnia? | Jaki dzisiaj dzień? | Co dziś za dzień? | Jaki to dzień tygodnia? | Który dzień tygodnia mamy? | Jaki mamy dziś dzień? | Dzień tygodnia? | Wiesz, jaki dziś dzień?
+Dziś jest {dzień}, {data}. | Dzisiaj jest {dzień}, {data}. | Jest {dzień}, {data}.
 
 Jaki mamy miesiąc? | Jaki jest teraz miesiąc? | Który mamy miesiąc? | W jakim miesiącu jesteśmy? | Jaki dziś miesiąc? | Miesiąc?
 Mamy {miesiąc}. | Teraz jest {miesiąc}. | Jest {miesiąc} {rok}.

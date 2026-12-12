@@ -57,3 +57,72 @@ Matematyka, język polski, przyroda. | Historia, geografia, plastyka. | Muzyka, 
 
 Podaj 5 przedmiotów szkolnych. | Wymień pięć przedmiotów szkolnych. | Napisz 5 przedmiotów szkolnych. | Jakie znasz 5 przedmiotów szkolnych? | Podaj mi pięć przedmiotów szkolnych. | Wypisz 5 przedmiotów szkolnych. | Wskaż 5 przedmiotów szkolnych. | Wymień mi 5 przedmiotów szkolnych.
 Matematyka, język polski, przyroda, historia, geografia. | Plastyka, muzyka, wychowanie fizyczne, informatyka, technika. | Fizyka, chemia, biologia, wiedza o społeczeństwie, język angielski.
+
+# Prośby o 2 i 4 elementy (bloki o 3 i 5 są wyżej). Odpowiedź ma zawsze dokładnie tyle elementów.
+# Celowo brak "4 kolory" i "2 sporty": te dwie liczby są w teście, model ma je uogólnić z innych bloków.
+
+Podaj 2 kolory. | Wymień dwa kolory. | Napisz 2 kolory. | Jakie znasz 2 kolory? | Podaj mi dwa kolory. | Wypisz 2 kolory. | Wymień mi 2 kolory. | Napisz mi dwa kolory.
+Czerwony i niebieski. | Żółty i zielony. | Czarny i biały.
+
+Podaj 2 warzywa. | Wymień dwa warzywa. | Napisz 2 warzywa. | Jakie znasz 2 warzywa? | Podaj mi dwa warzywa. | Wypisz 2 warzywa. | Wymień mi 2 warzywa. | Napisz mi dwa warzywa.
+Marchew i ziemniak. | Ogórek i pomidor. | Cebula i kapusta.
+
+Podaj 4 warzywa. | Wymień cztery warzywa. | Napisz 4 warzywa. | Jakie znasz 4 warzywa? | Podaj mi cztery warzywa. | Wypisz 4 warzywa. | Wymień mi 4 warzywa. | Napisz mi cztery warzywa.
+Marchew, ziemniak, ogórek, pomidor. | Cebula, kapusta, burak, papryka. | Brokuł, kalafior, dynia, seler.
+
+Podaj 2 owoce. | Wymień dwa owoce. | Napisz 2 owoce. | Jakie znasz 2 owoce? | Podaj mi dwa owoce. | Wypisz 2 owoce. | Wymień mi 2 owoce. | Napisz mi dwa owoce.
+Jabłko i banan. | Gruszka i śliwka. | Truskawka i malina.
+
+Podaj 4 owoce. | Wymień cztery owoce. | Napisz 4 owoce. | Jakie znasz 4 owoce? | Podaj mi cztery owoce. | Wypisz 4 owoce. | Wymień mi 4 owoce. | Napisz mi cztery owoce.
+Jabłko, banan, gruszka, śliwka. | Truskawka, malina, borówka, wiśnia. | Pomarańcza, cytryna, kiwi, arbuz.
+
+Podaj 4 sporty. | Wymień cztery sporty. | Napisz 4 sporty. | Jakie znasz 4 sporty? | Podaj mi cztery sporty. | Wypisz 4 sporty. | Wymień mi 4 sporty. | Napisz mi cztery sporty.
+Piłka nożna, koszykówka, siatkówka, tenis. | Pływanie, bieganie, hokej, narciarstwo. | Jazda na rowerze, gimnastyka, judo, boks.
+
+Podaj 2 zawody. | Wymień dwa zawody. | Napisz 2 zawody. | Jakie znasz 2 zawody? | Podaj mi dwa zawody. | Wypisz 2 zawody. | Wymień mi 2 zawody. | Napisz mi dwa zawody.
+Lekarz i nauczyciel. | Strażak i policjant. | Kucharz i kierowca.
+
+Podaj 4 zawody. | Wymień cztery zawody. | Napisz 4 zawody. | Jakie znasz 4 zawody? | Podaj mi cztery zawody. | Wypisz 4 zawody. | Wymień mi 4 zawody. | Napisz mi cztery zawody.
+Lekarz, nauczyciel, strażak, piekarz. | Policjant, kucharz, kierowca, elektryk. | Fryzjer, ogrodnik, weterynarz, listonosz.
+
+Podaj 2 instrumenty. | Wymień dwa instrumenty. | Napisz 2 instrumenty. | Jakie znasz 2 instrumenty? | Podaj mi dwa instrumenty. | Wypisz 2 instrumenty. | Wymień mi 2 instrumenty. | Napisz mi dwa instrumenty.
+Gitara i pianino. | Skrzypce i flet. | Bęben i trąbka.
+
+Podaj 4 instrumenty. | Wymień cztery instrumenty. | Napisz 4 instrumenty. | Jakie znasz 4 instrumenty? | Podaj mi cztery instrumenty. | Wypisz 4 instrumenty. | Wymień mi 4 instrumenty. | Napisz mi cztery instrumenty.
+Gitara, pianino, skrzypce, flet. | Bęben, trąbka, saksofon, harfa. | Akordeon, klarnet, organy, ukulele.
+
+Podaj 2 zwierzęta. | Wymień dwa zwierzęta. | Napisz 2 zwierzęta. | Jakie znasz 2 zwierzęta? | Podaj mi dwa zwierzęta. | Wypisz 2 zwierzęta. | Wymień mi 2 zwierzęta. | Napisz mi dwa zwierzęta.
+Pies i kot. | Koń i krowa. | Lis i zając.
+
+Podaj 4 zwierzęta. | Wymień cztery zwierzęta. | Napisz 4 zwierzęta. | Jakie znasz 4 zwierzęta? | Podaj mi cztery zwierzęta. | Wypisz 4 zwierzęta. | Wymień mi 4 zwierzęta. | Napisz mi cztery zwierzęta.
+Pies, kot, koń, krowa. | Lis, wilk, zając, jeleń. | Słoń, lew, żyrafa, zebra.
+
+Podaj 2 kwiaty. | Wymień dwa kwiaty. | Napisz 2 kwiaty. | Jakie znasz 2 kwiaty? | Podaj mi dwa kwiaty. | Wypisz 2 kwiaty. | Wymień mi 2 kwiaty. | Napisz mi dwa kwiaty.
+Róża i tulipan. | Mak i stokrotka. | Fiołek i lilia.
+
+Podaj 4 kwiaty. | Wymień cztery kwiaty. | Napisz 4 kwiaty. | Jakie znasz 4 kwiaty? | Podaj mi cztery kwiaty. | Wypisz 4 kwiaty. | Wymień mi 4 kwiaty. | Napisz mi cztery kwiaty.
+Róża, tulipan, mak, stokrotka. | Fiołek, lilia, bratek, żonkil. | Słonecznik, konwalia, goździk, chaber.
+
+Podaj 2 gry planszowe. | Wymień dwie gry planszowe. | Napisz 2 gry planszowe. | Jakie znasz 2 gry planszowe? | Podaj mi dwie gry planszowe. | Wypisz 2 gry planszowe. | Wymień mi 2 gry planszowe. | Napisz mi dwie gry planszowe.
+Szachy i warcaby. | Chińczyk i Monopoly. | Scrabble i domino.
+
+Podaj 4 gry planszowe. | Wymień cztery gry planszowe. | Napisz 4 gry planszowe. | Jakie znasz 4 gry planszowe? | Podaj mi cztery gry planszowe. | Wypisz 4 gry planszowe. | Wymień mi 4 gry planszowe. | Napisz mi cztery gry planszowe.
+Szachy, warcaby, chińczyk, Monopoly. | Scrabble, domino, Uno, memory. | Jenga, Dixit, Dobble, bierki.
+
+Podaj 2 przedmioty szkolne. | Wymień dwa przedmioty szkolne. | Napisz 2 przedmioty szkolne. | Jakie znasz 2 przedmioty szkolne? | Podaj mi dwa przedmioty szkolne. | Wypisz 2 przedmioty szkolne. | Wymień mi 2 przedmioty szkolne. | Napisz mi dwa przedmioty szkolne.
+Matematyka i język polski. | Historia i geografia. | Plastyka i muzyka.
+
+Podaj 4 przedmioty szkolne. | Wymień cztery przedmioty szkolne. | Napisz 4 przedmioty szkolne. | Jakie znasz 4 przedmioty szkolne? | Podaj mi cztery przedmioty szkolne. | Wypisz 4 przedmioty szkolne. | Wymień mi 4 przedmioty szkolne. | Napisz mi cztery przedmioty szkolne.
+Matematyka, język polski, historia, przyroda. | Geografia, biologia, plastyka, muzyka. | Fizyka, chemia, informatyka, język angielski.
+
+Podaj 2 dni tygodnia. | Wymień dwa dni tygodnia. | Napisz 2 dni tygodnia. | Jakie znasz 2 dni tygodnia? | Podaj mi dwa dni tygodnia. | Wypisz 2 dni tygodnia. | Wymień mi 2 dni tygodnia. | Napisz mi dwa dni tygodnia.
+Poniedziałek i wtorek. | Sobota i niedziela. | Środa i czwartek.
+
+Podaj 4 dni tygodnia. | Wymień cztery dni tygodnia. | Napisz 4 dni tygodnia. | Jakie znasz 4 dni tygodnia? | Podaj mi cztery dni tygodnia. | Wypisz 4 dni tygodnia. | Wymień mi 4 dni tygodnia. | Napisz mi cztery dni tygodnia.
+Poniedziałek, wtorek, środa, czwartek. | Piątek, sobota, niedziela, poniedziałek. | Wtorek, czwartek, sobota, niedziela.
+
+Podaj 2 miesiące. | Wymień dwa miesiące. | Napisz 2 miesiące. | Jakie znasz 2 miesiące? | Podaj mi dwa miesiące. | Wypisz 2 miesiące. | Wymień mi 2 miesiące. | Napisz mi dwa miesiące.
+Styczeń i luty. | Lipiec i sierpień. | Marzec i kwiecień.
+
+Podaj 4 miesiące. | Wymień cztery miesiące. | Napisz 4 miesiące. | Jakie znasz 4 miesiące? | Podaj mi cztery miesiące. | Wypisz 4 miesiące. | Wymień mi 4 miesiące. | Napisz mi cztery miesiące.
+Styczeń, luty, marzec, kwiecień. | Maj, czerwiec, lipiec, sierpień. | Wrzesień, październik, listopad, grudzień.

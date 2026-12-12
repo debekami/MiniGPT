@@ -58,7 +58,9 @@ def _countries():
             answer = (f"Językami urzędowymi {of} są {language}." if " i " in language
                       else f"Językiem urzędowym {of} jest {language}.")
             yield [f"jaki jest język urzędowy {of}?", f"jaki język jest urzędowy dla {of}?",
-                   f"podaj język urzędowy {of}"], answer
+                   f"podaj język urzędowy {of}", f"jakim językiem mówią mieszkańcy {of}?",
+                   f"w jakim języku mówią mieszkańcy {of}?",
+                   f"jakim językiem posługują się mieszkańcy {of}?"], answer
     yield ["stolicą jakiego kraju jest Waszyngton?",
            "Waszyngton to stolica czego?"], "Waszyngton to stolica Stanów Zjednoczonych."
 
@@ -118,13 +120,15 @@ def _animals():
             yield [f"jak nazywa się młode zwierzęcia {name}?", f"jak nazywa się małe zwierzę, gdy dorosłe to {name}?"
                    ], f"Młode nazywa się {young}."
         noun = "nogi" if legs in "24" else "nóg"
-        yield [f"ile nóg ma {name}?", f"ile {name} ma nóg?", f"ile łap ma {name}?"
-               ], f"{big} ma {legs} {noun}."
+        yield [f"ile nóg ma {name}?", f"ile {name} ma nóg?", f"ile łap ma {name}?",
+               f"na ilu nogach chodzi {name}?", f"na ilu łapach chodzi {name}?",
+               f"ile kończyn ma {name}?"], f"{big} ma {legs} {noun}."
         if food != "-":
             yield [f"co je {name}?", f"czym się żywi {name}?", f"co lubi jeść {name}?"], food
     for sound, names in by_sound.items():
         if len(names) == 1:
-            yield [f"kto {sound}?", f"które zwierzę {sound}?", f"co to za zwierzę, które {sound}?"
+            yield [f"kto {sound}?", f"które zwierzę {sound}?", f"co to za zwierzę, które {sound}?",
+                   f"jakie zwierzę {sound}?", f"jakie zwierzę tak {sound}?"
                    ], f"{names[0]} {sound}."
 
 

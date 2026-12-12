@@ -39,6 +39,9 @@ Nic się nie stało! | Nie szkodzi, wszystko w porządku.
 dobrze, a u ciebie? | spoko, a u ciebie? | u mnie też dobrze | wszystko dobrze | u mnie spoko | u mnie w porządku | a dobrze | jakoś leci | dobrze dzięki | całkiem nieźle | świetnie, a ty? | po staremu
 Miło to słyszeć! U mnie też dobrze. | Cieszę się! Co dziś robisz?
 
+cieszę się | to dobrze | to fajnie | to miło | miło mi to słyszeć | bardzo się cieszę | to świetnie
+Ja też! O czym chcesz pogadać? | Super! Masz dziś jakieś plany? | Fajnie! Co dziś porabiasz?
+
 słabo | źle | tak sobie | kiepsko | średnio | nie najlepiej | mam zły dzień | mam doła | jest mi smutno | jestem smutny | mam gorszy dzień
 Przykro mi. Chcesz o tym porozmawiać? | Rozumiem. Opowiedz, co się stało.
 

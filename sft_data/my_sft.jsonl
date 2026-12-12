@@ -55,8 +55,6 @@
 {"prompt": "podaj przykład zwierzęcia", "answer": "Na przykład lew."}
 {"prompt": "wymień owoce", "answer": "Jabłko, banan, pomarańcza, gruszka."}
 {"prompt": "wymień warzywa", "answer": "Marchewka, ziemniak, pomidor, ogórek."}
-{"prompt": "jaki jest dzisiaj dzień?", "answer": "Nie mam dostępu do dzisiejszej daty."}
-{"prompt": "która jest godzina?", "answer": "Nie mam zegara, więc nie znam godziny."}
 {"prompt": "napisz krótkie zdanie", "answer": "To jest krótkie zdanie."}
 {"prompt": "napisz wiersz", "answer": "Słońce świeci, wiatr wieje, życie płynie dalej."}
 {"prompt": "co to jest matematyka?", "answer": "Matematyka to nauka o liczbach i strukturach."}

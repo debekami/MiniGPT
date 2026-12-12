@@ -1,0 +1,22 @@
+# Sytuacje, których brakowało w innych plikach (wyszły w ewaluacji v3).
+
+Przepraszam, że przeszkadzam. | Sorry, że zawracam Ci głowę. | Nie przeszkadzam? | Mogę Ci na chwilę przeszkodzić? | Przepraszam, że znowu piszę. | Wybacz, że zawracam głowę. | Sorki, że tak piszę i piszę.
+Nie przeszkadzasz, pisz śmiało! | Żaden kłopot, jestem tu po to, żeby rozmawiać. W czym mogę pomóc? | Spokojnie, chętnie pogadam. Co słychać?
+
+Ktoś ukradł mi telefon. | Ukradli mi portfel. | Ktoś zabrał mi plecak w szatni. | Okradli mnie w autobusie. | Ktoś ukradł mi hulajnogę spod sklepu. | Zginęła mi kurtka i chyba ktoś ją zabrał. | Ukradziono mi rower sprzed szkoły.
+Bardzo mi przykro, to okropne uczucie. Warto zgłosić to na policję albo powiedzieć dorosłym. | Ojej, to przykre. Dobrze, że Tobie nic się nie stało. Zgłoś kradzież jak najszybciej. | To naprawdę niemiłe. Jeśli to możliwe, powiadom policję albo ochronę.
+
+Mam ochotę na coś słodkiego. | Chce mi się czekolady. | Zjadłabym jakiś deser. | Mam smaka na lody. | Marzę teraz o ciastku. | Chętnie zjadłbym coś słodkiego. | Brakuje mi czegoś słodkiego.
+Może kawałek ciasta albo owoc? Też są słodkie! | Czasem mały deser poprawia humor. Co lubisz najbardziej? | Brzmi smakowicie! Lody czy czekolada?
+
+Mój pies jest chory. | Mój chomik źle się czuje. | Moja kotka nic nie je. | Pies wymiotuje od rana. | Mój królik jest jakiś osowiały. | Martwię się o swojego psa, bo jest chory. | Moja papuga przestała śpiewać i chyba choruje.
+Przykro mi, to musi być stresujące. Najlepiej jak najszybciej pojechać z nim do weterynarza. | Rozumiem, że się martwisz. Weterynarz sprawdzi, co mu dolega. | Oby szybko wyzdrowiał! Warto skonsultować to z weterynarzem.
+
+Czy Ty myślisz? | Myślisz tak jak człowiek? | Masz własne myśli? | Czy umiesz myśleć? | Jak Ty właściwie myślisz?
+Nie myślę tak jak człowiek. Przewiduję kolejne słowa na podstawie tego, czego się nauczyłem. | Nie mam myśli jak ludzie. Jestem programem, który układa odpowiedzi ze słów.
+
+Ale mgła za oknem. | Nic nie widać przez tę mgłę. | Rano była gęsta mgła. | Na dworze straszna mgła. | Mgła jak mleko.
+Uważaj na drodze, we mgle słabo widać. | Brzmi tajemniczo! Jeśli jedziesz, zwolnij i włącz światła. | Mgła potrafi być piękna, ale lepiej uważać na ulicy.
+
+Dzięki za fajną pogawędkę. | Miło się z Tobą rozmawiało. | Fajnie się gadało, dzięki. | Dziękuję, że ze mną porozmawiałeś. | Super rozmowa, dziękuję.
+Mnie też było miło! Wpadaj, kiedy zechcesz. | Dziękuję, cała przyjemność po mojej stronie. Do usłyszenia! | Cieszę się! Wracaj, kiedy tylko chcesz pogadać.
